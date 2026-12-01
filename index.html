@@ -196,6 +196,13 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 .mv-btn{border:1px solid var(--line);background:rgba(255,255,255,.9);color:var(--flame);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:.9rem}
 .mv-btn:hover{border-color:var(--line-hi);background:rgba(255,150,60,.12)}
 .mv-cap{font-family:var(--mono);font-size:.66rem;color:var(--dim)}
+.mv-stage iframe{width:100%;height:min(78vh,640px);border:none;border-radius:14px;background:#fff}
+.g1{background:linear-gradient(125deg,#4a90ff 0%,#7db4ff 45%,#ffb02e 100%)}
+.g2{background:linear-gradient(125deg,#ff7a2e 0%,#ffab4a 55%,#ffd98a 100%)}
+.g3{background:linear-gradient(125deg,#2f7bdb 0%,#6f9df1 50%,#ff9d4d 100%)}
+.g4{background:linear-gradient(125deg,#ff5436 0%,#ff8a3d 60%,#ffc44d 100%)}
+.g5{background:linear-gradient(125deg,#5f6fd8 0%,#8f7bff 50%,#ffb02e 100%)}
+.g6{background:linear-gradient(125deg,#22a06b 0%,#5cc48f 45%,#ffcf5a 100%)}
 
 /* 阅读弹层 */
 .overlay{position:fixed;inset:0;z-index:40;background:rgba(253,244,234,.72);backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;padding:36px 16px;overflow-y:auto}
@@ -299,7 +306,7 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
   <section class="view" id="view-works">
     <p class="eyebrow">01 · projects</p>
     <h2 class="vt">项目集<small id="works-count"></small></h2>
-    <p class="vd">GIF / 视频动态演示 · 点卡片放大观看</p>
+    <p class="vd">GIF / 视频 / 内嵌应用 · 点卡片打开</p>
     <div class="works-grid" id="works-grid"></div>
   </section>
 
@@ -409,6 +416,9 @@ $("home-cloud").innerHTML = Object.keys(window.TAGS).sort(function (a, b) { retu
 
 /* 项目集数据：cover 渐变 + 关联文章（按标题匹配 POSTS） */
 var PROJECTS = [
+  { title: "耐力训练营", ico: "💪", g: "g2", tags: ["健康", "打卡"],
+    desc: "内嵌网页小应用：凯格尔 / 停-动法 / 体质训练，动作库照着练，8 周进阶计划 + 打卡热力图。数据仅存本机。",
+    app: "assets/apps/stamina/index.html" },
   { title: "多无人车协同搜索", ico: "🚙", g: "g1", tags: ["多机器人协同", "路径规划"],
     desc: "多无人车协同搜索任务：任务分配、区域划分与路径规划落地。" },
   { title: "无人机航迹区域覆盖", ico: "🛩️", g: "g2", tags: ["UAV"],
@@ -431,6 +441,14 @@ var PROJECTS = [
   if (!grid) return;
   grid.innerHTML = PROJECTS.map(function (pr, pi) {
     var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
+    if (pr.app) {
+      return '<div class="proj has-media" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '"><div class="proj-cover">' +
+        '<div class="cv" style="font-size:3.4rem;display:flex;align-items:center;justify-content:center;height:100%;position:relative;z-index:1">' + pr.ico + '</div>' +
+        '<span class="media-badge">APP</span>' +
+        '</div><div class="proj-body"><h3>' + esc(pr.title) + '</h3>' +
+        "<p class='desc'>" + esc(pr.desc) + "</p>" + tagsHtml +
+        '<div class="proj-hint">▶ 点击打开应用</div></div></div>';
+    }
     if (pr.media && pr.media.length) {
       return '<div class="proj has-media" data-mv="' + pi + '"><div class="proj-cover">' +
         '<img src="' + esc(pr.media[0].src) + '" alt="" loading="lazy">' +
@@ -466,6 +484,16 @@ var PROJECTS = [
   document.addEventListener("click", function (ev) {
     var card = ev.target.closest("[data-mv]");
     if (card) { open(+card.getAttribute("data-mv")); return; }
+    var appCard = ev.target.closest("[data-app]");
+    if (appCard) {
+      stage.innerHTML = '<iframe src="' + esc(appCard.getAttribute("data-app")) + '?embed=1" title="app" allow="autoplay" loading="lazy"></iframe>';
+      $("mv-title").textContent = appCard.getAttribute("data-title");
+      $("mv-cap").textContent = "内嵌应用 · 数据保存在本机浏览器";
+      $("mv-count").textContent = "";
+      $("mv-prev").style.display = "none"; $("mv-next").style.display = "none";
+      viewer.classList.add("on"); document.body.style.overflow = "hidden";
+      return;
+    }
     if (ev.target.closest("#mv-close") || ev.target === viewer) close();
     if (ev.target.closest("#mv-prev")) { idx = (idx + PROJECTS[cur].media.length - 1) % PROJECTS[cur].media.length; render(); }
     if (ev.target.closest("#mv-next")) { idx = (idx + 1) % PROJECTS[cur].media.length; render(); }

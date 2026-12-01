@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>耐力训练营</title>
+<style>
+:root{
+  --bg:#fffdf9;--card:#fff;--line:rgba(214,146,74,.25);--text:#2a2f3e;--muted:#6a7080;--dim:#9aa0b0;
+  --flame:#f25c1f;--gold:#dd9500;--ok:#1a9e5c;--blue:#3a7bd5;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:var(--sans);color:var(--text);font-size:15px;line-height:1.7;background:linear-gradient(180deg,#fffefb,#fff4e8);min-height:100vh}
+.wrap{max-width:430px;margin:0 auto;padding:16px 16px 86px}
+h1{font-size:1.15rem;margin:0}
+header{display:flex;align-items:center;gap:10px;padding:14px 2px 10px}
+.streak{margin-left:auto;font-family:var(--mono);font-size:.72rem;color:#c2570f;background:rgba(255,224,196,.5);border:1px solid var(--line);border-radius:999px;padding:3px 11px}
+.tag{display:inline-block;font-family:var(--mono);font-size:.62rem;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:2px}
+.tag.t{color:#c2570f;background:rgba(255,150,70,.14);border:1px solid rgba(255,150,70,.4)}
+.tag.c{color:#2f6bb0;background:rgba(122,180,255,.18);border:1px solid rgba(122,150,255,.4)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;box-shadow:0 3px 10px rgba(150,100,50,.06)}
+.card h3{margin:0 0 4px;font-size:.98rem}
+.card .how{color:var(--muted);font-size:.82rem;margin:6px 0}
+.card .note{color:#8a6d3b;font-size:.76rem;background:rgba(255,214,170,.25);border-radius:8px;padding:6px 10px;margin-top:8px}
+.card ul{margin:6px 0;padding-left:1.3em;color:var(--muted);font-size:.82rem}
+.card li{margin:.25em 0}
+.daybar{height:8px;border-radius:99px;background:rgba(214,146,74,.18);overflow:hidden;margin:8px 0 2px}
+.daybar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff7a2e,#ffb02e);transition:width .3s}
+.item{display:flex;gap:12px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:11px 14px;margin:8px 0}
+.item .nm{flex:1;min-width:0}
+.item .nm b{font-size:.9rem;font-weight:600}
+.item .nm span{display:block;color:var(--dim);font-size:.7rem;font-family:var(--mono)}
+.item .go{border:none;color:#fff;font:inherit;font-size:.76rem;padding:6px 14px;border-radius:999px;cursor:pointer;background:linear-gradient(120deg,#ff7a2e,#ffb02e);box-shadow:0 4px 10px rgba(255,120,40,.3)}
+.item .go.ghost{color:#2f6bb0;background:rgba(122,180,255,.15);box-shadow:none}
+.item.done{opacity:.62;border-color:rgba(26,158,92,.4)}
+.item .chk{width:26px;height:26px;border-radius:50%;border:2px solid var(--line);background:#fff;cursor:pointer;flex:none;font-size:.8rem;color:#fff;line-height:1}
+.item.done .chk{border-color:var(--ok);background:var(--ok)}
+.sechead{font-family:var(--mono);font-size:.66rem;color:var(--dim);letter-spacing:.2em;margin:16px 2px 4px}
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(20px);background:#2b3345;color:#fff;font-size:.8rem;border-radius:12px;padding:9px 18px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:86%}
+.toast.on{opacity:1;transform:translateX(-50%)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,252,247,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;z-index:20}
+nav.tabs button{flex:1;border:none;background:none;font:inherit;font-size:.72rem;color:var(--dim);padding:8px 0 10px;cursor:pointer}
+nav.tabs button .ico{display:block;font-size:1.05rem;margin-bottom:1px}
+nav.tabs button.on{color:#c2570f;font-weight:600}
+section.v{display:none}
+section.v.on{display:block}
+/* 热力图 */
+.heat{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px}
+.heat i{width:13px;height:13px;border-radius:3px;background:rgba(214,146,74,.14)}
+.heat i.p1{background:#ffd9a8}.heat i.p2{background:#ffab5e}.heat i.p3{background:#ff7a2e}.heat i.p4{background:#e8481c}
+.stats{display:flex;gap:10px;margin:10px 0}
+.stats .st{flex:1;background:#fff;border:1px solid var(--line);border-radius:14px;text-align:center;padding:10px 4px}
+.stats .st b{display:block;font-size:1.25rem;color:#c2570f}
+.stats .st span{font-size:.66rem;color:var(--dim)}
+.plan-tb{width:100%;border-collapse:collapse;font-size:.76rem;margin-top:8px}
+.plan-tb th,.plan-tb td{border:1px solid var(--line);padding:6px 8px;text-align:left}
+.plan-tb th{background:rgba(255,214,170,.3);color:#a34e00;font-weight:600}
+/* 训练器遮罩 */
+.trainer{position:fixed;inset:0;background:rgba(255,250,243,.96);z-index:50;display:none;align-items:center;justify-content:center;text-align:center}
+.trainer.on{display:flex}
+.tr-box{max-width:340px;width:88%}
+.tr-name{font-size:.95rem;color:var(--muted)}
+.tr-phase{font-size:1.7rem;font-weight:700;margin:8px 0 4px;color:#e8481c}
+.tr-phase.relax{color:#2f6bb0}
+.tr-count{font-family:var(--mono);font-size:4.2rem;font-weight:700;line-height:1.1}
+.ring{position:relative;width:190px;height:190px;margin:14px auto}
+.ring svg{transform:rotate(-90deg)}
+.ring .rc{fill:none;stroke:rgba(255,122,46,.18);stroke-width:10}
+.ring .rp{fill:none;stroke:#ff7a2e;stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset .2s linear}
+.ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.tr-prog{font-family:var(--mono);font-size:.72rem;color:var(--dim);margin-top:6px}
+.tr-btns{display:flex;gap:10px;justify-content:center;margin-top:16px}
+.tr-btns button{border:1px solid var(--line);background:#fff;font:inherit;font-size:.8rem;padding:8px 18px;border-radius:999px;cursor:pointer;color:#c2570f}
+.tr-btns button.pri{border:none;color:#fff;background:linear-gradient(120deg,#ff7a2e,#ffb02e)}
+.toggle{font-size:.72rem;color:var(--dim)}
+footer{margin-top:18px;padding-top:12px;border-top:1px dashed var(--line);color:var(--dim);font-size:.68rem;line-height:1.6}
+a{color:#c2570f}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>💪 耐力训练营</h1>
+    <span class="streak" id="streak">🔥 0 天</span>
+  </header>
+
+  <!-- 今日 -->
+  <section class="v on" id="v-today">
+    <div class="card">
+      <h3 id="today-title">今日训练</h3>
+      <div class="daybar"><i id="day-fill" style="width:0"></i></div>
+      <span class="toggle" id="day-pct">0 / 0 项完成</span>
+    </div>
+    <div id="today-items"></div>
+    <div class="card">
+      <h3>📌 练前须知</h3>
+      <ul>
+        <li>凯格尔训练<b>全程不憋气</b>，腹部/臀部保持放松，只收紧盆底</li>
+        <li>出现盆底酸胀感属正常；<b>出现疼痛立即停止</b></li>
+        <li>强度循序渐进，宁少勿多，质量优先</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 动作库 -->
+  <section class="v" id="v-lib">
+    <div id="lib-list"></div>
+  </section>
+
+  <!-- 打卡 -->
+  <section class="v" id="v-cal">
+    <div class="stats" id="cal-stats"></div>
+    <div class="card">
+      <h3>近 12 周打卡</h3>
+      <div class="heat" id="heat" style="justify-content:end"></div>
+      <div class="toggle" style="margin-top:8px">浅 → 深 = 完成度提高 · 空格 = 未打卡</div>
+    </div>
+    <div class="card">
+      <h3>打卡规则</h3>
+      <ul>
+        <li>当天完成 <b>全部训练项</b> 记满格打卡</li>
+        <li>完成任意一项记一格（已尽力）</li>
+        <li>数据保存在<b>本机浏览器</b>，不上传任何服务器</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- 计划 -->
+  <section class="v" id="v-plan">
+    <div class="card">
+      <h3>🗓️ 8 周进阶计划</h3>
+      <table class="plan-tb">
+        <tr><th>阶段</th><th>重点</th><th>安排</th></tr>
+        <tr><td>W1–2<br>打基础</td><td>找准盆底肌、建立收缩觉知</td><td>快收缩 10×2 组 + 耐力收缩 5s×6 次×2 组；体质日照常</td></tr>
+        <tr><td>W3–4<br>增耐力</td><td>延长保持时间</td><td>耐力收缩提到 8s×8 次×3 组；加入阶梯收缩</td></tr>
+        <tr><td>W5–6<br>控反射</td><td>兴奋度觉察与控制</td><td>加入停-动法 / 挤压法自练，每周 2–3 次，凯格尔维持</td></tr>
+        <tr><td>W7–8<br>巩固定型</td><td>组合训练、降低频次</td><td>综合日合并，凯格尔改维持量 3 组/周，体质训练不断</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3>⚠️ 须知与免责</h3>
+      <ul>
+        <li>「排尿中断法」仅用于<b>定位</b>盆底肌，不要用它当日常练习</li>
+        <li>泌尿系统急性炎症、术后恢复期请遵医嘱，暂停训练</li>
+        <li>早泄成因多样（心理 / 敏感度 / 盆底功能），若已影响生活，建议咨询正规医院<b>泌尿外科 / 男科</b>，必要时配合行为治疗或药物</li>
+        <li>本页仅为自我健康管理辅助工具，<b>不构成医疗建议</b></li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>⚙️ 数据</h3>
+      <p class="how">所有打卡数据仅存本机浏览器 localStorage。</p>
+      <button class="go ghost" id="reset-btn" style="border:1px solid rgba(255,84,54,.4);color:#e8481c;background:rgba(255,84,54,.08)">清空全部打卡数据</button>
+    </div>
+    <footer>耐力训练营 · 凯格尔 / 停动法 / 体质训练 · 与本站其他内容一样为静态页面，无后端、无上传</footer>
+  </section>
+</div>
+
+<!-- 训练器 -->
+<div class="trainer" id="trainer">
+  <div class="tr-box">
+    <div class="tr-name" id="tr-name"></div>
+    <div class="ring">
+      <svg width="190" height="190"><circle class="rc" cx="95" cy="95" r="86"></circle><circle class="rp" id="rp" cx="95" cy="95" r="86"></circle></svg>
+      <div class="mid">
+        <div class="tr-phase" id="tr-phase">准备</div>
+        <div class="tr-count" id="tr-count">--</div>
+      </div>
+    </div>
+    <div class="tr-prog" id="tr-prog"></div>
+    <div class="tr-btns">
+      <button id="tr-pause">暂停</button>
+      <button id="tr-skip">跳过</button>
+      <button id="tr-quit">结束</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<nav class="tabs">
+  <button class="on" data-v="v-today"><span class="ico">📋</span>今日</button>
+  <button data-v="v-lib"><span class="ico">📚</span>动作库</button>
+  <button data-v="v-cal"><span class="ico">🔥</span>打卡</button>
+  <button data-v="v-plan"><span class="ico">🗓️</span>计划</button>
+</nav>
+
+<script>
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(m){var t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("on");},2200);}
+
+/* ---------- 数据 ---------- */
+var LS="stamina_checkins_v1";
+var DB={}; try{DB=JSON.parse(localStorage.getItem(LS)||"{}");}catch(e){DB={};}
+function save(){localStorage.setItem(LS,JSON.stringify(DB));}
+function dkey(d){var m=d.getMonth()+1,dd=d.getDate();return d.getFullYear()+"-"+(m<10?"0":"")+m+"-"+(dd<10?"0":"")+dd;}
+function addDays(d,n){var x=new Date(d);x.setDate(x.getDate()+n);return x;}
+var TODAY=dkey(new Date());
+
+/* ---------- 训练项定义 ---------- */
+/* timer: sets 组 × reps 次 × phases 相位；check: 勾选完成 */
+var EX={
+  kegelFast:{name:"凯格尔 · 快收缩",type:"timer",tag:"盆底",sets:3,reps:10,rest:30,
+    phases:[{l:"收紧",s:2},{l:"放松",s:2}],
+    how:"快速收紧盆底肌 2 秒 → 放松 2 秒，10 次为 1 组，共 3 组。",
+    pts:["收紧时只动盆底，屁股和肚子不使劲","找不准？排尿时中断尿流的那块肌肉就是（仅用于定位）"]},
+  kegelHold:{name:"凯格尔 · 耐力收缩",type:"timer",tag:"盆底",sets:3,reps:8,rest:45,
+    phases:[{l:"保持收紧",s:5},{l:"放松",s:5}],
+    how:"收紧并保持 5 秒 → 放松 5 秒，8 次为 1 组，共 3 组。控制力的核心训练。",
+    pts:["保持期间正常呼吸，不要憋气","感觉肌肉在『往上提』而不是往外绷"]},
+  ladder:{name:"阶梯收缩",type:"timer",tag:"盆底",sets:2,reps:4,rest:60,
+    phases:[{l:"收紧 30%",s:2},{l:"收紧 60%",s:2},{l:"收紧 90%",s:3},{l:"全力保持",s:2},{l:"逐级放松",s:6}],
+    how:"力量逐级上升再逐级放下，学会分级控制，4 次为 1 组，共 2 组。",
+    pts:["每一档都『真的在加力』，不是换个说法","放松档尽量彻底，想象肌肉完全摊平"]},
+  breath:{name:"腹式呼吸放松",type:"timer",tag:"放松",sets:2,reps:6,rest:15,
+    phases:[{l:"吸气 4s",s:4},{l:"屏息 4s",s:4},{l:"缓呼 6s",s:6}],
+    how:"鼻吸 4 秒 → 屏 4 秒 → 缓呼 6 秒，6 轮为 1 组，共 2 组。降低交感兴奋、提升控制。",
+    pts:["吸气时肚子鼓，呼气时瘪","呼气比吸气长，越慢越好"]},
+  ss:{name:"停 - 动法训练",type:"check",tag:"自练",sets:"",reps:"",rest:0,
+    how:"自我训练：在兴奋度升高至临界前主动停止，待完全平静后再继续，3–5 轮为一组。目的是建立对兴奋度等级的觉察和『刹车』能力。每周 2–3 次，不与凯格尔日叠加。",
+    pts:["给兴奋度打分（1–10），在 7 分前停下","停的时候配合腹式呼吸，恢复更快","整个过程独处、放松，不追求表现"]},
+  squeeze:{name:"挤压法训练",type:"check",tag:"自练",sets:"",reps:"",rest:0,
+    how:"自练方法：兴奋度升高时，用手指挤压（拇指在下方、食指中指在背面）施压 3–4 秒，待平静后重复，3–5 轮。与停-动法二选一，每周 2–3 次。",
+    pts:["力度适中，以『让兴奋度降档』为准","这是应急刹车，长期控制力仍靠凯格尔+停-动"]},
+  squat:{name:"深蹲",type:"check",tag:"体质",sets:"3 组 × 20 次",reps:"",rest:0,
+    how:"徒手深蹲 20 次 × 3 组，组间休息 60 秒。下肢与盆底力量基础，改善供血。",
+    pts:["下蹲时膝盖对准脚尖方向，大腿蹲到与地面平行","腰背挺直，重心在脚跟"]},
+  bridge:{name:"臀桥",type:"check",tag:"体质",sets:"3 组 × 15 次",reps:"",rest:0,
+    how:"仰卧屈膝，抬起臀部至肩-髋-膝一线，15 次 × 3 组。激活盆底协同肌群。",
+    pts:["顶点收紧臀部 2 秒再放下","不要用腰代偿，感觉发力在臀"]},
+  plank:{name:"平板支撑",type:"check",tag:"体质",sets:"3 组 × 45 秒",reps:"",rest:0,
+    how:"标准平板支撑 45 秒 × 3 组。核心稳定是控制力的底座。",
+    pts:["身体一条线，不塌腰不撅臀","抖得厉害就提前结束，宁可少而标准"]},
+  cardio:{name:"有氧运动",type:"check",tag:"体质",sets:"20–30 分钟",reps:"",rest:0,
+    how:"快走 / 慢跑 / 跳绳 / 游泳任选，20–30 分钟中等强度。心肺耐力是一切耐力的底子。",
+    pts:["能说话但不能唱歌的强度刚好","每周至少 3 次"]},
+  stretch:{name:"拉伸放松",type:"check",tag:"放松",sets:"5 分钟",reps:"",rest:0,
+    how:"髋部、大腿内侧、下背部拉伸 5 分钟，帮助盆底彻底放松，训练日收尾做。",
+    pts:["每个部位静态保持 20–30 秒","拉到微酸即止，不要弹震"]}
+};
+
+/* 每日计划（0=周日） */
+var PLANS={
+  0:["breath","stretch","cardio"],
+  1:["kegelFast","kegelHold","ladder"],
+  2:["squat","bridge","plank","cardio"],
+  3:["kegelHold","ss","squeeze"],
+  4:["kegelFast","kegelHold","ladder"],
+  5:["squat","bridge","plank","cardio"],
+  6:["kegelHold","ss","squeeze"]
+};
+var DAY_NAMES=["周日 · 恢复日","周一 · 凯格尔日","周二 · 体质日","周三 · 控制力日","周四 · 凯格尔日","周五 · 体质日","周六 · 控制力日"];
+
+/* ---------- 今日视图 ---------- */
+function todayItems(){return PLANS[new Date().getDay()]||[];}
+function todayRec(){if(!DB[TODAY])DB[TODAY]=[];return DB[TODAY];}
+function renderItem(key,done,onToggle,withTimer){
+  var ex=EX[key];
+  return '<div class="item'+(done?" done":"")+'" data-k="'+key+'">'+
+    '<button class="chk" data-act="chk">'+(done?"✓":"")+'</button>'+
+    '<div class="nm"><b>'+esc(ex.name)+'</b><span>'+esc(ex.tag)+(ex.sets?" · "+esc(ex.sets):"")+'</span></div>'+
+    (withTimer?'<button class="go" data-act="go">▶ 开始</button>':'')+
+    '</div>';
+}
+function renderToday(){
+  var keys=todayItems(),rec=todayRec();
+  var doneN=keys.filter(function(k){return rec.indexOf(k)>=0;}).length;
+  $("today-title").textContent="今日训练 · "+DAY_NAMES[new Date().getDay()];
+  $("day-fill").style.width=(keys.length?Math.round(doneN/keys.length*100):0)+"%";
+  $("day-pct").textContent=doneN+" / "+keys.length+" 项完成";
+  $("today-items").innerHTML=keys.map(function(k){
+    return renderItem(k,rec.indexOf(k)>=0,true,EX[k].type==="timer");
+  }).join("");
+  $("streak").textContent="🔥 "+calcStreak()+" 天";
+  if(doneN===keys.length&&keys.length) $("day-pct").textContent="✅ 全部完成，打卡成功！"+doneN+" / "+keys.length;
+}
+function calcStreak(){
+  var n=0,d=new Date();
+  if(!(DB[dkey(d)]||[]).length) d=addDays(d,-1);          /* 今天还没练不算断 */
+  while((DB[dkey(d)]||[]).length){n++;d=addDays(d,-1);}
+  return n;
+}
+
+/* ---------- 动作库 ---------- */
+function renderLib(){
+  var order=["kegelFast","kegelHold","ladder","ss","squeeze","breath","squat","bridge","plank","cardio","stretch"];
+  $("lib-list").innerHTML='<div class="card"><h3>认识盆底肌（凯格尔肌肉）</h3><p class="how">定位：排尿时尝试中断尿流，用力的那组肌肉就是盆底肌（PC 肌）。<b>定位一次即可</b>，日常不要反复用中断排尿来练。女性凯格尔常见科普同样适用本原理，本页按男性训练组织。</p></div>'+
+    order.map(function(k){
+      var ex=EX[k];
+      return '<div class="card"><h3>'+esc(ex.name)+'<span class="tag '+(ex.type==="timer"?"t":"c")+'">'+(ex.type==="timer"?"跟练":"自练/勾选")+'</span></h3>'+
+        '<p class="how">'+esc(ex.how)+'</p><ul>'+ex.pts.map(function(p){return "<li>"+esc(p)+"</li>";}).join("")+'</ul>'+
+        (ex.type==="timer"?'<button class="go" data-lib-go="'+k+'">▶ 跟着练</button>':'')+'</div>';
+    }).join("");
+}
+
+/* ---------- 打卡视图 ---------- */
+function renderCal(){
+  var total=0,full=0,week=0;
+  Object.keys(DB).forEach(function(k){
+    var plan=PLANS[new Date(k+"T00:00:00").getDay()]||[],n=DB[k].length;
+    if(n){total++;if(n>=plan.length&&plan.length)full++;}
+    var dt=new Date(k+"T00:00:00"),now=new Date();
+    if((now-dt)/864e5<7)week++;
+  });
+  $("cal-stats").innerHTML='<div class="st"><b>'+calcStreak()+'</b><span>连续天数</span></div>'+
+    '<div class="st"><b>'+full+'</b><span>满格打卡</span></div>'+
+    '<div class="st"><b>'+week+'</b><span>本周天数</span></div>';
+  /* 近12周热力图，从上周日开始 */
+  var d=new Date(); d=addDays(d,-(d.getDay()+84)); var html="";
+  for(var i=0;i<91;i++){
+    var k=dkey(d),plan=PLANS[d.getDay()]||[],rec=DB[k]||[];
+    var ratio=plan.length?rec.length/plan.length:0;
+    var cls=rec.length===0?"":ratio>=1?"p4":ratio>=.6?"p3":ratio>=.3?"p2":"p1";
+    html+='<i class="'+cls+'" title="'+k+' '+(rec.length?rec.length+"/"+plan.length+" 项":"未打卡")+'"></i>';
+    d=addDays(d,1);
+  }
+  $("heat").innerHTML=html;
+}
+
+/* ---------- 训练器 ---------- */
+var TR={ex:null,key:null,set:0,rep:0,ph:0,remain:0,rest:false,paused:false,deadline:0,timer:null};
+var soundOn=true;
+function beep(f,dur){
+  if(!soundOn)return;
+  try{var ac=beep._ac||(beep._ac=new (window.AudioContext||window.webkitAudioContext)());
+    var o=ac.createOscillator(),g=ac.createGain();
+    o.frequency.value=f;o.type="sine";g.gain.value=.12;
+    o.connect(g);g.connect(ac.destination);o.start();
+    g.gain.exponentialRampToValueAtTime(.0001,ac.currentTime+dur);
+    o.stop(ac.currentTime+dur);
+  }catch(e){}
+}
+function trTotal(){var ex=TR.ex;return ex.sets*ex.reps*ex.phases.length;}
+function trDone(){return TR.set*TR.ex.reps*TR.ex.phases.length+TR.rep*TR.ex.phases.length+TR.ph;}
+function trSetPhase(sec){
+  TR.remain=sec;TR.deadline=Date.now()+sec*1000;
+  $("tr-count").textContent=sec;
+  var ex=TR.ex,p=ex.phases[TR.ph];
+  var el=$("tr-phase");el.textContent=p.l;el.className="tr-phase"+(/放松|呼/.test(p.l)?" relax":"");
+  $("tr-prog").textContent=(TR.rest?"组间休息":TR.set+1+"/"+ex.sets+" 组 · 第 "+(TR.rep+1)+"/"+ex.reps+" 次")+" · "+trDone()+"/"+trTotal();
+  requestAnimationFrame(function(){
+    var r=$("rp"),C=2*Math.PI*86;
+    r.style.strokeDasharray=C;
+    r.style.strokeDashoffset=C*(1-TR.remain/(TR.rest?ex.rest:p.s));
+  });
+}
+function trAdvance(){
+  var ex=TR.ex;
+  if(TR.rest){TR.rest=false;TR.ph=0;TR.rep++;beep(760,.12);}
+  else{
+    beep(TR.ph===ex.phases.length-1?660:520,.1);
+    TR.ph++;
+    if(TR.ph>=ex.phases.length){TR.ph=0;TR.rep++;
+      if(TR.rep>=ex.reps){TR.rep=0;TR.set++;
+        if(TR.set>=ex.sets){trFinish();return;}
+        TR.rest=true;}}
+  }
+  trSetPhase(TR.rest?ex.rest:ex.phases[TR.ph].s);
+}
+function trTick(){
+  if(TR.paused)return;
+  var left=Math.ceil((TR.deadline-Date.now())/1000);
+  if(left!==TR.remain){
+    TR.remain=Math.max(left,0);
+    $("tr-count").textContent=TR.remain||"0";
+    var ex=TR.ex,C=2*Math.PI*86,total=TR.rest?ex.rest:ex.phases[TR.ph].s;
+    $("rp").style.strokeDashoffset=C*(1-(total-Math.max(left,0))/total);
+    if(left<=0)trAdvance();
+  }
+}
+function trStart(key){
+  TR.ex=EX[key];TR.key=key;TR.set=0;TR.rep=0;TR.ph=0;TR.rest=false;TR.paused=false;
+  $("trainer").classList.add("on");document.body.style.overflow="hidden";
+  $("tr-name").textContent=TR.ex.name+" · "+TR.ex.sets+" 组 × "+TR.ex.reps+" 次";
+  $("tr-pause").textContent="暂停";
+  trSetPhase(TR.ex.phases[0].s);
+  clearInterval(TR.timer);TR.timer=setInterval(trTick,200);
+  toast("开始 "+TR.ex.name);
+}
+function trFinish(){
+  clearInterval(TR.timer);
+  var rec=todayRec(),lib=$("v-lib");
+  if(rec.indexOf(TR.key)<0)rec.push(TR.key);save();
+  $("trainer").classList.remove("on");document.body.style.overflow="";
+  renderToday();renderCal();
+  toast("🎉 "+TR.ex.name+" 完成！");
+  beep(880,.2);
+}
+function trQuit(){
+  clearInterval(TR.timer);
+  $("trainer").classList.remove("on");document.body.style.overflow="";
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener("click",function(ev){
+  var t=ev.target;
+  /* 底部导航 */
+  var nb=t.closest("nav.tabs button");
+  if(nb){document.querySelectorAll("nav.tabs button").forEach(function(b){b.classList.toggle("on",b===nb);});
+    document.querySelectorAll("section.v").forEach(function(v){v.classList.remove("on");});
+    var v=$("v-"+nb.getAttribute("data-v").slice(2));
+    v.classList.add("on");
+    if(v.id==="v-cal")renderCal();
+    window.scrollTo(0,0);return;}
+  /* 今日项：开始 / 勾选 */
+  var item=t.closest("#today-items .item");
+  if(item){
+    var k=item.getAttribute("data-k"),rec=todayRec(),i=rec.indexOf(k);
+    if(t.closest('[data-act="go"]')){trStart(k);return;}
+    if(t.closest('[data-act="chk"]')){
+      if(i>=0)rec.splice(i,1);else{rec.push(k);toast("已记录："+EX[k].name);}
+      save();renderToday();renderCal();return;}
+  }
+  /* 动作库跟练 */
+  var lg=t.closest("[data-lib-go]");
+  if(lg){trStart(lg.getAttribute("data-lib-go"));return;}
+  /* 训练器按钮 */
+  if(t.id==="tr-pause"){TR.paused=!TR.paused;$("tr-pause").textContent=TR.paused?"继续":"暂停";
+    if(!TR.paused)TR.deadline=Date.now()+TR.remain*1000;return;}
+  if(t.id==="tr-skip"){if(!TR.paused)trAdvance();return;}
+  if(t.id==="tr-quit"){if(confirm("确认结束本次训练？已完成的部分仍计入今日记录。"))trQuit();return;}
+  /* 清空数据 */
+  if(t.id==="reset-btn"){
+    if(confirm("将清空全部打卡记录，且无法恢复。确定？")){DB={};save();renderToday();renderCal();toast("已清空");}
+    return;}
+});
+
+/* ---------- 启动 ---------- */
+renderToday();renderLib();
+</script>
+</body>
+</html>
