@@ -70,6 +70,19 @@ h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px}
 .empty{text-align:center;color:var(--dim);font-size:.84rem;padding:16px 0;font-family:var(--serif);margin:0}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:#0b1026;color:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 16px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:84%;text-align:center;font-size:.82rem}
 .toast.on{opacity:1;transform:translateX(-50%)}
+/* 模式切换 & 经典故事库 */
+.modes{display:flex;gap:8px;margin:8px 0 4px}
+.mode{flex:1;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-weight:700;font-size:.82rem;padding:10px;border-radius:14px;cursor:pointer;transition:.2s}
+.mode.on{color:#2a1a4a;background:linear-gradient(120deg,#ffd479,#ffb3d9);border-color:transparent;box-shadow:0 6px 18px rgba(255,120,180,.35)}
+.clist{display:flex;flex-direction:column;gap:8px}
+.citem{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:var(--text);transition:.15s}
+.citem:hover{border-color:rgba(255,212,127,.5);background:rgba(184,167,255,.08)}
+.citem .ci-emo{font-size:1.3rem;flex:none}
+.citem .ci-main{flex:1;min-width:0}
+.citem .ci-t{font-size:.9rem;font-weight:700;color:var(--moon)}
+.citem .ci-s{font-size:.66rem;color:var(--dim);margin-top:2px}
+.citem .ci-arr{color:var(--dim);flex:none;font-size:1.1rem}
+.back{margin:2px 0 8px;background:rgba(184,167,255,.12);color:var(--lav);border:1px solid rgba(184,167,255,.35);font-size:.76rem;padding:7px 12px}
 footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--dim);font-size:.62rem;line-height:1.6;text-align:center;letter-spacing:.03em}
 </style>
 </head>
@@ -80,6 +93,12 @@ footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:v
     <span class="sub">选一选 · 讲一段</span>
   </header>
 
+  <div class="modes">
+    <button class="mode on" data-mode="gen">✨ 生成故事</button>
+    <button class="mode" data-mode="classic">📚 经典故事</button>
+  </div>
+
+  <div id="panel-gen">
   <div class="grp"><h4>🎭 主角<small>至少一位</small></h4><div class="chips" id="g-chars"></div></div>
   <div class="grp"><h4>🌙 场景<small>至少一位 · 多选会串成一段冒险</small></h4><div class="chips" id="g-scenes"></div></div>
   <div class="grp"><h4>🤝 小伙伴<small>可多选</small></h4><div class="chips" id="g-comp"></div></div>
@@ -108,6 +127,26 @@ footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:v
       </div>
     </article>
   </section>
+  </div><!-- panel-gen -->
+
+  <div id="panel-classic" style="display:none">
+    <div class="grp"><h4>📚 经典故事库<small>格林童话 · 伊索寓言 · 中国民间故事</small></h4><div class="chips" id="g-cat"></div></div>
+    <div id="classic-list" class="clist"></div>
+    <section id="classic-reader" style="display:none">
+      <button class="btn back" id="cl-back">← 返回列表</button>
+      <article class="scard">
+        <h3 class="stitle" id="cl-title"></h3>
+        <p class="smeta" id="cl-meta"></p>
+        <div class="sbody" id="cl-body"></div>
+        <p class="slen" id="cl-len"></p>
+        <div class="sactions">
+          <button class="btn read" id="cl-read">🔊 朗读</button>
+          <button class="btn stop" id="cl-stop" style="display:none">⏹ 停止</button>
+          <button class="btn fav" id="cl-fav">⭐ 收藏</button>
+        </div>
+      </article>
+    </section>
+  </div>
 
   <div id="favs">
     <div class="grp" style="margin-top:2px"><h4>📖 已收藏的故事</h4></div>
@@ -213,6 +252,104 @@ function saveFav(){try{localStorage.setItem(LS+"_fav",JSON.stringify(FAV));}catc
 var LEN=[{v:"短",t:"约 5 分钟"},{v:"中",t:"约 7 分钟"},{v:"长",t:"约 10 分钟"}];
 var VOICE=["关掉朗读","温柔姐姐","蜡笔小新","樱桃小丸子","哆啦A梦","小熊","机器人叔叔"];
 
+var CATS=["全部","格林童话","伊索寓言","中国民间故事"];
+var CAT="全部";
+var CLASSICS=[
+ {cat:"格林童话",src:"德国",title:"小红帽",emoji:"🧚",paras:[
+   "从前，有一个可爱的小姑娘，奶奶最喜欢她，送给她一顶红色的天鹅绒小帽子。小姑娘天天戴着它，大家都叫她「小红帽」。",
+   "有一天，妈妈说：「奶奶生病了，你把这些蛋糕和一瓶葡萄酒给她送去吧。路上要小心，不要离开大路。」小红帽答应着，蹦蹦跳跳地出发了。",
+   "森林里住着一只大灰狼。它看见小红帽，馋得直流口水，就假惺惺地打招呼，还骗她：「你看，那边开满了漂亮的花，采一些给奶奶多好呀！」小红帽信了，离开大路去采花。大灰狼趁机先跑到奶奶家，一口把奶奶吞了下去。",
+   "小红帽来到奶奶家，觉得奶奶的耳朵、眼睛、嘴巴都怪怪的。她问：「奶奶，你的嘴巴怎么这么大呀？」大灰狼跳起来说：「好把我一口吃掉呀！」就朝小红帽扑了过去。",
+   "幸好，一个猎人正好路过，听见动静冲了进来。他赶走了大灰狼，救出了小红帽和奶奶。",
+   "从此，小红帽记住了妈妈的话，再也不敢在路上贪玩、离开大路了。她心里想：听大人的话，才是最安全的呀。"
+ ]},
+ {cat:"格林童话",src:"德国",title:"不来梅的音乐家",emoji:"🐴",paras:[
+   "从前，有一头老驴，年纪大了干不动活，主人想把它扔掉。老驴决定逃到不来梅城去当音乐家。",
+   "路上，它遇见一条老狗、一只老猫和一只老公鸡，大家都因为老了被嫌弃。老驴说：「我们一起走吧，到不来梅去，组成一支乐队！」四个伙伴就一起上路了。",
+   "天黑了，它们发现一座亮着灯的小房子，里面住着一伙强盗。四个伙伴想了个办法：驴把前蹄搭在窗台上，狗跳到驴背上，猫爬上狗背，公鸡飞到猫头上，然后一起大声叫起来。",
+   "「咿——汪——喵——喔！」可怕的叫声把强盗们吓得以为来了妖怪，连滚带爬地逃走了。",
+   "四个伙伴高高兴兴地住进了小房子，从此再也没有离开。「我们要一直住在这里，做最好的朋友！」它们说。",
+   "原来，老了也没什么可怕的，只要和朋友在一起，照样能过上好日子。"
+ ]},
+ {cat:"格林童话",src:"德国",title:"灰姑娘",emoji:"👠",paras:[
+   "从前，有个善良的姑娘，妈妈去世后，爸爸娶了新妈妈。新妈妈带来了两个姐姐，她们又懒又凶，让姑娘干所有的活，睡在炉灰边，还叫她「灰姑娘」。",
+   "有一天，国王举办舞会，想给王子选新娘。两个姐姐打扮得漂漂亮亮去了，灰姑娘却只能待在家里。她难过极了，坐在院子里哭。",
+   "忽然，一位仙女出现了，用魔法把南瓜变成马车，老鼠变成马，还给了灰姑娘漂亮的长裙和水晶鞋，叮嘱她：「午夜十二点前，一定要回家。」",
+   "舞会上，王子一眼就喜欢上了灰姑娘。可到了十二点，灰姑娘匆匆跑走，把一只水晶鞋落在了台阶上。",
+   "王子拿着水晶鞋，挨家挨户地找。最后，只有灰姑娘的脚刚刚好穿进去。",
+   "王子和灰姑娘幸福地生活在一起。灰姑娘一直那么善良，也终于遇到了懂得珍惜她的人。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"龟兔赛跑",emoji:"🐢",paras:[
+   "森林里，兔子总是嘲笑乌龟走得慢：「你爬得也太慢了吧！」乌龟不慌不忙地说：「那我们就来比一场吧！」",
+   "比赛开始了。兔子一溜烟就跑得没影了，回头一看乌龟还在后面慢慢挪，就得意地想：「我睡一会儿也不迟。」说着就在树下打起了呼噜。",
+   "乌龟一点儿也没停，一步一步，慢慢地、慢慢地往前爬。它爬过了兔子睡觉的地方，又爬过了小河、小坡……",
+   "等兔子醒来，乌龟已经快到终点了！兔子拼命追，可是来不及了。乌龟第一个到达终点，大家都为它欢呼。",
+   "乌龟笑着说：「慢慢来，只要不放弃，就一定能到终点。」骄傲的兔子，输给了坚持的乌龟。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"乌鸦喝水",emoji:"🐦",paras:[
+   "一只口渴的乌鸦到处找水喝。它飞呀飞，终于看见一个瓶子，里面装着小半瓶水。",
+   "可是瓶口太窄，水位太低，乌鸦的嘴怎么也够不着。它急得团团转：「怎么办呀？」",
+   "忽然，乌鸦看见旁边有许多小石子。它想：「我把石子丢进去，水不就升高了吗？」",
+   "于是它叼起一颗颗石子，扔进瓶子里。一颗、两颗、三颗……水面慢慢升高了。",
+   "乌鸦终于喝到了甜甜的水。它明白：遇到困难别着急，动动脑筋，总有办法。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"狐狸和葡萄",emoji:"🦊",paras:[
+   "一只饥饿的狐狸路过葡萄架，看见上面挂着一串串紫红紫红的葡萄，馋得直流口水。",
+   "它退后几步，卯足了劲跳起来，可是葡萄太高了，没够着。它又跳了好几次，累得气喘吁吁，还是一颗也没摘到。",
+   "狐狸看看实在摘不到，只好转身走开，边走边嘟囔：「哼，这葡萄肯定又酸又涩，我才不吃呢！」",
+   "小鸟听了笑起来：「够不着就说葡萄酸，这不就是骗自己嘛。」",
+   "这个故事告诉我们：得到不到的东西，不必找借口贬低它，诚实面对自己才最重要。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"北风与太阳",emoji:"☀️",paras:[
+   "一天，北风和太阳吵了起来，都说自己最厉害。北风说：「我力气最大！」太阳笑着说：「那我们比一比，谁能让路上的那个人脱下外套，谁就赢。」",
+   "北风先来。它呼呼地吹起大风，想把外套吹跑。可那个人一冷，反而把外套裹得紧紧的。北风越吹越猛，那个人就抓得越紧。北风吹了半天，也没吹下来。",
+   "轮到太阳了。太阳暖暖地晒着，那个人走了一会儿，觉得热了，就自己把外套脱了下来。",
+   "太阳笑眯眯地说：「温柔比强硬更有力量。」北风只好认输。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"狮子和小老鼠",emoji:"🦁",paras:[
+   "狮子正在睡觉，一只小老鼠不小心从它身上跑过，把它吵醒了。狮子一把抓住小老鼠，小老鼠急忙求饶：「放了我吧，将来我一定会报答你的！」狮子笑着把小小的它放了。",
+   "过了些日子，狮子被猎人的网困住了，挣脱不开，急得大声吼叫。",
+   "小老鼠听见叫声，飞快地跑过来。它用锋利的牙齿一根一根地咬断绳子，终于把狮子救了出来。",
+   "狮子又惊又喜。小老鼠说：「你看，小小的朋友，也能帮上大大的忙呢。」"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"三个和尚",emoji:"🏮",paras:[
+   "山上有座小庙，庙里住着小和尚。他每天下山挑水，日子过得安稳。",
+   "后来，来了个瘦和尚。两人都想让对方去挑水，谁也不愿意。第二座庙里，又来了个胖和尚。三个人你推我让，都盼着别人去挑水。",
+   "结果，谁也不去挑，庙里一口水也没有了。念经没水喝，擦桌子没水用，大家渴得嗓子直冒烟。",
+   "一天夜里，一只老鼠打翻了油灯，庙里着起火来。三个和尚慌了，赶紧一起下山挑水灭火。你一桶、我一桶，终于把火扑灭了。",
+   "经过这件事，他们明白：「一个和尚挑水喝，两个和尚抬水喝，三个和尚没水喝。」大家一起出力，日子才过得好。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"猴子捞月",emoji:"🐒",paras:[
+   "夜里，一群猴子在井边玩，忽然看见井底有个月亮，又圆又亮。",
+   "「不得了啦，月亮掉进井里了！」猴子们急坏了，想把月亮捞上来。",
+   "老猴子爬上树，用尾巴勾住树枝，小猴子们一个接一个地挂下去，一直垂到井里。最下面的小猴子伸出手，往水里一捞——",
+   "哗啦一声，月亮碎成了好几块。猴子们吓了一跳。可等水面平静下来，月亮又圆圆地映在井里。",
+   "老猴子抬头一看，笑着说：「你们看天上，月亮不是好好的嘛！」原来，井里只是月亮的影子呀。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"小猫钓鱼",emoji:"🐱",paras:[
+   "猫妈妈带着小猫去河边钓鱼。猫妈妈很快就钓到了一条大鱼。",
+   "小猫刚把鱼钩放下，一只蜻蜓飞来了。小猫丢下鱼竿就去追蜻蜓。追着追着，蜻蜓飞走了，小猫空着手回来，一看妈妈又钓到了一条大鱼。",
+   "一会儿，一只蝴蝶飞来了，小猫又放下鱼竿去追蝴蝶，结果还是什么也没追上。",
+   "小猫垂头丧气，猫妈妈说：「钓鱼要一心一意，三心二意，鱼儿是不会上钩的。」",
+   "小猫听了，老老实实地坐下来，专心钓鱼。没过多久，它果然钓到了一条大鱼，高兴得直拍手。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"狼来了",emoji:"🐺",paras:[
+   "山脚下有个放羊的孩子。一天，他觉得无聊，就冲山下喊：「狼来啦！狼来啦！」",
+   "种地的叔叔们扛着锄头飞快地跑上来，结果一只狼也没有。孩子哈哈大笑：「我骗你们的！」",
+   "第二天，他又喊：「狼来啦！」大人们又跑上来，还是扑了个空。孩子笑得很得意。",
+   "有一天，狼真的来了，张着大嘴扑向羊群。孩子吓坏了，拼命喊：「狼来啦！快来救羊呀！」",
+   "可是这一次，谁也没有理他。因为大家以为他又在开玩笑。结果，羊被狼叼走了好几只。",
+   "孩子哭着明白了：总说假话的人，等说真话的时候，就再也没有人相信了。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"司马光砸缸",emoji:"🪨",paras:[
+   "古时候有个聪明的孩子，叫司马光。这天，他和小伙伴们在院子里玩。",
+   "院子中间有一口大水缸，缸里装满了水。一个小朋友爬上去看，脚下一滑，「扑通」一声掉进了水缸！",
+   "别的小朋友吓坏了，有的哭，有的喊大人，却一时不知道怎么办。缸又高又滑，小朋友在水里直扑腾。",
+   "只见司马光飞快地搬起一块大石头，朝着水缸用力砸去！「砰」的一声，缸被砸破了一个大洞，水哗哗地流了出来。",
+   "落水的小朋友顺着缺口爬了出来，得救了。大家都夸司马光：「真聪明！遇到危险，要动脑筋想办法。」"
+ ]}
+];
+
 /* ================= 渲染选项 ================= */
 function chipHTML(stateKey,name,label,on){
   return '<button class="chip'+(on?" on":"")+'" data-grp="'+stateKey+'" data-n="'+esc(name)+'">'+esc(label||name)+'</button>';
@@ -229,6 +366,54 @@ function renderGroups(){
   arr("g-themes",THEMES,ST.theme,"theme");
   $("g-len").innerHTML=LEN.map(function(o){return chipHTML("len",o.v,o.t,ST.len===o.v);}).join("");
   $("g-voice").innerHTML=VOICE.map(function(v){return chipHTML("voice",v,v,ST.voice===v);}).join("");
+}
+
+/* ================= 经典故事库 ================= */
+var CL_CURRENT=null;
+function setMode(m){
+  stopSpeech();
+  document.querySelectorAll(".mode").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-mode")===m);});
+  $("panel-gen").style.display=m==="gen"?"":"none";
+  $("panel-classic").style.display=m==="classic"?"":"none";
+  $("classic-reader").style.display="none";
+  $("classic-list").style.display="block";
+  CL_CURRENT=null;
+  try{window.scrollTo(0,0);}catch(e){}
+}
+function renderCat(){
+  var el=$("g-cat");if(!el)return;
+  el.innerHTML=CATS.map(function(c){return '<button class="chip'+(CAT===c?" on":"")+'" data-cat="'+esc(c)+'">'+esc(c)+'</button>';}).join("");
+}
+function renderClassicList(){
+  var list=$("classic-list");if(!list)return;
+  var arr=[];
+  CLASSICS.forEach(function(s,i){if(CAT==="全部"||s.cat===CAT)arr.push({s:s,i:i});});
+  list.innerHTML=arr.map(function(o){
+    var s=o.s,i=o.i;
+    var emo=s.cat==="格林童话"?"🧚":s.cat==="伊索寓言"?"🐢":"🏮";
+    return '<button class="citem" data-cl="'+i+'"><span class="ci-emo">'+emo+'</span><span class="ci-main"><div class="ci-t">'+esc(s.title)+'</div><div class="ci-s">'+esc(s.cat)+' · '+esc(s.src)+'</div></span><span class="ci-arr">›</span></button>';
+  }).join("");
+}
+function clFavSync(){
+  var b=$("cl-fav");if(!b||!CL_CURRENT)return;
+  var id="cl_"+CL_CURRENT.title;
+  b.classList.toggle("on",FAV.some(function(f){return f.id===id;}));
+}
+function buildClassicFav(s){
+  return {id:"cl_"+s.title,title:"《"+s.title+"》",paras:s.paras,meta:{kind:"classic",cat:s.cat,src:s.src,ci:CLASSICS.indexOf(s),ts:new Date().toLocaleDateString()}};
+}
+function openClassic(i){
+  var s=CLASSICS[i];CL_CURRENT=s;
+  $("classic-list").style.display="none";
+  $("classic-reader").style.display="block";
+  $("cl-title").textContent="《"+esc(s.title)+"》";
+  $("cl-meta").innerHTML='<span>'+esc(s.cat)+'</span><span>·</span><span>'+esc(s.src)+'</span>';
+  $("cl-body").innerHTML=s.paras.map(function(p){return "<p>"+esc(p)+"</p>";}).join("");
+  var chars=s.paras.join("").length;
+  $("cl-len").textContent="全文约 "+chars+" 字 · 朗读约 "+Math.round(chars/200)+" 分钟";
+  stopSpeech();clFavSync();
+  try{$("classic-reader").scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}
+  if(ST.voice!=="关掉朗读")setTimeout(readClassic,350);
 }
 
 /* ================= 生成器 ================= */
@@ -339,7 +524,7 @@ function generate(){
   ]),ctx));
 
   var title=storyTitle(ctx);
-  var meta={pro:proName,scene:stopScenes.join("→"),theme:themeObj.key,item:ctx.item,ts:new Date().toLocaleDateString()};
+  var meta={pro:proName,scene:stopScenes.join("→"),theme:themeObj.key,item:ctx.item,kind:"gen",ts:new Date().toLocaleDateString()};
   var story={id:Date.now(),title:title,paras:paras,meta:meta};
   renderStory(story);
   return story;
@@ -369,13 +554,14 @@ function renderFavs(){
   if(!FAV.length){list.innerHTML="";$("fav-empty").style.display="";return;}
   $("fav-empty").style.display="none";
   list.innerHTML=FAV.map(function(f){
-    return '<li><div class="ft"><b>'+esc(f.title)+'</b><div class="fm">主角：'+esc(f.meta.pro)+' · '+esc(f.meta.ts)+'</div></div>'+
+    var sub = f.meta&&f.meta.kind==="classic"? ("经典 · "+esc(f.meta.cat)) : ("主角："+esc(f.meta.pro));
+    return '<li><div class="ft"><b>'+esc(f.title)+'</b><div class="fm">'+sub+' · '+esc(f.meta.ts)+'</div></div>'+
       '<div class="act"><button class="btn" data-open="'+f.id+'">开听</button><button class="btn" data-del="'+f.id+'" style="color:#ff8a8a;border:1px solid rgba(255,138,138,.4);background:rgba(255,90,90,.1)">删</button></div></li>';
   }).join("");
 }
-function addFav(s){if(s&&!FAV.some(function(f){return f.id===s.id;})){FAV.push(s);saveFav();toast("已收藏");renderFavs();}}
-function delFav(id){FAV=FAV.filter(function(f){return f.id!==id;});saveFav();renderFavs();}
-function toggleFav(s){if(!s)return;if(FAV.some(function(f){return f.id===s.id;})){delFav(s.id);toast("已取消收藏");}else{addFav(s);}}
+function addFav(s){if(!s)return;if(!FAV.some(function(f){return String(f.id)===String(s.id);})){FAV.push(s);saveFav();toast("已收藏");renderFavs();}}
+function delFav(id){FAV=FAV.filter(function(f){return String(f.id)!==String(id);});saveFav();renderFavs();}
+function toggleFav(s){if(!s)return;if(FAV.some(function(f){return String(f.id)===String(s.id);})){delFav(s.id);toast("已取消收藏");}else{addFav(s);}}
 
 /* ================= 语音 ================= */
 var synth=window.speechSynthesis||null;
@@ -405,22 +591,25 @@ function buildUtter(text){
   var v=chooseVoice(cfg.gender);if(v)u.voice=v;
   return u;
 }
-var speaking=false;
-function speakStory(){
+var speaking=false,activeRead=null,activeStop=null;
+function doSpeak(titleText,bodyText,readBtn,stopBtn){
   if(!synth){toast("这台设备不支持语音朗读");return;}
-  if(ST.voice==="关掉朗读"){toast("当前为「关掉朗读」，可在上方选择声音");return;}
+  if(ST.voice==="关掉朗读"){toast("当前为「关掉朗读」，可在「生成故事」里选择声音");return;}
   try{
     synth.cancel();
-    var text=$("story-title").textContent+"。"+$("story-body").textContent;
-    var u=buildUtter(text);
+    var u=buildUtter(titleText+"。"+bodyText);
+    activeRead=readBtn;activeStop=stopBtn;
     u.onend=function(){endSpeak();};
+    if(readBtn)readBtn.style.display="none";
+    if(stopBtn)stopBtn.style.display="";
     speaking=true;
-    $("btn-read").style.display="none";$("btn-stop").style.display="";
     synth.speak(u);
   }catch(e){toast("朗读失败");endSpeak();}
 }
-function endSpeak(){speaking=false;$("btn-read").style.display="";$("btn-stop").style.display="none";}
+function endSpeak(){speaking=false;if(activeRead)activeRead.style.display="";if(activeStop)activeStop.style.display="none";activeRead=activeStop=null;}
 function stopSpeech(){try{if(synth)synth.cancel();}catch(e){};endSpeak();}
+function speakStory(){doSpeak($("story-title").textContent,$("story-body").textContent,$("btn-read"),$("btn-stop"));}
+function readClassic(){doSpeak($("cl-title").textContent,$("cl-body").textContent,$("cl-read"),$("cl-stop"));}
 
 /* ================= 事件 ================= */
 document.addEventListener("click",function(ev){
@@ -453,12 +642,35 @@ document.addEventListener("click",function(ev){
   if(id==="btn-fav"){toggleFav(currentStory);return;}
   if(id==="btn-new"){stopSpeech();generate();return;}
   var open=b.getAttribute("data-open"),del=b.getAttribute("data-del");
-  if(open){var f=FAV.filter(function(x){return x.id===+open;})[0];if(f){stopSpeech();renderStory(f);}return;}
-  if(del){delFav(+del);return;}
+  if(open){
+    var f=FAV.filter(function(x){return String(x.id)===String(open);})[0];
+    if(f){
+      stopSpeech();
+      if(f.meta&&f.meta.kind==="classic"){setMode("classic");openClassic(f.meta.ci);}
+      else{setMode("gen");renderStory(f);}
+    }
+    return;
+  }
+  if(del){delFav(del);return;}
+});
+document.addEventListener("click",function(ev){
+  var m=ev.target.closest(".mode[data-mode]");
+  if(m){setMode(m.getAttribute("data-mode"));return;}
+  var cat=ev.target.closest("[data-cat]");
+  if(cat){CAT=cat.getAttribute("data-cat");renderCat();renderClassicList();return;}
+  var cl=ev.target.closest(".citem[data-cl]");
+  if(cl){stopSpeech();openClassic(+cl.getAttribute("data-cl"));return;}
+  var cb=ev.target.closest("#cl-back,#cl-read,#cl-stop,#cl-fav");
+  if(!cb)return;
+  if(cb.id==="cl-back"){stopSpeech();$("classic-reader").style.display="none";$("classic-list").style.display="block";CL_CURRENT=null;return;}
+  if(cb.id==="cl-read"){readClassic();return;}
+  if(cb.id==="cl-stop"){stopSpeech();return;}
+  if(cb.id==="cl-fav"){if(CL_CURRENT)toggleFav(buildClassicFav(CL_CURRENT));return;}
 });
 
 /* ================= 启动 ================= */
 renderGroups();renderFavs();
+renderCat();renderClassicList();
 </script>
 </body>
 </html>
