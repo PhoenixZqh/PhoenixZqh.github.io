@@ -300,6 +300,7 @@ var getYearGanZhi = function (y) {
 
 // 月支索引：寅=2,卯=3,...,子=0,丑=1
 var monthZhiIndex = function (m, d) {
+  // 返回 ZHI 数组索引（子=0,丑=1,寅=2,...,亥=11），用于显示地支
   var lc = JIEQI[String(m)] || 21;
   if (m === 1) return 1; // 丑
   if (m === 2) return d < lc ? 1 : 2; // 立春前丑，立春后寅
@@ -315,13 +316,17 @@ var monthZhiIndex = function (m, d) {
   if (m === 12) return 0; // 子
   return 1;
 };
-// 月干：(年干索引 * 2 + 2 + 月支偏移) % 10，五鼠遁
+// 节令顺序索引：寅=0,卯=1,...,子=10,丑=11（正月寅月为起点）
+var zhiOrder = { "寅":0,"卯":1,"辰":2,"巳":3,"午":4,"未":5,"申":6,"酉":7,"戌":8,"亥":9,"子":10,"丑":11 };
+// 月干：五鼠遁，(年干索引*2+2+节令顺序) % 10
 var getMonthGanZhi = function (cy, m, d) {
   var zi = monthZhiIndex(m, d);
+  var zc = ZHI[zi];
+  var order = zhiOrder[zc];
   var yg = getYearGanZhi(cy).charAt(0);
   var ygi = GAN.indexOf(yg);
   var startGi = (ygi * 2 + 2) % 10;
-  var mgi = (startGi + zi) % 10;
+  var mgi = (startGi + order) % 10;
   return GAN[mgi] + ZHI[zi];
 };
 
