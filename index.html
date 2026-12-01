@@ -8,6 +8,8 @@
 <meta name="theme-color" content="#fff6ec">
 <link rel="icon" type="image/png" href="assets/icon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
   --bg:#fffdf9; --card:#ffffff; --card2:rgba(255,244,232,.8);
@@ -162,25 +164,45 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 
 /* 项目集 */
 .works-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.proj{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;
-  box-shadow:0 4px 14px rgba(150,100,50,.06);transition:border-color .2s, box-shadow .2s, transform .2s;display:flex;flex-direction:column}
-.proj:hover{border-color:var(--line-hi);transform:translateY(-3px);box-shadow:0 14px 30px rgba(255,120,40,.17)}
+.proj{position:relative;border-radius:20px;overflow:hidden;
+  background:linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.14);
+  box-shadow:0 8px 24px rgba(0,0,0,.35);
+  transition:border-color .3s, box-shadow .3s, transform .3s, filter .3s;
+  cursor:pointer;display:flex;flex-direction:column;
+  isolation:isolate}
+.proj::before{content:"";position:absolute;inset:0;
+  background:linear-gradient(135deg, rgba(212,175,85,.14), rgba(194,87,15,.06));
+  opacity:0;transition:opacity .35s;pointer-events:none;z-index:0}
+.proj:hover::before{opacity:1}
+.proj:hover{border-color:rgba(212,175,85,.55);box-shadow:0 16px 40px rgba(212,175,85,.22),0 0 0 1px rgba(255,255,255,.1);transform:translateY(-4px);filter:brightness(1.05)}
 .proj.has-media{cursor:pointer}
-.proj-cover{height:104px;display:flex;align-items:center;justify-content:center;font-size:2.7rem;position:relative;overflow:hidden}
-.proj.has-media .proj-cover{height:170px;font-size:0}
-.proj-cover img,.proj-cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
-.proj.has-media:hover .proj-cover img,.proj.has-media:hover .proj-cover video{transform:scale(1.05)}
-.proj-cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 10px, transparent 10px 24px);pointer-events:none}
+.proj-cover{height:112px;display:flex;align-items:center;justify-content:center;font-size:2.8rem;position:relative;overflow:hidden;z-index:1}
+.proj.has-media .proj-cover{height:185px;font-size:0}
+.proj-cover img,.proj-cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
+.proj.has-media:hover .proj-cover img,.proj.has-media:hover .proj-cover video{transform:scale(1.08)}
+.proj-cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 10px, transparent 10px 24px);pointer-events:none;z-index:2}
 .proj.has-media .proj-cover::after{display:none}
-.proj-cover .cv{position:relative;z-index:1;filter:drop-shadow(0 4px 10px rgba(120,60,0,.25))}
-.media-badge{position:absolute;top:10px;right:10px;z-index:2;font-family:var(--mono);font-size:.62rem;color:#fff;
-  background:rgba(30,20,10,.55);backdrop-filter:blur(4px);border-radius:999px;padding:2px 9px}
-.proj-body{padding:14px 18px 16px;display:flex;flex-direction:column;flex:1}
-.proj-body h3{margin:0 0 5px;font-size:1.02rem}
-.proj-body .desc{margin:0 0 10px;color:var(--muted);font-size:.85rem;flex:1}
-.proj-tags{font-family:var(--mono);font-size:.66rem;color:#c2570f;display:flex;gap:6px;flex-wrap:wrap}
-.proj-tags span{border:1px solid rgba(255,150,70,.4);background:rgba(255,224,196,.4);border-radius:999px;padding:1px 8px}
-.proj-hint{font-family:var(--mono);font-size:.66rem;color:var(--flame);margin-top:10px;display:flex;align-items:center;gap:5px}
+.proj-cover .cv{position:relative;z-index:3;filter:drop-shadow(0 4px 10px rgba(120,60,0,.35))}
+.media-badge{position:absolute;z-index:4;bottom:10px;left:12px;font-family:var(--mono);font-size:.62rem;color:#5a3a00;border:1px solid rgba(212,175,85,.45);background:rgba(255,255,255,.85);border-radius:999px;padding:2px 10px}
+.proj-body{padding:16px 20px 18px;display:flex;flex-direction:column;flex:1;z-index:3;position:relative}
+.proj-body h3{margin:0 0 6px;font-size:1.05rem;color:var(--text);letter-spacing:.02em}
+.proj-body .desc{margin:0 0 10px;color:var(--muted);font-size:.82rem;flex:1;line-height:1.55}
+.proj-tags{font-family:var(--mono);font-size:.64rem;color:var(--gold);display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.proj-tags span{border:1px solid rgba(212,175,85,.4);background:rgba(212,175,85,.12);color:var(--gold);border-radius:999px;padding:2px 10px}
+.proj-hint{font-family:var(--mono);font-size:.66rem;color:var(--flame);margin-top:10px;display:flex;align-items:center;gap:5px;z-index:3;position:relative}
+
+/* 炫酷渐变发光层 */
+.proj-glow{position:absolute;inset:-24px;z-index:-1;border-radius:20px;
+  background:conic-gradient(from 45deg, #d4af37, #b8860b, #c2570f, #d4af37);
+  opacity:0;transition:opacity .45s;filter:blur(30px);animation:spin 8s linear infinite}
+.proj:hover .proj-glow{opacity:.4}
+@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+
+/* 给不同项目卡分配不同主色边框高亮 */
+.proj.g1{--proj-accent:#4a90ff}
+.proj.g2{--proj-accent:#ff7a2e}
+.proj.g5{--proj-accent:#5f6fd8}
 
 /* 媒体查看器 */
 .mviewer{position:fixed;inset:0;z-index:50;background:rgba(253,244,234,.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px}
@@ -300,6 +322,15 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
     <div class="home-grid" id="home-recent"></div>
     <p class="seclabel">// 标签云集</p>
     <div class="cloud" id="home-cloud"></div>
+    <p class="seclabel">// 谁在浏览</p>
+    <div class="card visitor-map">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+        <h3 style="margin:0;font-size:.95rem;color:var(--text)">🌍 实时访客地图</h3>
+        <span id="visitor-flag" style="font-size:1.1rem"></span>
+      </div>
+      <div id="visitor-info" style="font-family:var(--mono);font-size:.76rem;color:var(--muted);margin-bottom:8px">正在定位访客...</div>
+      <div id="map" style="height:220px;width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card2)"></div>
+    </div>
   </section>
 
   <!-- 项目集 -->
@@ -438,8 +469,11 @@ var PROJECTS = [
     cats.map(function (c) { return '<button data-cat="' + esc(c) + '">' + esc(c) + "</button>"; }).join("");
   grid.innerHTML = PROJECTS.map(function (pr, pi) {
     var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
+    var glow = '<div class="proj-glow"></div>';
+    var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#4a90ff",g2:"#ff7a2e",g5:"#5f6fd8"}[pr.g] || "#d4af37") + ';"' : "";
     if (pr.app) {
-      return '<div class="proj has-media" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '"><div class="proj-cover">' +
+      return '<div class="proj has-media" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '" ' + accent + '>' + glow +
+        '<div class="proj-cover">' +
         '<div class="cv" style="font-size:3.4rem;display:flex;align-items:center;justify-content:center;height:100%;position:relative;z-index:1">' + pr.ico + '</div>' +
         '<span class="media-badge">APP</span>' +
         '</div><div class="proj-body"><h3>' + esc(pr.title) + '</h3>' +
@@ -447,14 +481,16 @@ var PROJECTS = [
         '<div class="proj-hint">▶ 点击打开应用</div></div></div>';
     }
     if (pr.media && pr.media.length) {
-      return '<div class="proj has-media" data-mv="' + pi + '"><div class="proj-cover">' +
+      return '<div class="proj has-media" data-mv="' + pi + '" ' + accent + '>' + glow +
+        '<div class="proj-cover">' +
         '<img src="' + esc(pr.media[0].src) + '" alt="" loading="lazy">' +
         '<span class="media-badge">' + (pr.media.length > 1 ? pr.media.length + ' · GIF' : 'GIF') + '</span>' +
         '</div><div class="proj-body"><h3>' + esc(pr.title) + '</h3>' +
         "<p class='desc'>" + esc(pr.desc) + "</p>" + tagsHtml +
         '<div class="proj-hint">▶ 点击放大观看</div></div></div>';
     }
-    return '<div class="proj"><div class="proj-cover ' + pr.g + '"><span class="cv">' + pr.ico +
+    return '<div class="proj" ' + accent + '>' + glow +
+      '<div class="proj-cover ' + pr.g + '" style="background:var(--proj-accent,#d4af37)"><span class="cv">' + pr.ico +
       '</span></div><div class="proj-body"><h3>' + esc(pr.title) + "</h3><p class='desc'>" + esc(pr.desc) +
       "</p>" + tagsHtml + "</div></div>";
   }).join("");
@@ -608,6 +644,41 @@ window.addEventListener("scroll", function () {
   var h = document.documentElement.scrollHeight - innerHeight;
   $("bar").style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
 }, { passive: true });
-</script>
+
+/* ---------- 访客地图（Leaflet + ip-api.com） ---------- */
+(function () {
+  var mapDiv = $("map");
+  var infoDiv = $("visitor-info");
+  var flagDiv = $("visitor-flag");
+  if (!mapDiv) return;
+  var map = L.map("map", { zoomControl: false, attributionControl: false }).setView([30, 110], 2);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 5,
+    minZoom: 1
+  }).addTo(map);
+  var marker = L.marker([30, 110]).addTo(map);
+  var circle = L.circle([30, 110], { radius: 300000, color: "#d4af37", fillOpacity: .12 }).addTo(map);
+  function setLoc (lat, lon, info) {
+    map.setView([lat, lon], 4, { animate: true });
+    marker.setLatLng([lat, lon]);
+    circle.setLatLng([lat, lon]);
+    if (info) infoDiv.textContent = info;
+  }
+  fetch("https://ip-api.com/json/?fields=status,country,countryCode,region,regionName,city,lat,lon,isp,query")
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      if (d && d.status === "success") {
+        var flag = { "CN":"🇨🇳","US":"🇺🇸","JP":"🇯🇵","KR":"🇰🇷","SG":"🇸🇬","HK":"🇭🇰","TW":"🇹🇼","GB":"🇬🇧","DE":"🇩🇪","FR":"🇫🇷","CA":"🇨🇦","AU":"🇦🇺","IN":"🇮🇳","BR":"🇧🇷","RU":"🇷🇺" }[d.countryCode] || "🌐";
+        flagDiv.textContent = flag;
+        infoDiv.textContent = d.city + ", " + d.regionName + " · " + d.country + " · " + d.isp + " · IP " + d.query;
+        setLoc(d.lat, d.lon, infoDiv.textContent);
+      } else {
+        infoDiv.textContent = "定位失败（API限制），显示默认位置";
+      }
+    })
+    .catch(function () {
+      infoDiv.textContent = "网络不可用，显示默认位置";
+    });
+})();
 </body>
 </html>
