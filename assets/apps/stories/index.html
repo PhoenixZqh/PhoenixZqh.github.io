@@ -50,6 +50,9 @@ h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px}
 .smeta{font-family:var(--mono);font-size:.64rem;color:var(--dim);margin:0 0 12px;display:flex;gap:8px;flex-wrap:wrap}
 .sbody{font-family:var(--serif);font-size:.96rem;line-height:2;color:#dfe2ff;margin-bottom:12px}
 .sbody p{margin:0 0 12px;text-indent:2em}
+.sbody .lyric{margin:0 0 8px;text-indent:0}
+.sbody .lyric .en{display:block;color:#dfe2ff;font-size:.92rem;line-height:1.7}
+.sbody .lyric .zh{display:block;color:var(--dim);font-size:.74rem}
 .sbody p::first-letter{color:var(--lav)}
 .slen{font-family:var(--mono);font-size:.66rem;color:var(--dim);margin:0 0 12px}
 .sactions{display:flex;gap:8px;flex-wrap:wrap}
@@ -71,8 +74,8 @@ h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(16px);background:#0b1026;color:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 16px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:84%;text-align:center;font-size:.82rem}
 .toast.on{opacity:1;transform:translateX(-50%)}
 /* 模式切换 & 经典故事库 */
-.modes{display:flex;gap:8px;margin:8px 0 4px}
-.mode{flex:1;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-weight:700;font-size:.82rem;padding:10px;border-radius:14px;cursor:pointer;transition:.2s}
+.modes{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 4px}
+.mode{flex:1 1 30%;border:1px solid var(--line);background:var(--card);color:var(--muted);font:inherit;font-weight:700;font-size:.76rem;padding:8px;border-radius:14px;cursor:pointer;transition:.2s}
 .mode.on{color:#2a1a4a;background:linear-gradient(120deg,#ffd479,#ffb3d9);border-color:transparent;box-shadow:0 6px 18px rgba(255,120,180,.35)}
 .clist{display:flex;flex-direction:column;gap:8px}
 .citem{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:var(--text);transition:.15s}
@@ -94,8 +97,9 @@ footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:v
   </header>
 
   <div class="modes">
-    <button class="mode on" data-mode="gen">✨ 生成故事</button>
-    <button class="mode" data-mode="classic">📚 经典故事</button>
+    <button class="mode on" data-mode="gen">✨ 生成</button>
+    <button class="mode" data-mode="classic">📚 经典</button>
+    <button class="mode" data-mode="song">🎵 儿歌</button>
   </div>
 
   <div id="panel-gen">
@@ -130,7 +134,7 @@ footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:v
   </div><!-- panel-gen -->
 
   <div id="panel-classic" style="display:none">
-    <div class="grp"><h4>📚 经典故事库<small>格林童话 · 伊索寓言 · 中国民间故事</small></h4><div class="chips" id="g-cat"></div></div>
+    <div class="grp"><h4>📚 经典故事库<small>格林童话 · 安徒生童话 · 伊索寓言 · 中国民间故事</small></h4><div class="chips" id="g-cat"></div></div>
     <div id="classic-list" class="clist"></div>
     <section id="classic-reader" style="display:none">
       <button class="btn back" id="cl-back">← 返回列表</button>
@@ -143,6 +147,24 @@ footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:v
           <button class="btn read" id="cl-read">🔊 朗读</button>
           <button class="btn stop" id="cl-stop" style="display:none">⏹ 停止</button>
           <button class="btn fav" id="cl-fav">⭐ 收藏</button>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <div id="panel-song" style="display:none">
+    <div class="grp"><h4>🎵 英文儿歌<small>经典童谣 · 中英对照 · 可跟读</small></h4></div>
+    <div id="song-list" class="clist"></div>
+    <section id="song-reader" style="display:none">
+      <button class="btn back" id="sg-back">← 返回列表</button>
+      <article class="scard">
+        <h3 class="stitle" id="sg-title"></h3>
+        <p class="smeta" id="sg-meta"></p>
+        <div class="sbody" id="sg-body"></div>
+        <div class="sactions">
+          <button class="btn read" id="sg-read">🔊 跟读</button>
+          <button class="btn stop" id="sg-stop" style="display:none">⏹ 停止</button>
+          <button class="btn fav" id="sg-fav">⭐ 收藏</button>
         </div>
       </article>
     </section>
@@ -252,7 +274,7 @@ function saveFav(){try{localStorage.setItem(LS+"_fav",JSON.stringify(FAV));}catc
 var LEN=[{v:"短",t:"约 5 分钟"},{v:"中",t:"约 7 分钟"},{v:"长",t:"约 10 分钟"}];
 var VOICE=["关掉朗读","温柔姐姐","蜡笔小新","樱桃小丸子","哆啦A梦","小熊","机器人叔叔"];
 
-var CATS=["全部","格林童话","伊索寓言","中国民间故事"];
+var CATS=["全部","格林童话","安徒生童话","伊索寓言","中国民间故事"];
 var CAT="全部";
 var CLASSICS=[
  {cat:"格林童话",src:"德国",title:"小红帽",emoji:"🧚",paras:[
@@ -347,9 +369,304 @@ var CLASSICS=[
    "别的小朋友吓坏了，有的哭，有的喊大人，却一时不知道怎么办。缸又高又滑，小朋友在水里直扑腾。",
    "只见司马光飞快地搬起一块大石头，朝着水缸用力砸去！「砰」的一声，缸被砸破了一个大洞，水哗哗地流了出来。",
    "落水的小朋友顺着缺口爬了出来，得救了。大家都夸司马光：「真聪明！遇到危险，要动脑筋想办法。」"
+ ]},
+ {cat:"格林童话",src:"德国",title:"狼和七只小羊",emoji:"🐑",paras:[
+   "羊妈妈有七只小羊。有一天她要出门找食物，叮嘱孩子们：「妈妈不在家，千万别给大灰狼开门。它声音粗、爪子黑，很好认。」",
+   "不一会儿，大灰狼来了，粗着嗓子喊：「宝贝们，开门呀，妈妈回来了！」小羊们说：「你声音这么粗，才不是妈妈！」大灰狼吃了粉笔，声音变细了。",
+   "又来敲门。小羊们看见门缝里的黑爪子，说：「你爪子黑黑的，不是妈妈！」大灰狼在爪子上撒了面粉，爪子变白了。",
+   "小羊们上当了，开了门。大灰狼扑进来，把它们全吞了，只有躲进钟里的小羊没被吃掉。",
+   "羊妈妈回来，伤心极了。她带着那只小羊，趁大灰狼睡觉，剪开它的肚子，救出了六只小羊，还往它肚子里塞满石头。大灰狼醒来去喝水，一头栽进井里。"
+ ]},
+ {cat:"格林童话",src:"德国",title:"白雪公主",emoji:"👸",paras:[
+   "从前有位小公主，皮肤白得像雪，嘴唇红得像血，头发黑得像乌木，大家叫她「白雪公主」。后来王后去世，国王娶了新王后。新王后有面魔镜，总问：「魔镜魔镜，谁最美？」魔镜说白雪公主最美，王后嫉妒极了。",
+   "王后派人把白雪公主赶到森林里。白雪公主在森林里遇到七个小矮人，他们收留了她。王后从魔镜得知她还活着，就化成老婆婆，用毒苹果骗白雪公主吃下。",
+   "白雪公主咬了一口就昏死过去。小矮人把她放进水晶棺。过了很久，一位王子路过，把她抬回去。路上棺材一震，毒苹果块从她喉咙里滑出来，白雪公主醒了。",
+   "王子和白雪公主幸福地生活在一起。善良的人，终究会有好的结局。"
+ ]},
+ {cat:"格林童话",src:"德国",title:"青蛙王子",emoji:"🐸",paras:[
+   "从前有位小公主，最爱在井边玩金球。一天金球掉进井里，她哭了起来。一只青蛙探出头说：「我帮你捡球，但你得让我做你的好朋友，和你一起吃饭、一起玩。」公主随口答应，拿到球却反悔跑了。",
+   "第二天，青蛙真的来到王宫门口敲门。国王说：「答应别人的事，就要做到。」公主只好让青蛙进来。",
+   "青蛙吃饱后说想睡公主的枕头。公主嫌它脏，一把把它摔到地上——「啪」的一声，青蛙变成了一位英俊的王子。原来他被施了魔法。"
+ ]},
+ {cat:"格林童话",src:"德国",title:"糖果屋",emoji:"🍭",paras:[
+   "森林边住着樵夫和他的一双儿女汉森、格莱特。家里太穷，继母想把他们丢进森林。汉森偷偷揣了许多小石子，把它们撒在路上，兄妹俩顺着石子走回了家。",
+   "第二次，汉森撒的是面包屑，被小鸟吃光了，他们迷了路。走着走着，看见一座用姜饼和糖果做成的房子。",
+   "房子的主人是个老巫婆，她想把兄妹俩养胖吃掉。聪明的格莱特趁巫婆不备，把她推进了炉子。兄妹俩带着巫婆的财宝回家，找到了爸爸。"
+ ]},
+ {cat:"格林童话",src:"德国",title:"莴苣姑娘",emoji:"🌿",paras:[
+   "一对夫妇有个漂亮的女儿，名叫莴苣。女巫把她关在没有门的塔里，要靠喊：「莴苣，放下你的长发！」莴苣才把金色的长辫子放下来。",
+   "一天，王子听见莴苣唱歌，爱上了她。他学着女巫的样子，喊莴苣放下头发，爬了上去。",
+   "女巫发现了，剪断莴苣的头发，把她送进荒野。王子伤心地到处找，最后循着她熟悉的歌声找到了莴苣。两人回到王宫，过上了幸福的日子。"
+ ]},
+ {cat:"格林童话",src:"德国",title:"睡美人",emoji:"👸",paras:[
+   "国王和王后终于有了个女儿。庆祝时，一个没被邀请的坏仙女下了咒：「公主十五岁会被纺锤刺伤，沉睡不醒。」好仙女把咒语改成「沉睡一百年，等到有人唤醒她」。",
+   "国王下令烧掉全国的纺锤，可十五岁那年，公主还是碰到了纺锤，倒头睡去。整座王宫也一起睡着了。",
+   "一百年后，一位王子穿过荆棘来到城堡，轻轻吻了一下公主。公主醒了，王宫也苏醒过来。王子和公主举行了盛大的婚礼。"
+ ]},
+ {cat:"安徒生童话",src:"丹麦",title:"丑小鸭",emoji:"🦆",paras:[
+   "农场里，一只小鸭终于破壳。它又大又丑，灰扑扑的，别的鸭子都嘲笑它、欺负它。",
+   "丑小鸭难过极了，逃到了野外。它熬过了一整个寒冷的冬天，又饿又冷，却没有放弃。",
+   "春天来了，它看见湖上游来几只美丽的天鹅。它羞怯地低下头，却在水中看到自己的倒影——它变成了一只洁白的天鹅！",
+   "原来，它从来就不是鸭子，而是一只天鹅。丑小鸭终于明白：只要有耐心，每个人都会绽放自己的美丽。"
+ ]},
+ {cat:"安徒生童话",src:"丹麦",title:"拇指姑娘",emoji:"🌸",paras:[
+   "从前有个女人，得到一朵花，花心里坐着个拇指大的小姑娘，就叫她拇指姑娘。",
+   "一天，一只癞蛤蟆把她背走了，想让她做儿媳。水里的鱼儿咬断荷叶的茎，帮她逃走。后来又有一只金龟子抓走她，也放了她。她只好在田野里过冬。",
+   "冬天，她救了一只冻僵的燕子。燕子感激她，说春天要带她去温暖的国度。春天到了，燕子带拇指姑娘飞到花园里。她看见一个和她差不多大的花王子，两人相爱，拇指姑娘终于有了属于自己的家。"
+ ]},
+ {cat:"安徒生童话",src:"丹麦",title:"皇帝的新装",emoji:"👑",paras:[
+   "从前有个皇帝，最喜欢新衣服。两个骗子说，他们能做一件只有聪明人才能看见的神奇衣服。",
+   "皇帝赶紧让他们做。骗子装模作样地「织」起来，其实什么也没有。皇帝和大臣们都看不见，可谁也不敢说，怕被当成傻子。",
+   "皇帝穿着「新衣」游行，光着身子却自称美丽。大家都在称赞。忽然一个孩子喊出声：「他什么也没穿呀！」大家这才醒悟。"
+ ]},
+ {cat:"安徒生童话",src:"丹麦",title:"豌豆公主",emoji:"👸",paras:[
+   "一位王子想娶真正的公主。下雨的夜里，有人敲门，门外是个湿漉漉的姑娘，自称是公主。",
+   "老王后想考验她，就在床上放了一颗小豌豆，又铺了二十床被子和二十床鸭绒。",
+   "第二天，姑娘抱怨：「昨晚床上有东西硌得我一夜没睡好！」大家才知道，她真的是位公主。只有真正的公主，才这么娇嫩。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"农夫与蛇",emoji:"🐍",paras:[
+   "冬天，农夫在路边看见一条冻僵的蛇。他心软了，把蛇捂在怀里取暖。",
+   "蛇慢慢苏醒过来，本性暴露，咬了他一口。农夫临死前叹了口气：「我可怜了坏人，到头来害了自己。」",
+   "这个故事告诉我们：对坏人太仁慈，反而会害了自己。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"蚂蚁和蚱蜢",emoji:"🐜",paras:[
+   "夏天里，蚂蚁们忙忙碌碌地搬粮食，一点点往洞里存。蚱蜢却在树荫下拉琴、唱歌，玩得可开心了。蚱蜢嘲笑蚂蚁：「这么好的天，何必这么累？」蚂蚁说：「现在存粮，冬天就不怕了。」",
+   "寒冷的冬天来了。蚂蚁们躲在洞里，有吃有喝。蚱蜢又冷又饿，只好上门求助。蚂蚁借给它一点粮食，说：「下次要记得，早做准备，才不会被生活难倒。」"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"城里老鼠和乡下老鼠",emoji:"🐭",paras:[
+   "乡下老鼠邀请城里老鼠来做客，端出简单的豆子和麦粒。城里老鼠撇撇嘴：「这怎么能吃？跟我去城里开开眼界吧！」",
+   "城里老鼠带它来到大房子的餐桌，摆满了好吃的。乡下老鼠正吃得起劲——忽然，一条大狗冲进来，两人吓得拼命逃。",
+   "乡下老鼠喘着气说：「我宁可回去吃豆子，也不要这样提心吊胆。」平平安安的生活，比山珍海味更珍贵。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"狼和小羊",emoji:"🐺",paras:[
+   "一只狼看见小溪边喝水的小羊，想吃它，却想找个「正当理由」。狼说：「你把我的水弄脏了！」小羊说：「我在下游，水是从你那儿流过来的。」",
+   "狼又说：「那你去年还骂过我！」小羊说：「去年我还没出生呢。」狼恼羞成怒：「不管你说什么，我都要吃掉你！」扑上去吃掉了小羊。",
+   "这个故事告诉我们：坏人做坏事，总能找到借口。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"两只山羊",emoji:"🐐",paras:[
+   "一条窄窄的小桥架在小河上，只能过一只山羊。这天，两只山羊同时走上桥。一只说：「让开，我先过！」另一只说：「凭什么？我着急！」",
+   "谁也不肯退让，在桥中间顶起架来。桥太窄，只听「扑通扑通」两声，两只山羊都掉进了河里。",
+   "其实，只要有一只先退一步，两只就都能顺利过去了。互相谦让，才能都过得去。"
+ ]},
+ {cat:"伊索寓言",src:"古希腊",title:"狗和影子",emoji:"🐶",paras:[
+   "一只狗叼着一块肉，走到小桥上。它低头一看，水里也有一只狗，叼着一块肉。它想：「那只狗嘴里的肉好像更大！」就张开嘴去抢。",
+   "「扑通」一声，自己嘴里的肉掉进了水里。水里的「狗」也消失了。狗追悔莫及。",
+   "这个故事告诉我们：贪心，往往会把已经拥有的也弄丢。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"孔融让梨",emoji:"🍐",paras:[
+   "东汉有个孩子叫孔融，还很小就很懂礼貌。有一天，家里人端来一盘梨，让孩子们自己挑。孔融把大的让给哥哥，把小的留给自己。",
+   "爸爸问：「为什么你拿最小的？」孔融说：「我年纪小，应该吃小的，大的让给哥哥。」大家都夸他懂事。",
+   "从此，「孔融让梨」成了懂得谦让的好榜样。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"曹冲称象",emoji:"🐘",paras:[
+   "古时候，孙权送给曹操一头大象。曹操想知道它有多重，可谁也想不出称量的办法。小儿子曹冲说：「把大象赶到船上，看船沉到哪里，做个记号。再把大象牵下来，往船上装石头，装到同一个记号，称一称石头，就知道大象有多重了。」",
+   "大家照着做，果然称出了大象的重量。曹冲小小年纪，遇事爱动脑筋，大家都佩服他。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"守株待兔",emoji:"🐰",paras:[
+   "有一个农夫在田里干活。忽然，一只兔子飞快地跑来，一头撞在树桩上，死了。农夫捡了个大便宜，高兴地想：「要是一天到晚都有兔子撞树桩，我何必辛苦种田呢？」",
+   "从此，他放下锄头，天天守在树桩旁，等着兔子再撞上来。可兔子再也没来，田也荒了。这个故事告诉我们：把偶然的好运当成指望，只会耽误正事。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"拔苗助长",emoji:"🌾",paras:[
+   "从前有个农夫，插下稻秧后，天天到田边看，总觉得秧苗长得太慢。他着急地想了个「好办法」：把每棵秧苗都往上拔高一点，不就能长得更快吗？",
+   "他累得满头大汗，回家得意地说：「今天可帮了大忙，秧苗全长高啦！」儿子到田里一看，秧苗全蔫了、枯死了。",
+   "事物都有它的规律，急不得呀。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"画蛇添足",emoji:"🐍",paras:[
+   "几个人分一壶酒，酒太少，大家商量：谁先画好一条蛇，酒就归谁。一个人很快画好了蛇，端起酒壶正要喝，看看别人还没画完，就说：「我还能给蛇添几只脚呢！」",
+   "他正画着脚，另一个人的蛇画完了，一把夺过酒壶：「蛇本来没有脚，你添了脚，就不是蛇了！」那人只好干瞪眼。",
+   "做多余的事，反而把到手的好处弄丢了。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"狐假虎威",emoji:"🦊",paras:[
+   "老虎抓到了狐狸，狐狸眼珠一转，说：「你不能吃我！我是天帝派来管百兽的，不信你跟我走，看大家怕不怕我。」老虎半信半疑，跟着狐狸走。",
+   "野兽们远远看见老虎，吓得四散逃走。老虎以为它们是怕狐狸，就不再怀疑。狡猾的狐狸借着老虎的威风，保住了自己。",
+   "「狐假虎威」就是说：借助别人的威势来吓唬人。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"亡羊补牢",emoji:"🐑",paras:[
+   "从前有个牧民，他的羊圈破了个窟窿。夜里，狼从窟窿钻进来，叼走了一只羊。邻居劝他：「赶快把窟窿堵上吧！」他却满不在乎：「羊都丢了，补它干啥？」",
+   "第二天，狼又从窟窿里叼走了一只羊。牧民这才后悔，赶紧把羊圈修得结结实实。从此，再也没丢过羊。犯了错及时改正，还不算晚。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"井底之蛙",emoji:"🐸",paras:[
+   "一口浅井里住着一只青蛙。它得意地对来井边的海龟说：「我这儿可舒服啦，跳进跳出，水刚好托住脚背，多么自在！」海龟说：「你见过大海吗？大海无边无际，深得探不到底，无论下多久的雨，都灌不满。」",
+   "青蛙听了，惊讶得目瞪口呆。它才知道，自己眼里的那口井，原来那么小。眼界太窄，就看不见更大的世界。"
+ ]},
+ {cat:"中国民间故事",src:"中国",title:"铁杵磨针",emoji:"✒️",paras:[
+   "李白小时候很贪玩，不爱读书。一天，他逃学出去玩，看见河边一位老婆婆，正拿着一根铁棒在石头上磨。李白好奇地问：「老婆婆，你磨这个做什么？」老婆婆说：「我要把它磨成一根绣花针。」",
+   "李白吃惊地说：「这么粗的铁棒，怎么能磨成针呢？」老婆婆笑着说：「只要天天磨，铁棒总能磨成针。」李白深受感动，从此用功读书，终于成了一位大诗人。",
+   "做事有恒心，再难也能成功。"
  ]}
 ];
 
+/* ================= 英文儿歌 ================= */
+var SONGS=[
+ {title:"Twinkle Twinkle Little Star",cn:"小星星",emoji:"⭐",lines:[
+   {en:"Twinkle, twinkle, little star,",zh:"一闪一闪小星星，"},
+   {en:"How I wonder what you are.",zh:"我多想知道你是什么。"},
+   {en:"Up above the world so high,",zh:"高高挂在天上，"},
+   {en:"Like a diamond in the sky.",zh:"像颗钻石在夜空。"},
+   {en:"Twinkle, twinkle, little star,",zh:"一闪一闪小星星，"},
+   {en:"How I wonder what you are.",zh:"我多想知道你是什么。"}
+ ]},
+ {title:"Baa Baa Black Sheep",cn:"黑绵羊咩咩",emoji:"🐑",lines:[
+   {en:"Baa, baa, black sheep,",zh:"咩咩黑绵羊，"},
+   {en:"Have you any wool?",zh:"你有羊毛吗？"},
+   {en:"Yes sir, yes sir,",zh:"有的，先生，有。"},
+   {en:"Three bags full.",zh:"满满三袋。"},
+   {en:"One for the master,",zh:"一袋给主人，"},
+   {en:"And one for the dame,",zh:"一袋给夫人，"},
+   {en:"And one for the little boy who lives down the lane.",zh:"还有一袋给住在小巷尾的小娃娃。"}
+ ]},
+ {title:"Old MacDonald Had a Farm",cn:"老麦克唐纳有个农场",emoji:"🐄",lines:[
+   {en:"Old MacDonald had a farm, E-I-E-I-O!",zh:"老麦克有个农场，咿呀咿呀哟！"},
+   {en:"And on his farm he had a cow, E-I-E-I-O!",zh:"农场上有头牛，咿呀咿呀哟！"},
+   {en:"With a moo moo here, and a moo moo there,",zh:"这儿哞哞，那儿哞哞，"},
+   {en:"Here a moo, there a moo, everywhere a moo moo.",zh:"到这里哞哞，到那里哞哞，到处哞哞叫。"},
+   {en:"Old MacDonald had a farm, E-I-E-I-O!",zh:"老麦克有个农场，咿呀咿呀哟！"}
+ ]},
+ {title:"The Wheels on the Bus",cn:"巴士的车轮",emoji:"🚌",lines:[
+   {en:"The wheels on the bus go round and round,",zh:"巴士车轮转呀转，"},
+   {en:"Round and round, round and round.",zh:"转呀转，转呀转。"},
+   {en:"The wheels on the bus go round and round,",zh:"巴士车轮转呀转，"},
+   {en:"All through the town!",zh:"穿过整个小镇！"}
+ ]},
+ {title:"Itsy Bitsy Spider",cn:"小小蜘蛛",emoji:"🕷️",lines:[
+   {en:"The itsy bitsy spider climbed up the waterspout.",zh:"小小蜘蛛爬上水管。"},
+   {en:"Down came the rain and washed the spider out.",zh:"大雨落下，把蜘蛛冲走。"},
+   {en:"Out came the sun and dried up all the rain,",zh:"太阳出来，晒干了雨水，"},
+   {en:"And the itsy bitsy spider climbed up again.",zh:"小小蜘蛛又爬上水管。"}
+ ]},
+ {title:"Row Row Row Your Boat",cn:"划呀划小船",emoji:"🛶",lines:[
+   {en:"Row, row, row your boat,",zh:"划呀划，划小船，"},
+   {en:"Gently down the stream.",zh:"轻轻顺流下。"},
+   {en:"Merrily, merrily, merrily, merrily,",zh:"快快乐乐，快快乐乐，"},
+   {en:"Life is but a dream.",zh:"人生就像一场梦。"}
+ ]},
+ {title:"Head Shoulders Knees and Toes",cn:"头肩膝脚趾",emoji:"🧒",lines:[
+   {en:"Head, shoulders, knees and toes, knees and toes.",zh:"头，肩膀，膝盖，脚趾，膝盖，脚趾。"},
+   {en:"Head, shoulders, knees and toes, knees and toes.",zh:"头，肩膀，膝盖，脚趾，膝盖，脚趾。"},
+   {en:"And eyes and ears and mouth and nose.",zh:"还有眼睛、耳朵、嘴巴、鼻子。"},
+   {en:"Head, shoulders, knees and toes, knees and toes.",zh:"头，肩膀，膝盖，脚趾，膝盖，脚趾。"}
+ ]},
+ {title:"If You're Happy and You Know It",cn:"如果感到幸福",emoji:"😊",lines:[
+   {en:"If you're happy and you know it, clap your hands.",zh:"如果感到幸福，你就拍拍手。"},
+   {en:"If you're happy and you know it, clap your hands.",zh:"如果感到幸福，你就拍拍手。"},
+   {en:"If you're happy and you know it, then your face will surely show it.",zh:"如果感到幸福，脸上一定会显露出来。"},
+   {en:"If you're happy and you know it, clap your hands.",zh:"如果感到幸福，你就拍拍手。"}
+ ]},
+ {title:"ABC Song",cn:"字母歌",emoji:"🔤",lines:[
+   {en:"A B C D E F G,",zh:"A B C D E F G，"},
+   {en:"H I J K L M N O P,",zh:"H I J K L M N O P，"},
+   {en:"Q R S, T U V,",zh:"Q R S，T U V，"},
+   {en:"W X, Y and Z.",zh:"W X，Y 和 Z。"},
+   {en:"Now I know my ABCs,",zh:"现在我会唱字母歌了，"},
+   {en:"Next time won't you sing with me?",zh:"下次一起唱好吗？"}
+ ]},
+ {title:"London Bridge Is Falling Down",cn:"伦敦桥",emoji:"🌉",lines:[
+   {en:"London Bridge is falling down,",zh:"伦敦桥要垮了，"},
+   {en:"Falling down, falling down.",zh:"垮了垮了，垮了垮了。"},
+   {en:"London Bridge is falling down,",zh:"伦敦桥要垮了，"},
+   {en:"My fair lady.",zh:"我美丽的女士。"}
+ ]},
+ {title:"Mary Had a Little Lamb",cn:"玛丽有只小羊羔",emoji:"🐏",lines:[
+   {en:"Mary had a little lamb,",zh:"玛丽有只小羊羔，"},
+   {en:"Its fleece was white as snow.",zh:"羊毛白如雪。"},
+   {en:"And everywhere that Mary went,",zh:"无论玛丽走到哪里，"},
+   {en:"The lamb was sure to go.",zh:"小羊总是跟着她。"}
+ ]},
+ {title:"Humpty Dumpty",cn:"蛋头先生",emoji:"🥚",lines:[
+   {en:"Humpty Dumpty sat on a wall,",zh:"蛋头先生坐在墙上，"},
+   {en:"Humpty Dumpty had a great fall.",zh:"蛋头先生摔了下来。"},
+   {en:"All the king's horses and all the king's men,",zh:"国王的兵马都来了，"},
+   {en:"Couldn't put Humpty together again.",zh:"也没法把他拼回原来的样子。"}
+ ]},
+ {title:"Hickory Dickory Dock",cn:"滴答钟",emoji:"🕰️",lines:[
+   {en:"Hickory, dickory, dock,",zh:"滴答，滴答，钟，"},
+   {en:"The mouse ran up the clock.",zh:"小老鼠爬上钟。"},
+   {en:"The clock struck one,",zh:"钟敲了一点，"},
+   {en:"The mouse ran down.",zh:"小老鼠跑下来了。"},
+   {en:"Hickory, dickory, dock.",zh:"滴答，滴答，钟。"}
+ ]},
+ {title:"Five Little Ducks",cn:"五只小鸭子",emoji:"🦆",lines:[
+   {en:"Five little ducks went out one day,",zh:"五只小鸭子出门去，"},
+   {en:"Over the hill and far away.",zh:"翻过小山走很远。"},
+   {en:"Mother duck said, quack, quack, quack, quack,",zh:"鸭妈妈说，嘎嘎嘎嘎，"},
+   {en:"But only four little ducks came back.",zh:"但只回来四只小鸭子。"}
+ ]},
+ {title:"Rain Rain Go Away",cn:"雨儿雨儿快走开",emoji:"🌧️",lines:[
+   {en:"Rain, rain, go away,",zh:"雨儿雨儿，快走开，"},
+   {en:"Come again another day.",zh:"改天再来吧。"},
+   {en:"Little children want to play.",zh:"小朋友想出去玩。"},
+   {en:"Rain, rain, go away.",zh:"雨儿雨儿，快走开。"}
+ ]},
+ {title:"Jingle Bells",cn:"铃儿响叮当",emoji:"🔔",lines:[
+   {en:"Jingle bells, jingle bells,",zh:"铃儿响叮当，"},
+   {en:"Jingle all the way.",zh:"一路响叮当。"},
+   {en:"Oh what fun it is to ride",zh:"坐着雪橇多快乐，"},
+   {en:"In a one-horse open sleigh.",zh:"坐着一匹马拉的雪橇。"}
+ ]},
+ {title:"One Two Buckle My Shoe",cn:"一二系鞋带",emoji:"👟",lines:[
+   {en:"One, two, buckle my shoe.",zh:"一，二，系鞋带。"},
+   {en:"Three, four, knock on the door.",zh:"三，四，敲敲门。"},
+   {en:"Five, six, pick up sticks.",zh:"五，六，捡树枝。"},
+   {en:"Seven, eight, lay them straight.",zh:"七，八，摆整齐。"},
+   {en:"Nine, ten, a big fat hen.",zh:"九，十，大胖母鸡。"}
+ ]},
+ {title:"Hey Diddle Diddle",cn:"猫和提琴",emoji:"🎻",lines:[
+   {en:"Hey diddle diddle, the cat and the fiddle,",zh:"嗨，滴答，猫拉提琴，"},
+   {en:"The cow jumped over the moon.",zh:"奶牛跳过了月亮。"},
+   {en:"The little dog laughed to see such fun,",zh:"小狗看得哈哈大笑。"},
+   {en:"And the dish ran away with the spoon.",zh:"盘子带着勺子跑掉了。"}
+ ]}
+];
+
+var SG_CURRENT=null;
+function renderSongList(){
+  var list=$("song-list");if(!list)return;
+  list.innerHTML=SONGS.map(function(s,i){
+    return '<button class="citem" data-sg="'+i+'"><span class="ci-emo">'+s.emoji+'</span><span class="ci-main"><div class="ci-t">'+esc(s.title)+'</div><div class="ci-s">'+esc(s.cn)+' · 英文儿歌</div></span><span class="ci-arr">›</span></button>';
+  }).join("");
+}
+function buildSongFav(s){
+  return {id:"song_"+s.title,title:s.title,paras:[],meta:{kind:"song",cn:s.cn,si:SONGS.indexOf(s),ts:new Date().toLocaleDateString()}};
+}
+function sgFavSync(){
+  var b=$("sg-fav");if(!b||!SG_CURRENT)return;
+  var id="song_"+SG_CURRENT.title;
+  b.classList.toggle("on",FAV.some(function(f){return String(f.id)===id;}));
+}
+function openSong(i){
+  var s=SONGS[i];SG_CURRENT=s;
+  $("song-list").style.display="none";
+  $("song-reader").style.display="block";
+  $("sg-title").textContent=s.title;
+  $("sg-meta").innerHTML='<span>'+esc(s.cn)+'</span><span>·</span><span>英文儿歌</span>';
+  $("sg-body").innerHTML=s.lines.map(function(l){return '<div class="lyric"><span class="en">'+esc(l.en)+'</span><span class="zh">'+esc(l.zh)+'</span></div>';}).join("");
+  stopSpeech();sgFavSync();
+  try{$("song-reader").scrollIntoView({behavior:"smooth",block:"start"});}catch(e){}
+  if(ST.voice!=="关掉朗读")setTimeout(speakSong,350);
+}
+function chooseEnVoice(){
+  var vs=sysVoices.filter(function(v){return /en|English/i.test(v.lang)||/English/i.test(v.name);});
+  if(!vs.length)return null;
+  var fem=/Samantha|Zira|Aria|Jenny|female|Google US English|Karen|Moira/i;
+  var pre=vs.filter(function(v){return fem.test(v.name);});
+  return (pre[0]||vs[0]);
+}
+function speakSong(){
+  if(!synth){toast("这台设备不支持语音朗读");return;}
+  if(ST.voice==="关掉朗读"){toast("当前为「关掉朗读」");return;}
+  try{
+    synth.cancel();
+    var text=SG_CURRENT.lines.map(function(l){return l.en;}).join(" ");
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang="en-US";u.rate=0.85;u.pitch=1.15;u.volume=1;
+    var v=chooseEnVoice();if(v)u.voice=v;
+    activeRead=$("sg-read");activeStop=$("sg-stop");
+    u.onend=function(){endSpeak();};
+    if(activeRead)activeRead.style.display="none";
+    if(activeStop)activeStop.style.display="";
+    speaking=true;synth.speak(u);
+  }catch(e){toast("朗读失败");endSpeak();}
+}
 /* ================= 渲染选项 ================= */
 function chipHTML(stateKey,name,label,on){
   return '<button class="chip'+(on?" on":"")+'" data-grp="'+stateKey+'" data-n="'+esc(name)+'">'+esc(label||name)+'</button>';
@@ -375,9 +692,12 @@ function setMode(m){
   document.querySelectorAll(".mode").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-mode")===m);});
   $("panel-gen").style.display=m==="gen"?"":"none";
   $("panel-classic").style.display=m==="classic"?"":"none";
+  $("panel-song").style.display=m==="song"?"":"none";
   $("classic-reader").style.display="none";
   $("classic-list").style.display="block";
-  CL_CURRENT=null;
+  $("song-reader").style.display="none";
+  $("song-list").style.display="block";
+  CL_CURRENT=null;SG_CURRENT=null;
   try{window.scrollTo(0,0);}catch(e){}
 }
 function renderCat(){
@@ -390,7 +710,7 @@ function renderClassicList(){
   CLASSICS.forEach(function(s,i){if(CAT==="全部"||s.cat===CAT)arr.push({s:s,i:i});});
   list.innerHTML=arr.map(function(o){
     var s=o.s,i=o.i;
-    var emo=s.cat==="格林童话"?"🧚":s.cat==="伊索寓言"?"🐢":"🏮";
+    var emo=s.emoji||"📖";
     return '<button class="citem" data-cl="'+i+'"><span class="ci-emo">'+emo+'</span><span class="ci-main"><div class="ci-t">'+esc(s.title)+'</div><div class="ci-s">'+esc(s.cat)+' · '+esc(s.src)+'</div></span><span class="ci-arr">›</span></button>';
   }).join("");
 }
@@ -554,7 +874,7 @@ function renderFavs(){
   if(!FAV.length){list.innerHTML="";$("fav-empty").style.display="";return;}
   $("fav-empty").style.display="none";
   list.innerHTML=FAV.map(function(f){
-    var sub = f.meta&&f.meta.kind==="classic"? ("经典 · "+esc(f.meta.cat)) : ("主角："+esc(f.meta.pro));
+    var sub = (f.meta&&f.meta.kind==="classic")? ("经典 · "+esc(f.meta.cat)) : (f.meta&&f.meta.kind==="song")? ("英文儿歌 · "+esc(f.meta.cn)) : ("主角："+esc(f.meta.pro));
     return '<li><div class="ft"><b>'+esc(f.title)+'</b><div class="fm">'+sub+' · '+esc(f.meta.ts)+'</div></div>'+
       '<div class="act"><button class="btn" data-open="'+f.id+'">开听</button><button class="btn" data-del="'+f.id+'" style="color:#ff8a8a;border:1px solid rgba(255,138,138,.4);background:rgba(255,90,90,.1)">删</button></div></li>';
   }).join("");
@@ -647,6 +967,7 @@ document.addEventListener("click",function(ev){
     if(f){
       stopSpeech();
       if(f.meta&&f.meta.kind==="classic"){setMode("classic");openClassic(f.meta.ci);}
+      else if(f.meta&&f.meta.kind==="song"){setMode("song");openSong(f.meta.si);}
       else{setMode("gen");renderStory(f);}
     }
     return;
@@ -660,17 +981,24 @@ document.addEventListener("click",function(ev){
   if(cat){CAT=cat.getAttribute("data-cat");renderCat();renderClassicList();return;}
   var cl=ev.target.closest(".citem[data-cl]");
   if(cl){stopSpeech();openClassic(+cl.getAttribute("data-cl"));return;}
-  var cb=ev.target.closest("#cl-back,#cl-read,#cl-stop,#cl-fav");
+  var sg=ev.target.closest(".citem[data-sg]");
+  if(sg){stopSpeech();openSong(+sg.getAttribute("data-sg"));return;}
+  var cb=ev.target.closest("#cl-back,#cl-read,#cl-stop,#cl-fav,#sg-back,#sg-read,#sg-stop,#sg-fav");
   if(!cb)return;
   if(cb.id==="cl-back"){stopSpeech();$("classic-reader").style.display="none";$("classic-list").style.display="block";CL_CURRENT=null;return;}
   if(cb.id==="cl-read"){readClassic();return;}
   if(cb.id==="cl-stop"){stopSpeech();return;}
   if(cb.id==="cl-fav"){if(CL_CURRENT)toggleFav(buildClassicFav(CL_CURRENT));return;}
+  if(cb.id==="sg-back"){stopSpeech();$("song-reader").style.display="none";$("song-list").style.display="block";SG_CURRENT=null;return;}
+  if(cb.id==="sg-read"){speakSong();return;}
+  if(cb.id==="sg-stop"){stopSpeech();return;}
+  if(cb.id==="sg-fav"){if(SG_CURRENT)toggleFav(buildSongFav(SG_CURRENT));return;}
 });
 
 /* ================= 启动 ================= */
 renderGroups();renderFavs();
 renderCat();renderClassicList();
+renderSongList();
 </script>
 </body>
 </html>
