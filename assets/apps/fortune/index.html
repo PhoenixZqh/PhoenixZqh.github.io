@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>紫云算命馆 · 占星 算命 卜卦</title>
+<style>
+:root{
+  --bg:#fffdf9;--card:#ffffff;--line:rgba(214,146,74,.25);--text:#2a2f3e;--muted:#6a7080;--dim:#9aa0b0;
+  --flame:#f25c1f;--gold:#dd9500;--ok:#1a9e5c;--blue:#3a7bd5;
+  --ink:#3a2e24;--paper:#fefae0;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:var(--sans);color:var(--text);font-size:15px;line-height:1.7;background:linear-gradient(180deg,#fffefb,#fff4e8);min-height:100vh}
+.wrap{max-width:430px;margin:0 auto;padding:14px 14px 96px}
+header{display:flex;align-items:center;gap:8px;padding:10px 2px 4px}
+h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px}
+.sub{font-family:var(--mono);font-size:.68rem;color:var(--dim);letter-spacing:.12em}
+.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px 15px;margin:10px 0;box-shadow:0 4px 14px rgba(150,100,50,.06)}
+.grp h4{margin:0 0 10px;font-size:.8rem;color:#c2570f;letter-spacing:.1em;display:flex;justify-content:space-between;align-items:center}
+.grp h4 small{font-size:.62rem;color:var(--dim);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.85);color:var(--muted);font-size:.78rem;padding:6px 12px;border-radius:999px;cursor:pointer;transition:all .2s;font:inherit}
+.chip:hover{color:#c2570f;border-color:rgba(255,150,70,.5)}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(120deg,#ff7a2e,#ffb02e);box-shadow:0 4px 12px rgba(255,120,40,.3)}
+.btn{border:none;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:.82rem;letter-spacing:.04em;padding:10px 14px;transition:transform .15s, opacity .2s;white-space:nowrap}
+.btn:active{transform:scale(.96)}
+.gen{flex:1;color:#fff;background:linear-gradient(120deg,#ff7a2e,#ffb02e);box-shadow:0 6px 20px rgba(255,120,40,.4)}
+.rand{flex:none;width:110px;color:#c2570f;background:#fff;border:1px solid var(--line)}
+.rand:hover{background:rgba(255,224,196,.4)}
+.hint{font-family:var(--mono);font-size:.66rem;color:var(--dim);text-align:center;margin:6px 0 4px;line-height:1.6}
+.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(20px);background:#2b3345;color:#fff;font-size:.8rem;border-radius:12px;padding:9px 18px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:86%;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,252,247,.92);backdrop-filter:blur(10px);border-top:1px solid var(--line);display:flex;z-index:20}
+nav.tabs button{flex:1;border:none;background:none;font:inherit;font-size:.7rem;color:var(--dim);padding:8px 0 10px;cursor:pointer}
+nav.tabs button .ico{display:block;font-size:1.05rem;margin-bottom:1px}
+nav.tabs button.on{color:#c2570f;font-weight:700}
+
+/* 今日运势 */
+.luck{display:flex;align-items:center;gap:12px;margin:8px 0 2px}
+.luck .big{font-family:var(--mono);font-size:2.5rem;font-weight:800;color:#c2570f;line-height:1}
+.luck .txt{flex:1;min-width:0}
+.luck .lbl{font-family:var(--mono);font-size:.7rem;color:var(--dim);display:block}
+.luck .tag{font-size:.7rem;padding:3px 10px;border-radius:999px;background:rgba(242,92,31,.12);color:#c2570f;border:1px solid rgba(242,92,31,.35)}
+.bar{height:7px;border-radius:99px;background:rgba(214,146,74,.18);overflow:hidden;margin:8px 0 2px}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#ff7a2e,#ffb02e);width:0%;transition:width .6s}
+.list{display:flex;flex-direction:column;gap:7px}
+.row{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px dashed rgba(214,146,74,.18)}
+.row:last-child{border:none}
+.row .ico{flex:none;font-size:1.1rem;margin-top:2px;width:1.2em;text-align:center}
+.row .t{flex:1;min-width:0}
+.row b{display:block;font-size:.9rem}
+.row span{display:block;color:var(--muted);font-size:.78rem;font-family:var(--mono);margin-top:1px}
+
+/* 抽签 */
+.q{font-family:var(--serif);font-size:1.35rem;color:#c2570f;line-height:1.9;margin:0 0 10px;padding:14px 16px;border:1px solid var(--line);border-radius:16px;background:rgba(255,224,196,.35);text-align:center}
+.q .num{font-family:var(--mono);font-size:.7rem;color:var(--dim);display:block;margin-bottom:4px}
+.result{margin:10px 0;padding:12px 15px;border-radius:14px;background:var(--paper);border:1px solid rgba(214,146,74,.25)}
+.result .rhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.result .name{font-size:.95rem;font-weight:700;color:#a34e00}
+.result .level{font-family:var(--mono);font-size:.68rem;color:#c2570f;border:1px solid rgba(242,92,31,.35);background:rgba(242,92,31,.12);padding:2px 10px;border-radius:999px}
+.result p{color:var(--muted);font-size:.84rem;line-height:1.7;margin:6px 0 0}
+.result p b{color:#2a2f3e}
+
+/* 六爻卜卦 */
+.coins{display:flex;justify-content:center;gap:8px;margin:10px 0}
+.coin{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:#fff;display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:var(--text);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.coin.yin{color:#c2570f;border-color:#c2570f;background:rgba(242,92,31,.12)}
+.coin.yang{color:#1a9e5c;border-color:#1a9e5c;background:rgba(26,158,92,.12)}
+.line{width:140px;height:24px;border-radius:4px;margin:6px auto;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-family:var(--mono);font-size:.78rem;position:relative;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+.line.yin{background:#c2570f}
+.line.yang{background:#1a9e5c}
+.line.old{filter:brightness(1.15)}
+.line::after{content:"";position:absolute;inset:0;opacity:0;background:rgba(255,255,255,.3);transition:opacity .2s}
+.line.reveal::after{opacity:1}
+.hex-title{font-size:1.05rem;font-weight:700;color:#c2570f;margin:10px 0 4px;font-family:var(--serif)}
+.hex-mean{color:var(--muted);font-size:.84rem;line-height:1.7;margin:0 0 8px}
+.changing{font-family:var(--mono);font-size:.7rem;color:#c2570f;margin-top:6px}
+
+/* 星座 */
+.zodiacs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0}
+.zodiac{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 6px;cursor:pointer;transition:.2s;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem}
+.zodiac:hover{border-color:rgba(255,150,70,.5);background:rgba(255,224,196,.4)}
+.zodiac.on{border-color:#c2570f;background:linear-gradient(120deg,#ff7a2e,#ffb02e);color:#fff}
+.zodiac .ico{font-size:1.2rem}
+.zday{font-family:var(--serif);font-size:1.05rem;font-weight:700;margin:6px 0 2px}
+.zscore{font-family:var(--mono);font-size:.72rem;color:#c2570f}
+.zadv{font-size:.7rem;color:var(--muted);text-align:center;line-height:1.5;min-height:3.2em}
+.empty{text-align:center;color:var(--dim);font-size:.86rem;padding:20px 0;font-family:var(--serif)}
+
+section{display:none}
+section.on{display:block}
+
+/* 小结果卡 */
+.mini{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 13px;margin:8px 0}
+.mini .mt{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.mini .mt b{font-size:.86rem}
+.mini .mt .s{font-family:var(--mono);font-size:.68rem;color:#c2570f;border:1px solid rgba(242,92,31,.35);background:rgba(242,92,31,.12);padding:1px 8px;border-radius:999px}
+.mini p{color:var(--muted);font-size:.82rem;line-height:1.6;margin:0}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>🔮 紫云算命馆</h1>
+    <div class="sub">占星 · 算命 · 卜卦</div>
+  </header>
+
+  <!-- 今日运势 -->
+  <section class="on" id="sec-fortune">
+    <div class="grp">
+      <h4>今日运势 <small>按农历/公历生辰推算</small></h4>
+      <div class="luck"><span class="big" id="luck-score">--</span><div class="txt"><span class="lbl">综合运</span><span class="tag" id="luck-tag">抽签求签</span></div></div>
+      <div class="bar"><i id="luck-bar"></i></div>
+      <div class="list">
+        <div class="row"><div class="ico">💼</div><div class="t"><b id="fortune-career">事业</b><span id="fortune-career-d">--</span></div></div>
+        <div class="row"><div class="ico">💰</div><div class="t"><b id="fortune-wealth">财运</b><span id="fortune-wealth-d">--</span></div></div>
+        <div class="row"><div class="ico">❤️</div><div class="t"><b id="fortune-love">感情</b><span id="fortune-love-d">--</span></div></div>
+        <div class="row"><div class="ico">🏥</div><div class="t"><b id="fortune-health">健康</b><span id="fortune-health-d">--</span></div></div>
+      </div>
+      <div class="btn gen" style="margin-top:10px" onclick="app.drawFortune()">重新推演</div>
+    </div>
+  </section>
+
+  <!-- 抽签求签 -->
+  <section id="sec-lots">
+    <div class="grp">
+      <h4>抽签求签 <small>摇一摇签筒，抽取今日签文</small></h4>
+      <div class="btn gen" style="width:100%" onclick="app.drawLot()">摇签</div>
+      <div class="q" id="lot-q" style="display:none"><span class="num" id="lot-num"></span><span id="lot-text"></span></div>
+      <div class="result" id="lot-result" style="display:none">
+        <div class="rhead"><span class="name" id="lot-name"></span><span class="level" id="lot-level"></span></div>
+        <p id="lot-mean"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 六爻卜卦 -->
+  <section id="sec-yi">
+    <div class="grp">
+      <h4>六爻卜卦 <small>三枚铜币连摇六次，自下而上成卦</small></h4>
+      <div class="coins" id="coins"></div>
+      <div id="hex"></div>
+      <div id="hex-out"></div>
+      <div class="btn gen" id="btn-yi" style="margin-top:10px" onclick="app.shakeYi()">摇卦</div>
+      <div class="hint" id="hint-yi">点击「摇卦」开始</div>
+    </div>
+  </section>
+
+  <!-- 星座运势 -->
+  <section id="sec-zodiac">
+    <div class="grp">
+      <h4>星座运势 <small>选择你的星座，查看今日运势</small></h4>
+      <div class="zodiacs" id="zodiacs"></div>
+      <div id="zodiac-out"></div>
+    </div>
+  </section>
+</div>
+
+<nav class="tabs">
+  <button class="on" onclick="app.tab('fortune')"><span class="ico">🔮</span>运势</button>
+  <button onclick="app.tab('lots')"><span class="ico">🎋</span>抽签</button>
+  <button onclick="app.tab('yi')"><span class="ico">🪙</span>卜卦</button>
+  <button onclick="app.tab('zodiac')"><span class="ico">♈</span>星座</button>
+</nav>
+
+<div class="toast" id="toast"></div>
+
+<script>
+var app = (function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var toast = function (msg) {
+    var t = $("toast"); t.textContent = msg; t.classList.add("on");
+    setTimeout(function () { t.classList.remove("on"); }, 1800);
+  };
+
+  /* ---------- 今日运势（基于日期的决定性推演） ---------- */
+  function seedFromDate (d) {
+    var str = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+    var h = 0;
+    for (var i = 0; i < str.length; i++) { h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
+    return h;
+  }
+  function drawFortune () {
+    var s = seedFromDate(new Date());
+    var rnd = function (max) { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % max; };
+    var score = 55 + rnd(40); // 55~94
+    $("luck-score").textContent = score;
+    $("luck-bar").firstElementChild.style.width = score + "%";
+    var tag = score >= 80 ? "大吉" : score >= 65 ? "吉" : score >= 45 ? "平" : "凶";
+    $("luck-tag").textContent = tag;
+
+    var careers = [
+      { d: "贵人相助，适合提交方案与争取资源，把握机会。", s: 80 },
+      { d: "工作节奏平稳，宜守成不宜激进，稳中求进。", s: 65 },
+      { d: "容易有小人挑拨，记录沟通，低调办事为上。", s: 45 },
+      { d: "灵感迸发，适合创意类工作，大胆表达想法。", s: 75 },
+      { d: "项目推进受阻，耐心等待时机，不要强求。", s: 50 }
+    ];
+    var wealths = [
+      { d: "偏财运佳，可小额投资，切忌贪大。", s: 70 },
+      { d: "正财稳固，开源节流，积少成多。", s: 60 },
+      { d: "近期不宜大额消费与投资，守住钱袋。", s: 40 },
+      { d: "有意外之财迹象，适合整理账目。", s: 68 }
+    ];
+    var loves = [
+      { d: "桃花运旺，单身者有缘分，已婚者宜多沟通。", s: 75 },
+      { d: "感情平稳，适合共同规划未来。", s: 60 },
+      { d: "容易因小事争执，冷静下来再谈。", s: 45 },
+      { d: "旧人可能回头，三思而后行。", s: 55 }
+    ];
+    var healths = [
+      { d: "精力充沛，适合运动，注意劳逸结合。", s: 72 },
+      { d: "身体无碍，保持规律作息即可。", s: 65 },
+      { d: "容易疲劳，多休息，避免熬夜。", s: 48 },
+      { d: "注意饮食卫生，关注肠胃与呼吸道。", s: 52 }
+    ];
+    var pick = function (arr) { return arr[rnd(arr.length)]; };
+    $("fortune-career-d").textContent = pick(careers).d;
+    $("fortune-wealth-d").textContent = pick(wealths).d;
+    $("fortune-love-d").textContent = pick(loves).d;
+    $("fortune-health-d").textContent = pick(healths).d;
+    toast("今日运势已推演");
+  }
+
+  /* ---------- 抽签 ---------- */
+  var LOTS = [
+    { name: "上上签", level: "大吉", mean: "天时地利人和，万事如意。宜大胆前行，贵人相助，所求皆得。" },
+    { name: "上签", level: "吉", mean: "运势上升，事事顺遂。坚持正道，循序渐进，终获所愿。" },
+    { name: "中上签", level: "中吉", mean: "吉中有平，稳中求进。宜守成，不妄动，水到渠成。" },
+    { name: "中签", level: "平", mean: "平平淡淡，无大吉亦无大凶。心态平和，随缘而安。" },
+    { name: "中下签", level: "小凶", mean: "波折不断，宜退守。凡事三思，避免冒险，等待时机。" },
+    { name: "下签", level: "凶", mean: "阻碍重重，宜止损。不宜重大决策，修身养性，待时而动。" },
+    { name: "下下签", level: "大凶", mean: "多有不顺，宜保命。谨言慎行，远离是非，静待转机。" }
+  ];
+  var POEMS = [
+    "日出东方照四方，万物生长气象宏。",
+    "春风得意马蹄疾，一日看尽长安花。",
+    "松柏经霜更显青，坚守本心定乾坤。",
+    "平淡是真，返璞归真，心中有景便是春。",
+    "雾里看花水中月，急不得，须徐图。",
+    "暗柳明花一村春，曲径通幽处禅房。",
+    "一路荆棘一路花，走出阴霾见晨霞。"
+  ];
+  function drawLot () {
+    var i = Math.floor(Math.random() * LOTS.length);
+    var lot = LOTS[i];
+    var poem = POEMS[Math.floor(Math.random() * POEMS.length)];
+    $("lot-num").textContent = "第 " + (i + 1) + " 签";
+    $("lot-text").textContent = poem;
+    $("lot-name").textContent = lot.name;
+    $("lot-level").textContent = lot.level;
+    $("lot-mean").textContent = lot.mean;
+    $("lot-q").style.display = "block";
+    $("lot-result").style.display = "block";
+    toast("已抽取：" + lot.name);
+  }
+
+  /* ---------- 六爻卜卦（三枚铜币法） ---------- */
+  var HEX = [
+    "乾为天","坤为地","水雷屯","山水蒙","水天需","天水讼","地水师","水地比","风天小畜","天泽履",
+    "地天泰","天地否","天火同人","火天大有","地山谦","雷地豫","泽雷随","山风蛊","地泽临","风地观",
+    "火雷噬嗑","山火贲","山地剥","地雷复","天雷无妄","山天大畜","山雷颐","泽风大过","坎为水","离为火",
+    "泽山咸","雷风恒","天山遁","雷天大壮","火地晋","地火明夷","风火家人","火泽睽","水山蹇","雷水解",
+    "山泽损","风雷益","泽天夬","天风姤","泽地萃","地风升","泽水困","水风井","泽火革","火风鼎",
+    "震为雷","艮为山","风山渐","雷泽归妹","雷火丰","火山旅","巽为风","兑为泽","风水涣","水泽节",
+    "风泽中孚","雷山小过","火水既济","水火未济"
+  ];
+  /* 每卦对应的六爻二进制（初爻=bit0，阳=1），按文王卦序 1..64 排列 */
+  var BITS = [
+    63,0,17,34,23,58,2,16,55,59,7,56,61,47,4,8,25,38,3,48,41,37,32,1,57,39,33,30,18,45,28,14,
+    60,15,40,5,53,43,20,10,35,49,31,62,24,6,26,22,29,46,9,36,52,11,13,44,54,27,50,19,51,12,21,42
+  ];
+  var HEX_MEAN = [
+    "刚健中正，万物之首，龙飞在天，大有作为之时。",
+    "顺从柔顺，广大之德，利贞，宜守正待时。",
+    "万物始生，混沌未开，宜守正待时，勿妄动。",
+    "山下出泉，启蒙启智，刚柔相济，宜学习积累。",
+    "雨云上天，需待时机，宜耐心等待，不可贸然。",
+    "天水相迕，争讼之象，宜中和守正，不宜激进。",
+    "师出有名，众从之，宜团结协作，严谨有序。",
+    "水在地上，比亲之象，宜亲睦和谐，共谋发展。",
+    "风行天上，积小成大，宜循序渐进，厚积薄发。",
+    "天上有泽，虚位以待，宜谦虚谨慎，待机而动。",
+    "地交于天，泰通之象，万物交泰，运势亨通。",
+    "天地不交，否闭之象，宜守正待时，勿妄动。",
+    "天与火同，人道之和，宜大同大同，广交朋友。",
+    "火在天上，大有之象，宜大展宏图，有为有位。",
+    "山上有高，谦德之象，宜谦虚谨慎，厚德载物。",
+    "雷在地中，豫享之象，宜顺应时势，适度享乐。",
+    "泽中有雷，随从之象，宜顺应环境，随机应变。",
+    "山下有风，蛊惑之象，宜整顿肃清，革除弊端。",
+    "地上有泽，临之象，宜以刚中柔，位尊而光。",
+    "风行地上，观之象，宜观察察看，明察秋毫。",
+    "火雷相薄，噬嗑之象，宜食饔饮酒，平治命讼。",
+    "山下有火，贲之象，宜修饰修饰，文明质素。",
+    "山附于地，剥之象，宜小人道长，君子退隐。",
+    "地中有雷，复之象，宜反复反复，循环往复。",
+    "天中有雷，无妄之象，宜自然自然，不妄求。",
+    "山在天上，大畜之象，宜积蓄积蓄，厚德载物。",
+    "山下有雷，颐之象，宜养正养正，养正所养。",
+    "泽中有风，大过之象，宜栋梁之才，大才大用。",
+    "水势不息，坎陷之象，宜心存戒慎，行远自近。",
+    "火势炽盛，离明之象，宜明明地地，文明光大。",
+    "泽山咸，感应之象，宜感情感情，和谐共处。",
+    "雷风相恒，常之象，宜恒心恒心，持之以恒。",
+    "天山遁，退之象，宜退避三舍，勿与小人争。",
+    "雷天大壮，壮盛之象，宜壮壮哉，不可滥用。",
+    "火地晋，进步之象，宜进进进，步步高升。",
+    "地火明夷，夷伤之象，宜隐忍隐忍，韬光养晦。",
+    "风火家人，家庭之象，宜正正家家，内和外顺。",
+    "火泽睽，乖离之象，宜异异异，求同存异。",
+    "水山蹇，困难之象，宜西南得东北，反其道而行之。",
+    "雷水解，解除之象，宜解解解，赦过宥罪。",
+    "山泽损，损益之象，宜损损损，有损无益。",
+    "风雷益，益之象，宜益益益，上下交而志同。",
+    "泽天夬，决断之象，宜夬夬夬，壮哉决断。",
+    "天风姤，遇之象，宜女壮勿用，取女见夫。",
+    "地泽萃，聚集之象，宜王假有庙，利见大人。",
+    "泽地升，升迁之象，宜王用享于帝，元亨。",
+    "困水泽，困穷之象，宜有言不信，禦寇。",
+    "水风井，井泉之象，宜改邑不改井，无咎。",
+    "泽火革，变革之象，宜己日乃孚，元亨。",
+    "火风鼎，鼎器之象，宜元吉利，大有。",
+    "震为雷，震动之象，宜笑语哄哄，震惊百里。",
+    "艮为山，静止之象，宜不休不止，止止止。",
+    "风山渐，渐进之象，宜鸿渐于陆，可大亨。",
+    "雷泽归妹，婚嫁之象，宜归妹之象，无攸利。",
+    "雷火丰，丰盛之象，宜丰亨，日中则昃。",
+    "火山旅，旅行之象，宜旅旅旅，小康。",
+    "巽为风，顺从之象，宜申申申，小亨。",
+    "兑为泽，悦说之象，宜亨亨利，正吉。",
+    "风水涣，分散之象，宜亨王假有庙，利涉大川。",
+    "水节，节制之象，宜不节则流，不穷。",
+    "风泽中孚，诚信之象，宜豚鱼吉，利涉大川。",
+    "雷山小过，小过之象，宜亨过，小过。",
+    "火水既济，完成之象，宜小亨，初吉终乱。",
+    "水火未济，未完成之象，宜小狐汔济，濡其尾，无攸利。"
+  ];
+  var HMAP = {};
+  BITS.forEach(function (v, i) { HMAP[v] = { name: HEX[i], mean: HEX_MEAN[i] }; });
+  function coinVal () { return Math.random() < 0.5 ? 2 : 3; } // 2=tails(yin), 3=heads(yang)
+  function buildLine (v1, v2, v3) {
+    var s = v1 + v2 + v3; // 6(old yin->yang), 7(young yang), 8(young yin), 9(old yang->yin)
+    return { val: s, old: (s === 6 || s === 9), yang: (s % 2 === 1) };
+  }
+  function shakeYi () {
+    var hx = $("hex"), coins = $("coins"), btn = $("btn-yi"), hint = $("hint-yi");
+    hx.innerHTML = ""; coins.innerHTML = ""; $("hex-out").innerHTML = "";
+    btn.disabled = true; btn.textContent = "摇骰中..."; hint.textContent = "正在摇卦，请稍候...";
+    var t = 0;
+    var timer = setInterval(function () {
+      var line = document.createElement("div");
+      line.className = "line";
+      hx.insertBefore(line, hx.firstChild); // 新爻插在最前，使第一爻最终位于最下方
+      // animate 3 coins
+      coins.innerHTML = "";
+      var c = [coinVal(), coinVal(), coinVal()];
+      var doms = [];
+      for (var k = 0; k < 3; k++) {
+        var cd = document.createElement("div"); cd.className = "coin"; cd.textContent = c[k] === 3 ? "正" : "反";
+        coins.appendChild(cd); doms.push(cd);
+      }
+      setTimeout(function () {
+        for (var k = 0; k < 3; k++) doms[k].classList.add(c[k] === 3 ? "yang" : "yin");
+      }, 40);
+      var lv = buildLine(c[0], c[1], c[2]);
+      setTimeout(function () {
+        line.classList.add(lv.yang ? "yang" : "yin");
+        if (lv.old) line.classList.add("old");
+        line.classList.add("reveal");
+        t++;
+        if (t === 6) {
+          clearInterval(timer);
+          finishYi();
+        }
+      }, 320);
+    }, 420);
+  }
+  function finishYi () {
+    var lines = Array.from($("hex").children).reverse(); // bottom to top
+    var bits = 0, changing = [];
+    lines.forEach(function (ln, i) {
+      var old = ln.classList.contains("old");
+      var yang = ln.classList.contains("yang");
+      bits |= (yang ? 1 : 0) << i;
+      if (old) changing.push(i);
+    });
+    var ent = HMAP[bits];
+    var name = ent.name;
+    var mean = ent.mean;
+    var out = "";
+    out += '<div class="hex-title">' + name + ' 卦</div>';
+    out += '<div class="hex-mean">' + mean + '</div>';
+    if (changing.length) {
+      out += '<div class="changing">变爻：第' + changing.map(function (x) { return x + 1; }).join("、") + '爻为动爻（老阴/老阳），卦中有变，主吉凶之分。</div>';
+    }
+    // also show transformed hexagram
+    var tbits = bits;
+    changing.forEach(function (i) { tbits ^= (1 << i); });
+    out += '<div style="margin-top:8px;padding:8px;border-top:1px solid var(--line);font-size:.74rem;color:var(--muted)">';
+    out += '变卦：<b>' + HMAP[tbits].name + '</b> —— 象征事态发展后的最终走向。</div>';
+    $("hex-out").innerHTML = out;
+    $("btn-yi").disabled = false;
+    $("btn-yi").textContent = "再摇一次";
+    $("hint-yi").textContent = "已成卦：" + name;
+    toast("已成卦：" + name);
+  }
+
+  /* ---------- 星座运势 ---------- */
+  var ZOD = [
+    { s: "白羊座", d: "3月21日~4月19日", icon: "♈" },
+    { s: "金牛座", d: "4月20日~5月20日", icon: "♉" },
+    { s: "双子座", d: "5月21日~6月21日", icon: "♊" },
+    { s: "巨蟹座", d: "6月22日~7月22日", icon: "♋" },
+    { s: "狮子座", d: "7月23日~8月22日", icon: "♌" },
+    { s: "处女座", d: "8月23日~9月22日", icon: "♍" },
+    { s: "天秤座", d: "9月23日~10月23日", icon: "♎" },
+    { s: "天蝎座", d: "10月24日~11月22日", icon: "♏" },
+    { s: "射手座", d: "11月23日~12月21日", icon: "♐" },
+    { s: "摩羯座", d: "12月22日~1月19日", icon: "♑" },
+    { s: "水瓶座", d: "1月20日~2月18日", icon: "♒" },
+    { s: "双鱼座", d: "2月19日~3月20日", icon: "♓" }
+  ];
+  var ZADV = [
+    "行动力极强，适合启动新计划，但别冲动行事。",
+    "运势平稳，宜稳扎稳打，注重细节与积累。",
+    "沟通顺畅，社交运佳，适合表达与谈判。",
+    "情感细腻，宜照顾家人与自己内在需求。",
+    "自信心十足，领导力突出，适合展示才华。",
+    "分析力强，宜整理规划，注意身体劳逸。",
+    "人际关系好，宜合作与平衡各方利益。",
+    "直觉敏锐，宜深入钻研，保守一些为好。",
+    "冒险精神旺盛，适合尝试新事物，乐观向前。",
+    "责任感强，宜专注目标，脚踏实地。",
+    "创意涌现，宜独立思考，结交志同道合者。",
+    "富有同情心，宜艺术创作，保护好能量。"
+  ];
+  function renderZodiacs () {
+    var box = $("zodiacs");
+    box.innerHTML = ZOD.map(function (z, i) {
+      return '<div class="zodiac" id="z-'+i+'" onclick="app.pickZodiac('+i+')"><span class="ico">'+z.icon+'</span><div style="font-weight:700">'+z.s+'</div><div style="font-size:.62rem;opacity:.85">'+z.d+'</div></div>';
+    }).join("");
+  }
+  function pickZodiac (i) {
+    document.querySelectorAll("#zodiacs .zodiac").forEach(function (x, j) { x.classList.toggle("on", j === i); });
+    var z = ZOD[i];
+    var s = seedFromDate(new Date());
+    var rnd = function (max) { s = (s * 1103515245 + 12345 + i) & 0x7fffffff; return s % max; };
+    var score = 50 + rnd(45);
+    var adv = ZADV[i];
+    var out = '<div class="mini"><div class="mt"><b>'+z.icon+' '+z.s+'</b><span class="s">综合 '+score+'</span></div><p style="font-size:.78rem">'+z.d+' · '+adv+'</p></div>';
+    $("zodiac-out").innerHTML = out;
+    toast("已选择：" + z.s);
+  }
+
+  /* ---------- 导航 ---------- */
+  function tab (name) {
+    document.querySelectorAll("section").forEach(function (s) { s.classList.remove("on"); });
+    $( "sec-" + name ).classList.add("on");
+    document.querySelectorAll("nav.tabs button").forEach(function (b) {
+      b.classList.toggle("on", b.textContent.trim().includes(
+        { fortune: "运势", lots: "抽签", yi: "卜卦", zodiac: "星座" }[name]
+      ));
+    });
+    window.scrollTo(0, 0);
+  }
+
+  /* init */
+  drawFortune();
+  renderZodiacs();
+
+  return { tab: tab, drawFortune: drawFortune, drawLot: drawLot, shakeYi: shakeYi, pickZodiac: pickZodiac };
+})();
+</script>
+</body>
+</html>
