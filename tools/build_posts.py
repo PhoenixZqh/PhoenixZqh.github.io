@@ -32,6 +32,9 @@ for dirpath, _, files in os.walk(SRC):
         title = grab("title") or fn[:-3]
         rel = os.path.relpath(fp, SRC)
         cat = rel.split(os.sep)[0]
+        # 源博客写错的单篇：按文件名修正标题
+        if rel == "具身智能/2025-06-24-具身智能调研.md" and title == "transformer详解":
+            title = "具身智能调研"
         tm = re.search(r"^tags:[ \t]*\n(.*?)(?=^\w+:|\Z)", fm, re.M | re.S)
         tags = []
         if tm:

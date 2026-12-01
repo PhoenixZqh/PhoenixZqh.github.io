@@ -160,6 +160,29 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 .p-meta .pt{color:#c2570f;border:1px solid rgba(255,150,70,.4);background:rgba(255,224,196,.4);border-radius:999px;padding:0 8px}
 .post .ex{flex:1 1 100%;margin:3px 0 0;color:var(--muted);font-size:.85rem}
 
+/* 项目集 */
+.works-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.proj{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;
+  box-shadow:0 4px 14px rgba(150,100,50,.06);transition:border-color .2s, box-shadow .2s, transform .2s;display:flex;flex-direction:column}
+.proj:hover{border-color:var(--line-hi);transform:translateY(-3px);box-shadow:0 14px 30px rgba(255,120,40,.17)}
+.proj-cover{height:104px;display:flex;align-items:center;justify-content:center;font-size:2.7rem;position:relative;overflow:hidden}
+.proj-cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 10px, transparent 10px 24px)}
+.proj-cover .cv{position:relative;z-index:1;filter:drop-shadow(0 4px 10px rgba(120,60,0,.25))}
+.g1{background:linear-gradient(125deg,#4a90ff 0%,#7db4ff 45%,#ffb02e 100%)}
+.g2{background:linear-gradient(125deg,#ff7a2e 0%,#ffab4a 55%,#ffd98a 100%)}
+.g3{background:linear-gradient(125deg,#2f7bdb 0%,#6f9df1 50%,#ff9d4d 100%)}
+.g4{background:linear-gradient(125deg,#ff5436 0%,#ff8a3d 60%,#ffc44d 100%)}
+.g5{background:linear-gradient(125deg,#5f6fd8 0%,#8f7bff 50%,#ffb02e 100%)}
+.g6{background:linear-gradient(125deg,#22a06b 0%,#5cc48f 45%,#ffcf5a 100%)}
+.proj-body{padding:14px 18px 16px;display:flex;flex-direction:column;flex:1}
+.proj-body h3{margin:0 0 5px;font-size:1.02rem}
+.proj-body .desc{margin:0 0 10px;color:var(--muted);font-size:.85rem;flex:1}
+.proj-tags{font-family:var(--mono);font-size:.66rem;color:#c2570f;display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.proj-tags span{border:1px solid rgba(255,150,70,.4);background:rgba(255,224,196,.4);border-radius:999px;padding:1px 8px}
+.proj-links{display:flex;gap:8px;flex-wrap:wrap}
+.proj-links button{border:1px solid var(--line);background:var(--card2);color:var(--flame);font:inherit;font-size:.74rem;padding:4px 12px;border-radius:999px;cursor:pointer;transition:all .2s}
+.proj-links button:hover{border-color:var(--line-hi);background:rgba(255,150,60,.14)}
+
 /* 阅读弹层 */
 .overlay{position:fixed;inset:0;z-index:40;background:rgba(253,244,234,.72);backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;padding:36px 16px;overflow-y:auto}
 .overlay.on{display:flex}
@@ -233,8 +256,9 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
     <a class="brand" href="#home"><img src="assets/avatar-circle.png" alt="logo">不死鸟一飞<small>PHOENIX</small></a>
     <nav class="tabs" id="tabs">
       <button class="tab" data-nav="home" aria-selected="true">00 首页</button>
-      <button class="tab" data-nav="posts" aria-selected="false">01 文章</button>
-      <button class="tab" data-nav="about" aria-selected="false">02 关于</button>
+      <button class="tab" data-nav="works" aria-selected="false">01 项目集</button>
+      <button class="tab" data-nav="posts" aria-selected="false">02 文章</button>
+      <button class="tab" data-nav="about" aria-selected="false">03 关于</button>
     </nav>
   </div>
 </header>
@@ -257,9 +281,17 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
     <div class="cloud" id="home-cloud"></div>
   </section>
 
+  <!-- 项目集 -->
+  <section class="view" id="view-works">
+    <p class="eyebrow">01 · projects</p>
+    <h2 class="vt">项目集<small id="works-count"></small></h2>
+    <p class="vd">折腾过的东西 · 点「相关文章」直达全文</p>
+    <div class="works-grid" id="works-grid"></div>
+  </section>
+
   <!-- 文章 -->
   <section class="view" id="view-posts">
-    <p class="eyebrow">01 · posts</p>
+    <p class="eyebrow">02 · posts</p>
     <h2 class="vt">文章<small id="posts-count"></small></h2>
     <p class="vd">按 <code>category</code> 归组 · 按 <code>tags</code> 过滤 · 点标题读全文</p>
     <div class="tagbar" id="tagbar"><span class="lbl">标签过滤：</span><button class="on" data-tag="">全部</button></div>
@@ -268,7 +300,7 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
 
   <!-- 关于 -->
   <section class="view" id="view-about">
-    <p class="eyebrow">02 · about</p>
+    <p class="eyebrow">03 · about</p>
     <h2 class="vt">关于</h2>
     <div class="card about-card">
       <blockquote>冰冻三尺 非一日之寒<br>积土成山 非斯须之作</blockquote>
@@ -304,7 +336,7 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
   </article>
 </div>
 
-<script src="posts.js?v=light1"></script>
+<script src="posts.js?v=1796086131"></script>
 <script>
 var $ = function (id) { return document.getElementById(id); };
 var POSTS = window.POSTS || [];
@@ -343,6 +375,45 @@ $("home-recent").innerHTML = POSTS.slice(0, 5).map(function (p) {
 }).join("");
 $("home-cloud").innerHTML = Object.keys(window.TAGS).sort(function (a, b) { return window.TAGS[b] - window.TAGS[a]; })
   .map(function (t) { return '<button data-tag="' + esc(t) + '">' + esc(t) + "<b>" + window.TAGS[t] + "</b></button>"; }).join("");
+
+/* 项目集数据：cover 渐变 + 关联文章（按标题匹配 POSTS） */
+var PROJECTS = [
+  { title: "多无人车协同搜索", ico: "🚙", g: "g1", tags: ["多机器人协同", "路径规划"],
+    desc: "多无人车协同搜索任务：任务分配、区域划分与路径规划落地。",
+    posts: ["多无人车协同搜索", "D* 算法", "A*系列"] },
+  { title: "无人机航迹区域覆盖", ico: "🛩️", g: "g2", tags: ["UAV", "boss"],
+    desc: "航迹飞行区域覆盖：圆形/矩形区域分解与覆盖航迹生成。",
+    posts: ["项目总结"] },
+  { title: "DJI PSDK 开发", ico: "🎛️", g: "g3", tags: ["dji", "psdk"],
+    desc: "大疆无人机 PSDK 三件套：拉取 M3T 视频流、订阅飞机信息、互联互通通道。",
+    posts: ["PSDK 拉取DJI M3T 流", "PSDK 订阅飞机信息", "PSDK 互联互通"] },
+  { title: "端到端自主导航", ico: "🚁", g: "g4", tags: ["端到端", "rpg"],
+    desc: "苏黎世 RPG 端到端工作调研：感知-规划-控制一体化的无人机自主导航。",
+    posts: ["苏黎世端到端工作总结"] },
+  { title: "具身智能体框架", ico: "🤖", g: "g5", tags: ["具身智能", "大模型"],
+    desc: "具身智能调研：具身感知、3D Grounding、VLN 与智能体整体框架。",
+    posts: ["具身智能调研"] },
+  { title: "目标检测系列", ico: "🎯", g: "g6", tags: ["深度学习", "目标检测"],
+    desc: "YOLO / RCNN 全家桶拆解：网络结构、损失函数与正负样本匹配。",
+    posts: ["YOLO系列学习", "RCNN系列学习"] }
+];
+
+/* 项目集渲染 */
+(function () {
+  var grid = $("works-grid");
+  if (!grid) return;
+  grid.innerHTML = PROJECTS.map(function (pr) {
+    var links = (pr.posts || []).map(function (t) {
+      var p = POSTS.filter(function (x) { return x.title === t; })[0];
+      return p ? '<button data-read="' + p.id + '">' + esc(t) + '</button>' : '';
+    }).join("");
+    return '<div class="proj"><div class="proj-cover ' + pr.g + '"><span class="cv">' + pr.ico +
+      '</span></div><div class="proj-body"><h3>' + esc(pr.title) + "</h3><p class='desc'>" + esc(pr.desc) +
+      "</p><div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") +
+      "</div><div class=\"proj-links\">" + links + "</div></div></div>";
+  }).join("");
+  $("works-count").textContent = PROJECTS.length + " PROJECTS";
+})();
 
 /* 文章视图：按 category 分组 + 标签过滤 */
 var activeTag = "";
