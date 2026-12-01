@@ -192,18 +192,17 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 .proj-tags span{border:1px solid rgba(212,175,85,.4);background:rgba(212,175,85,.12);color:var(--gold);border-radius:999px;padding:2px 10px}
 .proj-hint{font-family:var(--mono);font-size:.66rem;color:var(--flame);margin-top:10px;display:flex;align-items:center;gap:5px;z-index:3;position:relative}
 
-/* 炫酷渐变发光层 */
-.proj-glow{position:absolute;inset:-24px;z-index:-1;border-radius:20px;
-  background:conic-gradient(from 45deg, #d4af37, #b8860b, #c2570f, #d4af37);
-  opacity:0;transition:opacity .45s;filter:blur(30px);animation:spin 8s linear infinite;
-  pointer-events:none}
-.proj:hover .proj-glow{opacity:.4}
-@keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
-
-/* 给不同项目卡分配不同主色边框高亮 */
+/* 发光边框（用 box-shadow 替代绝对定位层，彻底避免拦截点击） */
+.proj{box-shadow:0 8px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.1)}
+.proj:hover{box-shadow:0 16px 40px rgba(212,175,85,.25), 0 0 24px rgba(212,175,85,.35), 0 0 0 1px rgba(255,255,255,.15)}
 .proj.g1{--proj-accent:#4a90ff}
 .proj.g2{--proj-accent:#ff7a2e}
 .proj.g5{--proj-accent:#5f6fd8}
+.proj.g1::after,.proj.g2::after,.proj.g5::after{content:"";position:absolute;inset:0;border-radius:20px;
+  padding:1px;background:linear-gradient(135deg, var(--proj-accent,#d4af37), #d4af37);
+  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite:destination-out;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none;z-index:2}
+.proj:hover.g1::after,.proj:hover.g2::after,.proj:hover.g5::after{opacity:.45}
 
 /* 媒体查看器 */
 .mviewer{position:fixed;inset:0;z-index:50;background:rgba(253,244,234,.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px}
@@ -470,10 +469,9 @@ var PROJECTS = [
     cats.map(function (c) { return '<button data-cat="' + esc(c) + '">' + esc(c) + "</button>"; }).join("");
   grid.innerHTML = PROJECTS.map(function (pr, pi) {
     var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
-    var glow = '<div class="proj-glow"></div>';
     var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#4a90ff",g2:"#ff7a2e",g5:"#5f6fd8"}[pr.g] || "#d4af37") + ';"' : "";
     if (pr.app) {
-      return '<div class="proj has-media" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '" ' + accent + '>' + glow +
+      return '<div class="proj has-media" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '" ' + accent + '>' +
         '<div class="proj-cover">' +
         '<div class="cv" style="font-size:3.4rem;display:flex;align-items:center;justify-content:center;height:100%;position:relative;z-index:1">' + pr.ico + '</div>' +
         '<span class="media-badge">APP</span>' +
@@ -482,7 +480,7 @@ var PROJECTS = [
         '<div class="proj-hint">▶ 点击打开应用</div></div></div>';
     }
     if (pr.media && pr.media.length) {
-      return '<div class="proj has-media" data-mv="' + pi + '" ' + accent + '>' + glow +
+      return '<div class="proj has-media" data-mv="' + pi + '" ' + accent + '>' +
         '<div class="proj-cover">' +
         '<img src="' + esc(pr.media[0].src) + '" alt="" loading="lazy">' +
         '<span class="media-badge">' + (pr.media.length > 1 ? pr.media.length + ' · GIF' : 'GIF') + '</span>' +
@@ -490,7 +488,7 @@ var PROJECTS = [
         "<p class='desc'>" + esc(pr.desc) + "</p>" + tagsHtml +
         '<div class="proj-hint">▶ 点击放大观看</div></div></div>';
     }
-    return '<div class="proj" ' + accent + '>' + glow +
+    return '<div class="proj" ' + accent + '>' +
       '<div class="proj-cover ' + pr.g + '" style="background:var(--proj-accent,#d4af37)"><span class="cv">' + pr.ico +
       '</span></div><div class="proj-body"><h3>' + esc(pr.title) + "</h3><p class='desc'>" + esc(pr.desc) +
       "</p>" + tagsHtml + "</div></div>";
@@ -646,13 +644,19 @@ window.addEventListener("scroll", function () {
   $("bar").style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
 }, { passive: true });
 
-/* ---------- 访客地图（Leaflet + ipinfo.io，HTTPS可用） ---------- */
+/* ---------- 访客地图（Leaflet + ipinfo.io，HTTPS可用；失败降级为纯文本） ---------- */
 (function () {
+  var mapDiv = $("map");
+  var infoDiv = $("visitor-info");
+  var flagDiv = $("visitor-flag");
+  if (!mapDiv) return;
+  // 若 Leaflet 未加载，直接显示文本占位，不留空白
+  if (typeof L === "undefined") {
+    infoDiv.textContent = "地图服务不可用，显示访客信息";
+    mapDiv.style.display = "none";
+    return;
+  }
   try {
-    var mapDiv = $("map");
-    var infoDiv = $("visitor-info");
-    var flagDiv = $("visitor-flag");
-    if (!mapDiv || typeof L === "undefined") return;
     var map = L.map("map", { zoomControl: false, attributionControl: false }).setView([30, 110], 2);
     L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
       maxZoom: 5,
@@ -683,8 +687,8 @@ window.addEventListener("scroll", function () {
         infoDiv.textContent = "网络不可用，显示默认位置";
       });
   } catch (e) {
-    var infoDiv = $("visitor-info");
-    if (infoDiv) infoDiv.textContent = "地图加载失败，请刷新重试";
+    infoDiv.textContent = "地图初始化失败，请刷新重试";
+    mapDiv.style.display = "none";
   }
 })();
 </body>
