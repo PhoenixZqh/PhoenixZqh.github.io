@@ -195,7 +195,8 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 /* 炫酷渐变发光层 */
 .proj-glow{position:absolute;inset:-24px;z-index:-1;border-radius:20px;
   background:conic-gradient(from 45deg, #d4af37, #b8860b, #c2570f, #d4af37);
-  opacity:0;transition:opacity .45s;filter:blur(30px);animation:spin 8s linear infinite}
+  opacity:0;transition:opacity .45s;filter:blur(30px);animation:spin 8s linear infinite;
+  pointer-events:none}
 .proj:hover .proj-glow{opacity:.4}
 @keyframes spin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
 
@@ -645,40 +646,46 @@ window.addEventListener("scroll", function () {
   $("bar").style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
 }, { passive: true });
 
-/* ---------- 访客地图（Leaflet + ip-api.com） ---------- */
+/* ---------- 访客地图（Leaflet + ipinfo.io，HTTPS可用） ---------- */
 (function () {
-  var mapDiv = $("map");
-  var infoDiv = $("visitor-info");
-  var flagDiv = $("visitor-flag");
-  if (!mapDiv) return;
-  var map = L.map("map", { zoomControl: false, attributionControl: false }).setView([30, 110], 2);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 5,
-    minZoom: 1
-  }).addTo(map);
-  var marker = L.marker([30, 110]).addTo(map);
-  var circle = L.circle([30, 110], { radius: 300000, color: "#d4af37", fillOpacity: .12 }).addTo(map);
-  function setLoc (lat, lon, info) {
-    map.setView([lat, lon], 4, { animate: true });
-    marker.setLatLng([lat, lon]);
-    circle.setLatLng([lat, lon]);
-    if (info) infoDiv.textContent = info;
+  try {
+    var mapDiv = $("map");
+    var infoDiv = $("visitor-info");
+    var flagDiv = $("visitor-flag");
+    if (!mapDiv || typeof L === "undefined") return;
+    var map = L.map("map", { zoomControl: false, attributionControl: false }).setView([30, 110], 2);
+    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 5,
+      minZoom: 1
+    }).addTo(map);
+    var marker = L.marker([30, 110]).addTo(map);
+    var circle = L.circle([30, 110], { radius: 300000, color: "#d4af37", fillOpacity: .12 }).addTo(map);
+    function setLoc (lat, lon, info) {
+      map.setView([lat, lon], 4, { animate: true });
+      marker.setLatLng([lat, lon]);
+      circle.setLatLng([lat, lon]);
+      if (info) infoDiv.textContent = info;
+    }
+    fetch("https://ipinfo.io/json")
+      .then(function (r) { return r.json(); })
+      .then(function (d) {
+        if (d && d.loc) {
+          var parts = d.loc.split(","), lat = +parts[0], lon = +parts[1];
+          var flag = { "CN":"🇨🇳","US":"🇺🇸","JP":"🇯🇵","KR":"🇰🇷","SG":"🇸🇬","HK":"🇭🇰","TW":"🇹🇼","GB":"🇬🇧","DE":"🇩🇪","FR":"🇫🇷","CA":"🇨🇦","AU":"🇦🇺","IN":"🇮🇳","BR":"🇧🇷","RU":"🇷🇺" }[d.country] || "🌐";
+          flagDiv.textContent = flag;
+          infoDiv.textContent = (d.city || "") + ", " + (d.region || "") + " · " + d.country + " · " + (d.org || "") + " · " + d.ip;
+          setLoc(lat, lon, infoDiv.textContent);
+        } else {
+          infoDiv.textContent = "定位失败（API限制），显示默认位置";
+        }
+      })
+      .catch(function () {
+        infoDiv.textContent = "网络不可用，显示默认位置";
+      });
+  } catch (e) {
+    var infoDiv = $("visitor-info");
+    if (infoDiv) infoDiv.textContent = "地图加载失败，请刷新重试";
   }
-  fetch("https://ip-api.com/json/?fields=status,country,countryCode,region,regionName,city,lat,lon,isp,query")
-    .then(function (r) { return r.json(); })
-    .then(function (d) {
-      if (d && d.status === "success") {
-        var flag = { "CN":"🇨🇳","US":"🇺🇸","JP":"🇯🇵","KR":"🇰🇷","SG":"🇸🇬","HK":"🇭🇰","TW":"🇹🇼","GB":"🇬🇧","DE":"🇩🇪","FR":"🇫🇷","CA":"🇨🇦","AU":"🇦🇺","IN":"🇮🇳","BR":"🇧🇷","RU":"🇷🇺" }[d.countryCode] || "🌐";
-        flagDiv.textContent = flag;
-        infoDiv.textContent = d.city + ", " + d.regionName + " · " + d.country + " · " + d.isp + " · IP " + d.query;
-        setLoc(d.lat, d.lon, infoDiv.textContent);
-      } else {
-        infoDiv.textContent = "定位失败（API限制），显示默认位置";
-      }
-    })
-    .catch(function () {
-      infoDiv.textContent = "网络不可用，显示默认位置";
-    });
 })();
 </body>
 </html>
