@@ -598,7 +598,7 @@ var finishYi = function () {
   out += '<span style="font-size:.68rem;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);padding:2px 8px;border-radius:999px">宜 '+yiLst[bits % yiLst.length]+'</span>';
   out += '<span style="font-size:.68rem;color:#f87171;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.1);padding:2px 8px;border-radius:999px">忌 '+jiLst[bits % jiLst.length]+'</span>';
   out += '</div>';
-  out += '<div style="font-size:.78rem;color:var(--muted);line-height:1.7"><b>事业：</b>'+advHex.career+'<br><b>财运：</b>'+advHex.wealth+'<br><b>感情：</b>'+advHex.love+'<br><b>健康：</b>'+advHex.health+'</div>';
+  out += '<div style="font-size:.78rem;color:var(--muted);line-height:1.7"><b>事业：</b>'+advHex["事业"]+'<br><b>财运：</b>'+advHex["财运"]+'<br><b>感情：</b>'+advHex["感情"]+'<br><b>健康：</b>'+advHex["健康"]+'</div>';
   out += '</div>';
   $("hex-out").innerHTML = out;
   btn.disabled = false; btn.textContent = "再摇一次";
