@@ -165,23 +165,37 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 .proj{border:1px solid var(--line);border-radius:18px;background:var(--card);overflow:hidden;
   box-shadow:0 4px 14px rgba(150,100,50,.06);transition:border-color .2s, box-shadow .2s, transform .2s;display:flex;flex-direction:column}
 .proj:hover{border-color:var(--line-hi);transform:translateY(-3px);box-shadow:0 14px 30px rgba(255,120,40,.17)}
+.proj.has-media{cursor:pointer}
 .proj-cover{height:104px;display:flex;align-items:center;justify-content:center;font-size:2.7rem;position:relative;overflow:hidden}
-.proj-cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 10px, transparent 10px 24px)}
+.proj.has-media .proj-cover{height:170px;font-size:0}
+.proj-cover img,.proj-cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .3s}
+.proj.has-media:hover .proj-cover img,.proj.has-media:hover .proj-cover video{transform:scale(1.05)}
+.proj-cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg, rgba(255,255,255,.09) 0 10px, transparent 10px 24px);pointer-events:none}
+.proj.has-media .proj-cover::after{display:none}
 .proj-cover .cv{position:relative;z-index:1;filter:drop-shadow(0 4px 10px rgba(120,60,0,.25))}
-.g1{background:linear-gradient(125deg,#4a90ff 0%,#7db4ff 45%,#ffb02e 100%)}
-.g2{background:linear-gradient(125deg,#ff7a2e 0%,#ffab4a 55%,#ffd98a 100%)}
-.g3{background:linear-gradient(125deg,#2f7bdb 0%,#6f9df1 50%,#ff9d4d 100%)}
-.g4{background:linear-gradient(125deg,#ff5436 0%,#ff8a3d 60%,#ffc44d 100%)}
-.g5{background:linear-gradient(125deg,#5f6fd8 0%,#8f7bff 50%,#ffb02e 100%)}
-.g6{background:linear-gradient(125deg,#22a06b 0%,#5cc48f 45%,#ffcf5a 100%)}
+.media-badge{position:absolute;top:10px;right:10px;z-index:2;font-family:var(--mono);font-size:.62rem;color:#fff;
+  background:rgba(30,20,10,.55);backdrop-filter:blur(4px);border-radius:999px;padding:2px 9px}
 .proj-body{padding:14px 18px 16px;display:flex;flex-direction:column;flex:1}
 .proj-body h3{margin:0 0 5px;font-size:1.02rem}
 .proj-body .desc{margin:0 0 10px;color:var(--muted);font-size:.85rem;flex:1}
-.proj-tags{font-family:var(--mono);font-size:.66rem;color:#c2570f;display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.proj-tags{font-family:var(--mono);font-size:.66rem;color:#c2570f;display:flex;gap:6px;flex-wrap:wrap}
 .proj-tags span{border:1px solid rgba(255,150,70,.4);background:rgba(255,224,196,.4);border-radius:999px;padding:1px 8px}
-.proj-links{display:flex;gap:8px;flex-wrap:wrap}
-.proj-links button{border:1px solid var(--line);background:var(--card2);color:var(--flame);font:inherit;font-size:.74rem;padding:4px 12px;border-radius:999px;cursor:pointer;transition:all .2s}
-.proj-links button:hover{border-color:var(--line-hi);background:rgba(255,150,60,.14)}
+.proj-hint{font-family:var(--mono);font-size:.66rem;color:var(--flame);margin-top:10px;display:flex;align-items:center;gap:5px}
+
+/* 媒体查看器 */
+.mviewer{position:fixed;inset:0;z-index:50;background:rgba(253,244,234,.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px}
+.mviewer.on{display:flex}
+.mv-box{max-width:960px;width:100%;background:linear-gradient(165deg,#ffffff,#fff8f0);border:1px solid rgba(255,160,80,.3);
+  border-radius:22px;padding:18px 20px 16px;position:relative;box-shadow:0 30px 90px rgba(180,100,40,.3)}
+.mv-stage{display:flex;align-items:center;justify-content:center;background:#1b2230;border-radius:14px;overflow:hidden;min-height:300px}
+.mv-stage img,.mv-stage video{max-width:100%;max-height:62vh;display:block}
+.mv-meta{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+.mv-meta h3{margin:0;font-size:1rem;flex:1}
+.mv-nav{display:flex;gap:8px;align-items:center}
+.mv-count{font-family:var(--mono);font-size:.68rem;color:var(--dim)}
+.mv-btn{border:1px solid var(--line);background:rgba(255,255,255,.9);color:var(--flame);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:.9rem}
+.mv-btn:hover{border-color:var(--line-hi);background:rgba(255,150,60,.12)}
+.mv-cap{font-family:var(--mono);font-size:.66rem;color:var(--dim)}
 
 /* 阅读弹层 */
 .overlay{position:fixed;inset:0;z-index:40;background:rgba(253,244,234,.72);backdrop-filter:blur(10px);display:none;align-items:flex-start;justify-content:center;padding:36px 16px;overflow-y:auto}
@@ -285,7 +299,7 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
   <section class="view" id="view-works">
     <p class="eyebrow">01 · projects</p>
     <h2 class="vt">项目集<small id="works-count"></small></h2>
-    <p class="vd">折腾过的东西 · 点「相关文章」直达全文</p>
+    <p class="vd">GIF / 视频动态演示 · 点卡片放大观看</p>
     <div class="works-grid" id="works-grid"></div>
   </section>
 
@@ -324,6 +338,23 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
   <p>© 2026 不死鸟一飞 · Phoenix</p>
   <p>暖焰黎明 × 凤凰金 · <a href="https://github.com/PhoenixZqh" style="color:var(--dim)">GitHub</a></p>
 </div></footer>
+
+<!-- 媒体查看器 -->
+<div class="mviewer" id="mviewer">
+  <div class="mv-box" id="mv-box">
+    <button class="reader-close" id="mv-close" aria-label="关闭">✕</button>
+    <div class="mv-stage" id="mv-stage"></div>
+    <div class="mv-meta">
+      <h3 id="mv-title"></h3>
+      <span class="mv-cap" id="mv-cap"></span>
+      <div class="mv-nav">
+        <span class="mv-count" id="mv-count"></span>
+        <button class="mv-btn" id="mv-prev" aria-label="上一个">‹</button>
+        <button class="mv-btn" id="mv-next" aria-label="下一个">›</button>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- 阅读弹层 -->
 <div class="overlay" id="overlay">
@@ -379,37 +410,72 @@ $("home-cloud").innerHTML = Object.keys(window.TAGS).sort(function (a, b) { retu
 /* 项目集数据：cover 渐变 + 关联文章（按标题匹配 POSTS） */
 var PROJECTS = [
   { title: "多无人车协同搜索", ico: "🚙", g: "g1", tags: ["多机器人协同", "路径规划"],
-    desc: "多无人车协同搜索任务：任务分配、区域划分与路径规划落地。",
-    posts: ["多无人车协同搜索", "A*系列"] },
-  { title: "无人机航迹区域覆盖", ico: "🛩️", g: "g2", tags: ["UAV", "boss"],
-    desc: "航迹飞行区域覆盖：圆形/矩形区域分解与覆盖航迹生成。",
-    posts: ["项目总结"] },
+    desc: "多无人车协同搜索任务：任务分配、区域划分与路径规划落地。" },
+  { title: "无人机航迹区域覆盖", ico: "🛩️", g: "g2", tags: ["UAV"],
+    desc: "航迹飞行区域覆盖：圆形/矩形区域分解与覆盖航迹生成。" },
   { title: "DJI PSDK 开发", ico: "🎛️", g: "g3", tags: ["dji", "psdk"],
-    desc: "大疆无人机 PSDK 三件套：拉取 M3T 视频流、订阅飞机信息、互联互通通道。",
-    posts: ["PSDK 拉取DJI M3T 流", "PSDK 订阅飞机信息", "PSDK 互联互通"] },
+    desc: "大疆无人机 PSDK 三件套：拉取 M3T 视频流、订阅飞机信息、互联互通通道。" },
   { title: "端到端自主导航", ico: "🚁", g: "g4", tags: ["端到端", "rpg"],
-    desc: "苏黎世 RPG 端到端工作调研：感知-规划-控制一体化的无人机自主导航。",
-    posts: ["苏黎世端到端工作总结"] },
+    desc: "苏黎世 RPG 端到端工作调研：感知-规划-控制一体化的无人机自主导航。" },
   { title: "目标检测系列", ico: "🎯", g: "g6", tags: ["深度学习", "目标检测"],
-    desc: "YOLO / RCNN 全家桶拆解：网络结构、损失函数与正负样本匹配。",
-    posts: ["YOLO系列学习", "RCNN系列学习"] }
+    desc: "YOLO / RCNN 全家桶拆解：网络结构、损失函数与正负样本匹配。" },
+  { title: "Transformer 动态图解", ico: "🧠", g: "g5", tags: ["大模型"],
+    desc: "Transformer 结构动态可视化：注意力流转与逐层生成过程。",
+    media: [{ src: "assets/img/tf-dynamic-gen.gif", cap: "动态生成过程", type: "gif" },
+            { src: "assets/img/tf-dynamic-result-2.gif", cap: "逐帧生成结果", type: "gif" }] }
 ];
 
 /* 项目集渲染 */
 (function () {
   var grid = $("works-grid");
   if (!grid) return;
-  grid.innerHTML = PROJECTS.map(function (pr) {
-    var links = (pr.posts || []).map(function (t) {
-      var p = POSTS.filter(function (x) { return x.title === t; })[0];
-      return p ? '<button data-read="' + p.id + '">' + esc(t) + '</button>' : '';
-    }).join("");
+  grid.innerHTML = PROJECTS.map(function (pr, pi) {
+    var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
+    if (pr.media && pr.media.length) {
+      return '<div class="proj has-media" data-mv="' + pi + '"><div class="proj-cover">' +
+        '<img src="' + esc(pr.media[0].src) + '" alt="" loading="lazy">' +
+        '<span class="media-badge">' + (pr.media.length > 1 ? pr.media.length + ' · GIF' : 'GIF') + '</span>' +
+        '</div><div class="proj-body"><h3>' + esc(pr.title) + '</h3>' +
+        "<p class='desc'>" + esc(pr.desc) + "</p>" + tagsHtml +
+        '<div class="proj-hint">▶ 点击放大观看</div></div></div>';
+    }
     return '<div class="proj"><div class="proj-cover ' + pr.g + '"><span class="cv">' + pr.ico +
       '</span></div><div class="proj-body"><h3>' + esc(pr.title) + "</h3><p class='desc'>" + esc(pr.desc) +
-      "</p><div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") +
-      "</div><div class=\"proj-links\">" + links + "</div></div></div>";
+      "</p>" + tagsHtml + "</div></div>";
   }).join("");
   $("works-count").textContent = PROJECTS.length + " PROJECTS";
+})();
+
+/* 媒体查看器：点项目卡放大看 GIF/视频，‹› 切换同项目内媒体 */
+(function () {
+  var cur = -1, idx = 0;
+  var viewer = $("mviewer"), stage = $("mv-stage");
+  function render () {
+    var pr = PROJECTS[cur], m = pr.media[idx];
+    stage.innerHTML = m.type === "mp4"
+      ? '<video src="' + esc(m.src) + '" controls autoplay loop playsinline></video>'
+      : '<img src="' + esc(m.src) + '" alt="">';
+    $("mv-title").textContent = pr.title;
+    $("mv-cap").textContent = m.cap || "";
+    $("mv-count").textContent = (idx + 1) + " / " + pr.media.length;
+    $("mv-prev").style.display = pr.media.length > 1 ? "" : "none";
+    $("mv-next").style.display = pr.media.length > 1 ? "" : "none";
+  }
+  function open (pi) { cur = pi; idx = 0; render(); viewer.classList.add("on"); document.body.style.overflow = "hidden"; }
+  function close () { viewer.classList.remove("on"); stage.innerHTML = ""; document.body.style.overflow = ""; }
+  document.addEventListener("click", function (ev) {
+    var card = ev.target.closest("[data-mv]");
+    if (card) { open(+card.getAttribute("data-mv")); return; }
+    if (ev.target.closest("#mv-close") || ev.target === viewer) close();
+    if (ev.target.closest("#mv-prev")) { idx = (idx + PROJECTS[cur].media.length - 1) % PROJECTS[cur].media.length; render(); }
+    if (ev.target.closest("#mv-next")) { idx = (idx + 1) % PROJECTS[cur].media.length; render(); }
+  });
+  document.addEventListener("keydown", function (ev) {
+    if (!viewer.classList.contains("on")) return;
+    if (ev.key === "Escape") close();
+    if (ev.key === "ArrowLeft" && PROJECTS[cur].media.length > 1) { idx = (idx + PROJECTS[cur].media.length - 1) % PROJECTS[cur].media.length; render(); }
+    if (ev.key === "ArrowRight" && PROJECTS[cur].media.length > 1) { idx = (idx + 1) % PROJECTS[cur].media.length; render(); }
+  });
 })();
 
 /* 文章视图：按 category 分组 + 标签过滤 */
