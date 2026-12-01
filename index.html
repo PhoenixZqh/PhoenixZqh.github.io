@@ -306,7 +306,8 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
   <section class="view" id="view-works">
     <p class="eyebrow">01 · projects</p>
     <h2 class="vt">项目集<small id="works-count"></small></h2>
-    <p class="vd">GIF / 视频 / 内嵌应用 · 点卡片打开</p>
+    <p class="vd">GIF / 视频 / 内嵌应用 · 按分类筛选 · 点卡片打开</p>
+    <div class="tagbar" id="work-cats"><span class="lbl">分类：</span></div>
     <div class="works-grid" id="works-grid"></div>
   </section>
 
@@ -414,31 +415,25 @@ $("home-recent").innerHTML = POSTS.slice(0, 5).map(function (p) {
 $("home-cloud").innerHTML = Object.keys(window.TAGS).sort(function (a, b) { return window.TAGS[b] - window.TAGS[a]; })
   .map(function (t) { return '<button data-tag="' + esc(t) + '">' + esc(t) + "<b>" + window.TAGS[t] + "</b></button>"; }).join("");
 
-/* 项目集数据：cover 渐变 + 关联文章（按标题匹配 POSTS） */
+/* 项目集数据：cat 分类 · app 内嵌应用 / media GIF视频 / 渐变占位卡 */
 var PROJECTS = [
-  { title: "耐力训练营", ico: "💪", g: "g2", tags: ["健康", "打卡"],
+  { title: "耐力训练营", cat: "网页应用", ico: "💪", g: "g2", tags: ["健康", "打卡"],
     desc: "内嵌网页小应用：凯格尔 / 停-动法 / 体质训练，动作库照着练，8 周进阶计划 + 打卡热力图。数据仅存本机。",
     app: "assets/apps/stamina/index.html" },
-  { title: "多无人车协同搜索", ico: "🚙", g: "g1", tags: ["多机器人协同", "路径规划"],
-    desc: "多无人车协同搜索任务：任务分配、区域划分与路径规划落地。" },
-  { title: "无人机航迹区域覆盖", ico: "🛩️", g: "g2", tags: ["UAV"],
-    desc: "航迹飞行区域覆盖：圆形/矩形区域分解与覆盖航迹生成。" },
-  { title: "DJI PSDK 开发", ico: "🎛️", g: "g3", tags: ["dji", "psdk"],
-    desc: "大疆无人机 PSDK 三件套：拉取 M3T 视频流、订阅飞机信息、互联互通通道。" },
-  { title: "端到端自主导航", ico: "🚁", g: "g4", tags: ["端到端", "rpg"],
-    desc: "苏黎世 RPG 端到端工作调研：感知-规划-控制一体化的无人机自主导航。" },
-  { title: "目标检测系列", ico: "🎯", g: "g6", tags: ["深度学习", "目标检测"],
-    desc: "YOLO / RCNN 全家桶拆解：网络结构、损失函数与正负样本匹配。" },
-  { title: "Transformer 动态图解", ico: "🧠", g: "g5", tags: ["大模型"],
+  { title: "Transformer 动态图解", cat: "动画演示", ico: "🧠", g: "g5", tags: ["大模型"],
     desc: "Transformer 结构动态可视化：注意力流转与逐层生成过程。",
     media: [{ src: "assets/img/tf-dynamic-gen.gif", cap: "动态生成过程", type: "gif" },
             { src: "assets/img/tf-dynamic-result-2.gif", cap: "逐帧生成结果", type: "gif" }] }
 ];
 
-/* 项目集渲染 */
+/* 项目集渲染：分类筛选（分类由数据自动生成） */
 (function () {
   var grid = $("works-grid");
   if (!grid) return;
+  var cats = [];
+  PROJECTS.forEach(function (pr) { if (pr.cat && cats.indexOf(pr.cat) < 0) cats.push(pr.cat); });
+  $("work-cats").innerHTML = '<span class="lbl">分类：</span><button class="on" data-cat="">全部</button>' +
+    cats.map(function (c) { return '<button data-cat="' + esc(c) + '">' + esc(c) + "</button>"; }).join("");
   grid.innerHTML = PROJECTS.map(function (pr, pi) {
     var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
     if (pr.app) {
@@ -462,6 +457,20 @@ var PROJECTS = [
       "</p>" + tagsHtml + "</div></div>";
   }).join("");
   $("works-count").textContent = PROJECTS.length + " PROJECTS";
+  /* 分类点击 → 过滤显示/隐藏 */
+  $("work-cats").addEventListener("click", function (ev) {
+    var b = ev.target.closest("button[data-cat]");
+    if (!b) return;
+    var f = b.getAttribute("data-cat");
+    document.querySelectorAll("#work-cats button").forEach(function (x) { x.classList.toggle("on", x === b); });
+    var n = 0;
+    document.querySelectorAll("#works-grid .proj").forEach(function (card, i) {
+      var show = !f || (PROJECTS[i] && PROJECTS[i].cat === f);
+      card.style.display = show ? "" : "none";
+      if (show) n++;
+    });
+    $("works-count").textContent = n + " / " + PROJECTS.length + " PROJECTS";
+  });
 })();
 
 /* 媒体查看器：点项目卡放大看 GIF/视频，‹› 切换同项目内媒体 */
