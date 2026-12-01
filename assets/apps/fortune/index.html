@@ -541,7 +541,8 @@ var shakeYi = function () {
   }, 420);
 };
 var finishYi = function () {
-  var lines = Array.from($("hex").children).reverse();
+  var hx = $("hex"), btn = $("btn-yi"), hint = $("hint-yi");
+  var lines = Array.from(hx.children).reverse();
   var bits = 0, changing = [];
   lines.forEach(function (ln, i) {
     var old = ln.classList.contains("old");
