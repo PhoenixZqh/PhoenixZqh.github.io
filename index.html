@@ -164,45 +164,80 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 
 /* 项目集 */
 .works-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.proj{position:relative;border-radius:20px;overflow:hidden;
-  background:linear-gradient(135deg, rgba(255,255,255,.07), rgba(255,255,255,.02));
-  border:1px solid rgba(255,255,255,.14);
-  box-shadow:0 8px 24px rgba(0,0,0,.35);
-  transition:border-color .3s, box-shadow .3s, transform .3s, filter .3s;
+
+/* 每个APP卡片独特酷炫主题色 */
+.proj.g2{--proj-accent:#ff7a2e}      /* 耐力训练营：火焰橙 */
+.proj.g5{--proj-accent:#7c4dff}      /* 睡前故事：梦幻紫 */
+.proj.g1{--proj-accent:#d4af37}      /* 紫云算命馆：神秘金 */
+
+/* 卡片基础：玻璃拟态 + 网格底纹 */
+.proj{position:relative;border-radius:22px;overflow:hidden;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(255,255,255,.08), transparent 40%),
+    linear-gradient(135deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+  border:1px solid rgba(255,255,255,.16);
+  box-shadow:0 10px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2);
+  transition:all .4s cubic-bezier(.23,1,.32,1);
   cursor:pointer;display:flex;flex-direction:column;
-  isolation:isolate}
-.proj::before{content:"";position:absolute;inset:0;
-  background:linear-gradient(135deg, rgba(212,175,85,.14), rgba(194,87,15,.06));
-  opacity:0;transition:opacity .35s;pointer-events:none;z-index:0}
-.proj:hover::before{opacity:1}
-.proj:hover{border-color:rgba(212,175,85,.55);box-shadow:0 16px 40px rgba(212,175,85,.22),0 0 0 1px rgba(255,255,255,.1);transform:translateY(-4px);filter:brightness(1.05)}
-.proj.has-media{cursor:pointer}
-.proj-cover{height:112px;display:flex;align-items:center;justify-content:center;font-size:2.8rem;position:relative;overflow:hidden;z-index:1}
-.proj.has-media .proj-cover{height:185px;font-size:0}
-.proj-cover img,.proj-cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .4s}
-.proj.has-media:hover .proj-cover img,.proj.has-media:hover .proj-cover video{transform:scale(1.08)}
-.proj-cover::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(115deg, rgba(255,255,255,.06) 0 10px, transparent 10px 24px);pointer-events:none;z-index:2}
+  isolation:isolate;perspective:1000px}
+.proj::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:22px;
+  background:conic-gradient(from 45deg, var(--proj-accent,#d4af37), rgba(0,0,0,0));
+  opacity:0;transition:opacity .4s;filter:blur(24px);pointer-events:none}
+.proj:hover::before{opacity:.5}
+
+/* 3D悬停倾斜 + 发光边框 */
+.proj:hover{
+  transform:translateY(-6px) rotateX(5deg) rotateY(2deg);
+  border-color:rgba(255,255,255,.4);
+  box-shadow:0 20px 50px rgba(0,0,0,.45), 0 0 30px rgba(0,0,0,.3),
+             0 0 0 1px rgba(255,255,255,.25), 0 0 40px rgba(var(--proj-accent-rgb,212,175,85),.25)
+}
+
+/* 封面：玻璃拟态 + 光束扫过 */
+.proj-cover{height:120px;display:flex;align-items:center;justify-content:center;font-size:2.9rem;position:relative;overflow:hidden;z-index:1}
+.proj.has-media .proj-cover{height:200px;font-size:0}
+.proj-cover::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg, transparent 0%, rgba(255,255,255,.15) 50%, transparent 100%);
+  transform:translateX(-100%);animation:scan 3s linear infinite;pointer-events:none;z-index:2}
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(150%)}}
 .proj.has-media .proj-cover::after{display:none}
-.proj-cover .cv{position:relative;z-index:3;filter:drop-shadow(0 4px 10px rgba(120,60,0,.35))}
-.media-badge{position:absolute;z-index:4;bottom:10px;left:12px;font-family:var(--mono);font-size:.62rem;color:#5a3a00;border:1px solid rgba(212,175,85,.45);background:rgba(255,255,255,.85);border-radius:999px;padding:2px 10px}
-.proj-body{padding:16px 20px 18px;display:flex;flex-direction:column;flex:1;z-index:3;position:relative}
-.proj-body h3{margin:0 0 6px;font-size:1.05rem;color:var(--text);letter-spacing:.02em}
-.proj-body .desc{margin:0 0 10px;color:var(--muted);font-size:.82rem;flex:1;line-height:1.55}
+.proj-cover img,.proj-cover video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.proj.has-media:hover .proj-cover img,.proj.has-media:hover .proj-cover video{transform:scale(1.1)}
+.proj-cover .cv{position:relative;z-index:3;filter:drop-shadow(0 6px 12px rgba(0,0,0,.35))}
+.media-badge{position:absolute;z-index:4;bottom:10px;left:12px;font-family:var(--mono);font-size:.62rem;color:#5a3a00;border:1px solid rgba(212,175,85,.45);background:rgba(255,255,255,.9);backdrop-filter:blur(6px);border-radius:999px;padding:2px 10px}
+
+/* 背景：不同APP不同粒子色 */
+.proj-particles{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:.35}
+.proj.g2 .proj-particles{background-image:
+  radial-gradient(2px 2px at 20% 30%, rgba(255,122,46,.8), transparent),
+  radial-gradient(2px 2px at 80% 70%, rgba(255,171,74,.6), transparent),
+  radial-gradient(1px 1px at 40% 50%, rgba(255,255,255,.4), transparent),
+  radial-gradient(2px 2px at 90% 20%, rgba(255,122,46,.5), transparent);
+  background-size:200px 200px,260px 260px,140px 140px,180px 180px}
+.proj.g5 .proj-particles{background-image:
+  radial-gradient(2px 2px at 30% 20%, rgba(124,77,255,.8), transparent),
+  radial-gradient(2px 2px at 70% 80%, rgba(143,123,255,.6), transparent),
+  radial-gradient(1px 1px at 50% 40%, rgba(255,255,255,.35), transparent);
+  background-size:180px 180px,240px 240px,120px 120px}
+.proj.g1 .proj-particles{background-image:
+  radial-gradient(2px 2px at 15% 25%, rgba(212,175,55,.8), transparent),
+  radial-gradient(2px 2px at 85% 75%, rgba(212,175,55,.5), transparent),
+  radial-gradient(1px 1px at 60% 60%, rgba(255,255,255,.3), transparent);
+  background-size:220px 220px,300px 300px,160px 160px}
+
+/* 内容区 */
+.proj-body{padding:18px 22px 20px;display:flex;flex-direction:column;flex:1;z-index:3;position:relative}
+.proj-body h3{margin:0 0 6px;font-size:1.08rem;color:var(--text);letter-spacing:.02em;font-weight:700}
+.proj-body .desc{margin:0 0 12px;color:var(--muted);font-size:.82rem;flex:1;line-height:1.6}
 .proj-tags{font-family:var(--mono);font-size:.64rem;color:var(--gold);display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
 .proj-tags span{border:1px solid rgba(212,175,85,.4);background:rgba(212,175,85,.12);color:var(--gold);border-radius:999px;padding:2px 10px}
+.proj.g2 .proj-tags span{border-color:rgba(255,122,46,.5);background:rgba(255,122,46,.12);color:#ff7a2e}
+.proj.g5 .proj-tags span{border-color:rgba(124,77,255,.5);background:rgba(124,77,255,.12);color:#7c4dff}
+.proj.g1 .proj-tags span{border-color:rgba(212,175,85,.5);background:rgba(212,175,85,.12);color:#d4af37}
 .proj-hint{font-family:var(--mono);font-size:.66rem;color:var(--flame);margin-top:10px;display:flex;align-items:center;gap:5px;z-index:3;position:relative}
-
-/* 发光边框（用 box-shadow 替代绝对定位层，彻底避免拦截点击） */
-.proj{box-shadow:0 8px 24px rgba(0,0,0,.35), 0 0 0 1px rgba(255,255,255,.1)}
-.proj:hover{box-shadow:0 16px 40px rgba(212,175,85,.25), 0 0 24px rgba(212,175,85,.35), 0 0 0 1px rgba(255,255,255,.15)}
-.proj.g1{--proj-accent:#4a90ff}
-.proj.g2{--proj-accent:#ff7a2e}
-.proj.g5{--proj-accent:#5f6fd8}
-.proj.g1::after,.proj.g2::after,.proj.g5::after{content:"";position:absolute;inset:0;border-radius:20px;
-  padding:1px;background:linear-gradient(135deg, var(--proj-accent,#d4af37), #d4af37);
-  -webkit-mask:linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite:destination-out;mask-composite:exclude;opacity:0;transition:opacity .3s;pointer-events:none;z-index:2}
-.proj:hover.g1::after,.proj:hover.g2::after,.proj:hover.g5::after{opacity:.45}
+.proj.g2 .proj-hint{color:#ff7a2e}
+.proj.g5 .proj-hint{color:#7c4dff}
+.proj.g1 .proj-hint{color:#d4af37}
 
 /* 媒体查看器 */
 .mviewer{position:fixed;inset:0;z-index:50;background:rgba(253,244,234,.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px}
@@ -469,9 +504,11 @@ var PROJECTS = [
     cats.map(function (c) { return '<button data-cat="' + esc(c) + '">' + esc(c) + "</button>"; }).join("");
   grid.innerHTML = PROJECTS.map(function (pr, pi) {
     var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
-    var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#4a90ff",g2:"#ff7a2e",g5:"#5f6fd8"}[pr.g] || "#d4af37") + ';"' : "";
+    var gcls = pr.g ? (" " + pr.g) : "";
+    var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#d4af37",g2:"#ff7a2e",g5:"#7c4dff"}[pr.g] || "#d4af37") + ';"' : "";
+    var particles = pr.g ? '<div class="proj-particles"></div>' : '';
     if (pr.app) {
-      return '<div class="proj has-media" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '" ' + accent + '>' +
+      return '<div class="proj has-media' + gcls + '" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '" ' + accent + '>' + particles +
         '<div class="proj-cover">' +
         '<div class="cv" style="font-size:3.4rem;display:flex;align-items:center;justify-content:center;height:100%;position:relative;z-index:1">' + pr.ico + '</div>' +
         '<span class="media-badge">APP</span>' +
@@ -480,7 +517,7 @@ var PROJECTS = [
         '<div class="proj-hint">▶ 点击打开应用</div></div></div>';
     }
     if (pr.media && pr.media.length) {
-      return '<div class="proj has-media" data-mv="' + pi + '" ' + accent + '>' +
+      return '<div class="proj has-media' + gcls + '" data-mv="' + pi + '" ' + accent + '>' + particles +
         '<div class="proj-cover">' +
         '<img src="' + esc(pr.media[0].src) + '" alt="" loading="lazy">' +
         '<span class="media-badge">' + (pr.media.length > 1 ? pr.media.length + ' · GIF' : 'GIF') + '</span>' +
@@ -488,7 +525,7 @@ var PROJECTS = [
         "<p class='desc'>" + esc(pr.desc) + "</p>" + tagsHtml +
         '<div class="proj-hint">▶ 点击放大观看</div></div></div>';
     }
-    return '<div class="proj" ' + accent + '>' +
+    return '<div class="proj' + gcls + '" ' + accent + '>' + particles +
       '<div class="proj-cover ' + pr.g + '" style="background:var(--proj-accent,#d4af37)"><span class="cv">' + pr.ico +
       '</span></div><div class="proj-body"><h3>' + esc(pr.title) + "</h3><p class='desc'>" + esc(pr.desc) +
       "</p>" + tagsHtml + "</div></div>";
