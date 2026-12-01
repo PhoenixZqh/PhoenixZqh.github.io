@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>冉冉睡前故事 · 生成器</title>
+<style>
+:root{
+  --bg:#0a0d26;--card:#131a3a;--card2:rgba(26,34,68,.6);
+  --line:rgba(150,170,230,.2);--text:#e7e9ff;--muted:#a9aed0;--dim:#7a82ad;
+  --moon:#ffd479;--lav:#b8a7ff;--star:#ffb3d9;--ok:#5be49a;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --serif:"Noto Serif SC","Songti SC",serif;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;font-family:var(--sans);color:var(--text);font-size:16px;line-height:1.8;background:
+  radial-gradient(900px 700px at 80% -10%, rgba(150,120,255,.12) 0%, transparent 50%),
+  radial-gradient(800px 600px at -10% 12%, rgba(255,120,200,.10) 0%, transparent 50%),
+  linear-gradient(180deg,#0a0d26 0%,#151234 45%,#1a163a 100%);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.55), transparent),
+            radial-gradient(1.5px 1.5px at 70% 20%, rgba(255,255,255,.45), transparent),
+            radial-gradient(1px 1px at 40% 70%, rgba(255,255,255,.5), transparent),
+            radial-gradient(1.2px 1.2px at 85% 60%, rgba(255,255,255,.4), transparent),
+            radial-gradient(1px 1px at 25% 85%, rgba(255,255,255,.35), transparent);
+  background-size:160px 160px,210px 210px,130px 130px,190px 190px,170px 170px;}
+.wrap{max-width:420px;margin:0 auto;padding:14px 14px 90px}
+header{display:flex;align-items:center;gap:8px;padding:10px 2px 4px}
+h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px}
+.sub{font-size:.74rem;color:var(--dim);font-family:var(--mono);letter-spacing:.1em;white-space:nowrap}
+.header-right{margin-left:auto;display:flex;align-items:center;gap:6px}
+.snd{border:1px solid var(--line);background:var(--card2);width:32px;height:28px;border-radius:10px;cursor:pointer;font-size:.85rem;line-height:1;color:#c2570f;display:none}
+/* 选项分组 */
+.grp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.grp h4{margin:0 0 8px;font-size:.78rem;color:var(--lav);letter-spacing:.1em;display:flex;justify-content:space-between;align-items:center}
+.grp h4 small{font-size:.66rem;color:var(--dim);font-weight:400}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:.78rem;padding:6px 12px;border-radius:999px;cursor:pointer;transition:all .2s;font:inherit}
+.chip:hover{color:var(--text);border-color:rgba(255,212,127,.5)}
+.chip.on{color:#fff;border-color:transparent;background:linear-gradient(120deg,#ffd479,#b8a7ff);box-shadow:0 4px 12px rgba(126,87,194,.35)}
+.chip.solo{font-size:.7rem;padding:5px 11px}
+
+/* 生成 */
+.cta{display:flex;gap:10px;margin:14px 0}
+.btn{border:none;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:.82rem;letter-spacing:.05em;padding:10px 14px;transition:transform .15s, opacity .2s;white-space:nowrap}
+.btn:active{transform:scale(.96)}
+.gen{flex:1;color:#fff;background:linear-gradient(120deg,#ffd479,#ffb3d9);box-shadow:0 6px 20px rgba(255,120,180,.45)}
+.rand{flex:none;width:110px;color:#fff;background:rgba(184,167,255,.22);border-color:rgba(184,167,255,.35)}
+.rand:hover{background:rgba(184,167,255,.35)}
+.hint{font-family:var(--mono);font-size:.68rem;color:var(--dim);text-align:center;margin:6px 0 4px}
+
+/* 故事卡 */
+#story{display:none}
+.scard{background:var(--card2);border:1px solid var(--line);border-radius:20px;padding:16px 18px 18px;box-shadow:0 10px 30px rgba(0,0,0,.4);position:relative;overflow:hidden;margin:10px 0}
+.stitle{font-family:var(--serif);font-size:1.16rem;color:var(--moon);margin:0 0 6px;font-weight:700}
+.smeta{font-family:var(--mono);font-size:.66rem;color:var(--dim);margin:0 0 12px;display:flex;gap:10px;flex-wrap:wrap}
+.sbody{font-family:var(--serif);font-size:.94rem;line-height:1.9;color:#d9dcff;margin-bottom:14px}
+.sbody p{margin:0 0 10px}
+.sbody p::first-letter{color:var(--lav);font-size:1.05em;letter-spacing:.08em}
+.sactions{display:flex;gap:8px;flex-wrap:wrap}
+.sactions .btn{font-size:.76rem;padding:8px 12px}
+.read{background:rgba(255,212,127,.16);color:var(--moon);border-color:rgba(255,212,127,.45)}
+.read.speaking{background:rgba(91,228,154,.18);color:var(--ok);border-color:rgba(91,228,154,.45)}
+.stop{background:rgba(255,90,90,.16);color:#ff7a7a;border-color:rgba(255,90,90,.45)}
+.fav{background:rgba(184,167,255,.12);color:var(--lav);border-color:rgba(184,167,255,.35)}
+.fav.on{background:rgba(255,179,217,.25);color:var(--star);border-color:rgba(255,179,217,.55)}
+.new{background:rgba(126,87,194,.12);color:var(--lav);border-color:rgba(184,167,255,.35)}
+
+/* 收藏夹 */
+#favs{margin-top:8px}
+.favs{list-style:none;margin:0;padding:0}
+.favs li{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;display:flex;gap:8px;align-items:center}
+.favs .ft{flex:1;font-size:.86rem;color:#c9cdff;margin:0}
+.favs .ft b{color:var(--moon);font-weight:700}
+.favs .fm{font-size:.66rem;color:var(--dim)}
+.favs .act{flex:none;display:flex;gap:4px}
+.favs .act .btn{font-size:.66rem;padding:4px 8px}
+
+/* 空态 */
+.empty{text-align:center;color:var(--dim);font-size:.86rem;padding:20px 0;font-family:var(--serif)}
+.toast{position:fixed;left:50%;bottom:92px;transform:translateX(-50%) translateY(16px);background:#0b1026;color:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 16px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:84%;text-align:center;font-size:.82rem}
+.toast.on{opacity:1;transform:translateX(-50%)}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(10,13,38,.88);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;z-index:40}
+nav.tabs button{flex:1;border:none;background:none;font:inherit;font-size:.7rem;color:var(--dim);padding:9px 0 6px;cursor:pointer}
+nav.tabs button .ico{display:block;font-size:1.1rem;margin-bottom:1px}
+nav.tabs button.on{color:var(--moon);font-weight:700}
+footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--dim);font-size:.64rem;line-height:1.6;text-align:center;letter-spacing:.05em}
+a{color:var(--moon)}
+@media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><span>🌙</span>冉冉睡前故事</h1>
+    <span class="sub">选一选，讲一个</span>
+  </header>
+
+  <div class="grp">
+    <h4>🎭 主角<span class="small-on">· 至少一位</span></h4>
+    <div class="chips" id="g-chars"></div>
+  </div>
+  <div class="grp">
+    <h4>🌙 场景<span class="small-on">· 至少一位</span></h4>
+    <div class="chips" id="g-scenes"></div>
+  </div>
+  <div class="grp">
+    <h4>🤝 小伙伴<span class="small-on">· 可多选（可不选）</span></h4>
+    <div class="chips" id="g-comp"></div>
+  </div>
+  <div class="grp">
+    <h4>✨ 神奇小道具<span class="small-on">· 可多选</span></h4>
+    <div class="chips" id="g-items"></div>
+  </div>
+  <div class="grp">
+    <h4>💡 想讲的道理<span class="small-on">· 取第一条</span></h4>
+    <div class="chips" id="g-themes"></div>
+  </div>
+  <div class="grp">
+    <h4>📏 故事长度</h4>
+    <div class="chips">
+      <button class="chip solo" data-grp="len" data-n="短">短 · 3 段</button>
+      <button class="chip solo" data-grp="len" data-n="中">中 · 6 段</button>
+      <button class="chip solo" data-grp="len" data-n="长">长 · 8 段</button>
+    </div>
+  </div>
+
+  <div class="cta">
+    <button class="btn gen" id="btn-gen">✨ 生成故事</button>
+    <button class="btn rand" id="btn-rand">🎲 换一批</button>
+  </div>
+  <p class="hint">所有故事都在本机生成，不用上网，也不会上传。</p>
+
+  <section id="story">
+    <article class="scard">
+      <h3 class="stitle" id="story-title"></h3>
+      <p class="smeta" id="story-meta"></p>
+      <div class="sbody" id="story-body"></div>
+      <div class="sactions">
+        <button class="btn read" id="btn-read" title="语音朗读">🔊 朗读</button>
+        <button class="btn stop" id="btn-stop" title="停止朗读" style="display:none">⏹ 停止</button>
+        <button class="btn fav" id="btn-fav">⭐ 收藏</button>
+        <button class="btn new" id="btn-new">🔀 再讲一个</button>
+      </div>
+    </article>
+  </section>
+
+  <div id="favs">
+    <div class="grp" style="margin-top:2px"><h4>📖 已收藏的故事</h4></div>
+    <ul class="favs" id="fav-list"></ul>
+    <p class="empty" id="fav-empty">还没有收藏的故事哦，生成后点 ⭐ 收藏，下次还能再听。</p>
+  </div>
+</div>
+
+<script>
+"use strict";
+var $ = function (id) { return document.getElementById(id); };
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function toast(m){var t=$("toast");if(!t){t=document.createElement("div");t.id="toast";t.className="toast";document.body.appendChild(t);} t.textContent=m;t.classList.add("on");clearTimeout(t._h);t._h=setTimeout(function(){t.classList.remove("on");},2200);}
+
+/* ---------- 素材库 ---------- */
+var CHARS=[
+ {n:"小兔子", d:"长着一对软软的耳朵，爱吃香甜的胡萝卜"},
+ {n:"小熊", d:"胖乎乎的，走起路来一晃一晃，特别温柔"},
+ {n:"小狐狸", d:"有一条蓬松的大尾巴，很机灵"},
+ {n:"小刺猬", d:"背着一身圆滚滚的小刺，说话轻声细语"},
+ {n:"小恐龙", d:"虽然个子大，胆子却小小的，喜欢安静的地方"},
+ {n:"小猫咪", d:"走路静悄悄的，像一片影子，喜欢晒太阳睡觉"},
+ {n:"小鸭子", d:"脚蹼划水啪嗒啪嗒响，最爱洗澡和游泳"},
+ {n:"小松鼠", d:"总是把坚果塞满腮帮子，灵活又勤快"},
+ {n:"小企鹅", d:"穿着黑白小西装，在冰上滑行很快"},
+ {n:"小独角兽", d:"额头上的角会闪着柔柔的光，很神奇"},
+ {n:"机器人小豆", d:"圆滚滚的，一开心眼睛就变成两个月牙"},
+ {n:"小公主", d:"喜欢把裙摆转成一朵花，跳着轻盈的舞步"},
+ {n:"小骑士", d:"披着一条红披风，手里拿着一根木头剑"},
+ {n:"小鲸鱼", d:"喷出的水柱像小小的喷泉，在深海里游来游去"},
+ {n:"小云朵", d:"软绵绵的，走到哪儿就往哪儿飘"}
+];
+var SCENES=[
+ {n:"森林", d:"萤火虫提着小小的灯笼在林间飞舞"},
+ {n:"海边", d:"海浪轻轻舔着沙滩，发出哗啦哗啦的声音"},
+ {n:"星空下的草原", d:"草叶上挂着一颗颗凉凉的露珠"},
+ {n:"高高的雪山", d:"雪花安静地飘着，世界白得像一张纸"},
+ {n:"香甜的果园", d:"枝头挂满了红彤彤的果子，微风带着甜味"},
+ {n:"神秘的海底", d:"水草随着水波轻轻摇摆，鱼儿在旁边游来游去"},
+ {n:"云朵做的城堡", d:"每一级台阶都软得像棉花糖"},
+ {n:"安静的小河边", d:"河面上飘着几片睡莲的叶子，鱼儿扑通扑通跳跃"},
+ {n:"开满野花的山坡", d:"风一吹，花海就荡起温柔的波浪"},
+ {n:"竹林深处", d:"竹叶沙沙作响，像在说悄悄话"}
+];
+var COMPANIONS=["月亮婆婆","小星星","萤火虫姐姐","猫头鹰老师","乌龟爷爷","温柔的小风","彩虹鱼","云朵精灵","爱唱歌的蟋蟀","慢吞吞的蜗牛"];
+var ITEMS=["一颗会发光的星星糖","一支神奇的画笔","一盏小小的月亮灯","一条温暖的小毯子","一个会唱歌的贝壳","一朵能许愿的七色花","一颗圆溜溜的龙珠","一枚会变大的羽毛"];
+var THEMES=[
+ {key:"勇敢", emoji:"🦁",
+  problem:["{pro}遇到了一片黑漆漆的山洞，洞口的风呼呼地吹，里面什么也看不见。","{pro}听见草丛里传来一阵奇怪的响声，吓得心怦怦直跳。"],
+  help:["这时，{friend}轻轻握住{pro}的手，说：′别怕，我们一起去看一看。′{pro}攥紧了手里的{item}，深吸一口气。","{pro}想起{item}在掌心暖暖的，{friend}也在身边陪着，就鼓起勇气往前挪了一小步。"],
+  solve:["原来那『可怕的响声』，只是{friend}打了个小小的喷嚏。{pro}忍不住笑了，黑暗好像也没那么吓人了。","月光顺着洞口照进来，{pro}发现里面住着一窝软软的小兔子。它终于明白，害怕的时候，只要勇敢迈出一步，事情往往没那么糟。"],
+  lesson:["原来，勇敢不是不害怕，而是害怕的时候，也愿意往前走一步。","只要心里有光，再黑的角落也不可怕。"]},
+ {key:"分享", emoji:"🍎",
+  problem:["{pro}在{scene}摘到了满满一篮香甜的果子，可它一个也舍不得分给别人。","{pro}得到了一块又大又软的{item}，只想自己一个人抱着。"],
+  help:["{friend}闻着香味走过来，肚子饿得咕咕叫，眼巴巴地看着{pro}。","{friend}在一旁小声说：′好香呀……′却不好意思开口。"],
+  solve:["{pro}挑了个最大的果子递给{friend}。看到{friend}笑得眼睛弯弯，{pro}的心里也甜甜的，比吃了果子还开心。","{pro}把{item}分了一半给{friend}。两个人靠在一起，一起分享，好像连风都变得暖暖的。"],
+  lesson:["分享不会让东西变少，反而会让快乐变多。","把好东西分给别人，心里会开出一朵暖暖的花。"]},
+ {key:"交朋友", emoji:"🤝",
+  problem:["{pro}一个人待在{scene}，看着别的小动物三三两两玩耍，心里有点孤单。","刚搬到{scene}的{pro}，谁也不认识，孤单得只想躲起来。"],
+  help:["{friend}笑眯眯地走过来，递给{pro}一颗{item}，说：′我们做朋友吧！′","{friend}红着脸说：′我可以和你一起玩吗？′{pro}使劲点点头。"],
+  solve:["它们一起追蝴蝶、数星星，{pro}第一次发现，交到朋友原来这么开心。","从那以后，{pro}和{friend}成了形影不离的好朋友。{pro}知道，只要主动说一句′你好′，孤单就会悄悄跑掉。"],
+  lesson:["主动伸出的小手，总能牵到另一只温暖的手。","一句′你好′，是世界上最神奇的魔法。"]},
+ {key:"好奇心", emoji:"🔍",
+  problem:["{pro}在{scene}发现了一个亮晶晶的小洞，它特别想知道里面藏着什么。","{pro}捡到一张画着奇怪记号的小纸条，上面的线路一直通向远方。"],
+  help:["{pro}拿着{item}当向导，和{friend}一起顺着线索，一步一步往前找。","每遇到一个岔路口，{pro}就仔细看看{item}的光，再和{friend}商量一下，接着往前走。"],
+  solve:["它们最后找到的，是一整片会发光的{item}！{pro}高兴得跳起来——原来好奇心，会把人带到这么美的地方。","洞的尽头不是宝藏，而是一片从没见过的小花园。{pro}明白了，勇敢去问′为什么′，世界就会一点点变大。"],
+  lesson:["多问一句′为什么′，世界就会多一分有趣。","有时候，最好的宝藏，是一路上看到的新鲜事。"]},
+ {key:"不怕黑暗", emoji:"🌙",
+  problem:["天黑了，{scene}一下子安静下来。{pro}睁着眼睛，怎么也睡不着，觉得黑漆漆的房间里藏着好多影子。","到了该睡觉的时候，{pro}却一点都不困，还想着白天没玩够的游戏。"],
+  help:["{friend}轻声说：′我陪着你呢。′它把那盏{item}点亮，暖暖的光把角落都填满了。","{friend}给{pro}唱了一首轻轻的摇篮曲，月亮也从窗口探进头来。"],
+  solve:["{pro}发现，原来那些′影子′只是衣服和玩具。它安心地闭上眼睛，很快就会做甜甜的梦了。","在暖黄的光里，{pro}的困意慢慢涌上来，它轻轻打了个哈欠，嘴角还挂着笑。"],
+  lesson:["黑夜并不吓人，它只是白天累了，盖上了薄薄的毯子。","被爱包围的时候，天再黑心里也是亮的。"]},
+ {key:"坚持不放弃", emoji:"🧱",
+  problem:["{pro}想在{scene}搭一座高高的塔，可是搭到一半就塌了，它有点想放弃。","{pro}学了很久也做不好，急得直跺脚，嚷嚷着′我不干了′。"],
+  help:["{friend}拍拍{pro}的肩膀说：′再试一次嘛，我帮你扶着。′{pro}咬着牙，把{item}重新摆好。","{friend}说：′失败一次没什么，我们拆开来慢慢找找原因。′"],
+  solve:["一次又一次，塔终于稳稳地立住了！{pro}擦擦汗，笑得特别自豪——原来坚持一下下，真的可以做到。","试到第七次，{pro}终于成功啦。它明白，做不好的时候别急着放弃，多试一次，说不定就成了。"],
+  lesson:["慢一点没关系，只要不停下，就一定能到。","失败了不丢人，愿意再试一次，就特别了不起。"]}
+];
+
+var CHAR_MAP={}, SCENE_MAP={};
+CHARS.forEach(function(c){CHAR_MAP[c.n]=c;});
+SCENES.forEach(function(c){SCENE_MAP[c.n]=c;});
+
+var LS="bedstory_v1";
+var ST={chars:[CHARS[0].n],scenes:[SCENES[0].n],comp:[],items:[],theme:[THEMES[0].key],len:"中"};
+try{var saved=JSON.parse(localStorage.getItem(LS)||"{}");if(saved){ST.chars=saved.chars||ST.chars;ST.scenes=saved.scenes||ST.scenes;ST.comp=saved.comp||[];ST.items=saved.items||[];ST.theme=saved.theme||ST.theme;ST.len=saved.len||ST.len;}}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify(ST));}catch(e){}}
+
+var FAV=[]; try{FAV=JSON.parse(localStorage.getItem(LS+"_fav")||"[]");}catch(e){}
+function saveFav(){try{localStorage.setItem(LS+"_fav",JSON.stringify(FAV));}catch(e){}}
+
+function pick(a){return a[Math.floor(Math.random()*a.length)];}
+function shuffle(a){var b=a.slice();for(var i=b.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var x=b[i];b[i]=b[j];b[j]=x;}return b;}
+
+/* ---------- 渲染选项 ---------- */
+function renderGroups(){
+  var keyMap={"g-chars":"chars","g-scenes":"scenes","g-comp":"comp","g-items":"items","g-themes":"theme","g-len":"len"};
+  var render=function(id,data,selected,stateKey){
+    var el=$(id);el.innerHTML=data.map(function(d){
+      var name=typeof d==="string"?d:(d.n||d.key);
+      var on=selected.indexOf(name)>=0?"on":"";
+      return '<button class="chip'+(stateKey==="len"?" solo":"")+' '+on+'" data-grp="'+stateKey+'" data-n="'+esc(name)+'">'+esc(name)+'</button>';
+    }).join("");
+  };
+  render("g-chars",CHARS,ST.chars,"chars");
+  render("g-scenes",SCENES,ST.scenes,"scenes");
+  render("g-comp",COMPANIONS,ST.comp,"comp");
+  render("g-items",ITEMS,ST.items,"items");
+  render("g-themes",THEMES,ST.theme,"theme");
+  renderLen();
+}
+function renderLen(){
+  var el=$("g-len");if(!el)return;
+  var opts=[{v:"短",t:"短 · 3 段"},{v:"中",t:"中 · 6 段"},{v:"长",t:"长 · 8 段"}];
+  el.innerHTML=opts.map(function(o){
+    var on=o.v===ST.len?"on":"";
+    return '<button class="chip solo '+on+'" data-grp="len" data-n="'+o.v+'">'+o.t+'</button>';
+  }).join("");
+}
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest(".chip[data-grp]");
+  if(!b)return;
+  var grp=b.getAttribute("data-grp"),name=b.getAttribute("data-n"),arr=ST[grp];
+  if(grp==="len"){ST.len=name;}
+  else{
+    var i=arr.indexOf(name);
+    if(i>=0){arr.splice(i,1);/* 至少保留一个主角/场景 */ if((grp==="chars"||grp==="scenes")&&arr.length===0){arr.push(name);toast("至少需要一位" + (grp==="chars"?"主角":"一个场景"));}}
+    else arr.push(name);
+    if(grp==="theme"){/* 道理只取第一条，保留点击顺序 */ }
+  }
+  save();renderGroups();ev.stopPropagation();
+});
+/* 长度点击高亮（单选）不保存切换，已在上面处理，这里仅确保渲染 */
+document.addEventListener("click",function(ev){
+  if(ev.target.closest(".chip[data-grp=len]")){renderGroups();}
+});
+
+/* ---------- 生成器 ---------- */
+function fill(t,ctx){
+  return t.replace(/\{(\w+)\}/g,function(m,k){
+    return ctx[k]!=null?esc(ctx[k]):m;
+  });
+}
+function storyTitle(ctx){
+  var titles=[
+    "《{pro}的{item}》","《{scene}里的小秘密》","《{pro}学会了{theme}》",
+    "《{pro}和{friend}》","《月光下的{scene}》","《{pro}的奇妙夜晚》"
+  ];
+  return fill(pick(titles),ctx);
+}
+function generate(){
+  var proName=ST.chars[0], sceneName=ST.scenes[0];
+  var proObj=CHAR_MAP[proName]||{n:proName,d:""}, sceneObj=SCENE_MAP[sceneName]||{n:sceneName,d:""};
+  var friends=ST.chars.slice(1).concat(ST.comp);
+  if(friends.length===0)friends=[pick(COMPANIONS)];
+  var items=ST.items.length?ST.items:shuffle(ITEMS).slice(0,2);
+  var themeObj=THEMES.find(function(t){return ST.theme.indexOf(t.key)>=0;})||pick(THEMES);
+  var ctx={
+    pro:proName, proD:proObj.d, scene:sceneName, sceneD:sceneObj.d,
+    friend:pick(friends), item:pick(items), theme:themeObj.key
+  };
+  var theme=themeObj;
+  var proEsc=proName, friendEsc=ctx.friend;
+  /* 段落 */
+  var intro=fill(pick([
+    "很久很久以前，在{scene}，住着{pro}。{proD}。{sceneD}。",
+    "在{scene}的一个安静角落，住着一只{pro}。{proD}。{sceneD}。",
+    "从前，在{scene}里，有个叫{pro}的小家伙。{proD}，它过着平静的日子。"
+  ]),ctx);
+  var friendsPara="";
+  if(ST.comp.length||ST.chars.length>1){
+    var friendList=shuffle(friends).slice(0,3).join("、");
+    friendsPara="在{pro}身边，还有{friendList}这些好朋友，它们总是一起玩耍。".replace("{pro}",proEsc).replace("{friendList}",friendList);
+  }
+  var problem=fill(pick(theme.problem),ctx);
+  var help=fill(pick(theme.help),ctx);
+  var solve=fill(pick(theme.solve),ctx);
+  var lesson=fill(pick(theme.lesson),ctx);
+  var extras=[
+    "空气中飘着淡淡的花香，远处传来流水叮咚的声音。",
+    "{pro}和{friend}躺在软软的垫子上，一起数着天上的星星，一颗、两颗、三颗……".replace("{pro}",proEsc).replace("{friend}",friendEsc),
+    "月亮慢慢爬上窗台，把{scene}照得亮晶晶的。".replace("{scene}",sceneName)
+  ];
+  var ends=[
+    "夜，越来越深了。{pro}的眼皮沉沉的，它把{item}抱在怀里，轻轻说了句′晚安′，就慢慢睡着了。".replace("{pro}",proEsc).replace("{item}",ctx.item),
+    "月亮悄悄爬到窗口，把银色的被子盖在{pro}身上。它打了个小小的哈欠，甜甜地进入了梦乡。".replace("{pro}",proEsc),
+    "{pro}翻了个身，钻进暖暖的被窝，梦里有{friend}，还有满天一闪一闪的星星。晚安。".replace("{pro}",proEsc).replace("{friend}",friendEsc)
+  ];
+  var extra=fill(pick(extras),ctx);
+  var end=fill(pick(ends),ctx);
+  /* 按长度组装（用命名块，避免可选段落错位） */
+  var paras;
+  if(ST.len==="短"){paras=[intro,problem+" "+help+" "+solve,lesson+" "+end];}
+  else if(ST.len==="中"){paras=[intro];if(friendsPara)paras.push(friendsPara);paras.push(problem,help,solve,lesson+" "+end);}
+  else{paras=[intro];if(friendsPara)paras.push(friendsPara);paras.push(problem,help,solve,extra,lesson,end);}
+  var title=storyTitle(ctx);
+  var story={id:Date.now(),title:title,paras:paras,meta:{pro:proName,scene:sceneName,theme:themeObj.key,item:ctx.item,ts:new Date().toLocaleDateString()}};
+  renderStory(story);
+  return story;
+}
+function renderStory(s){
+  $("story").style.display="block";
+  $("story-title").textContent=s.title;
+  $("story-meta").innerHTML='<span>主角：'+esc(s.meta.pro)+'</span><span>·</span><span>场景：'+esc(s.meta.scene)+'</span><span>·</span><span>道理：'+esc(s.meta.theme)+'</span>';
+  $("story-body").innerHTML=s.paras.map(function(p){return "<p>"+esc(p)+"</p>";}).join("");
+  var faved=FAV.some(function(f){return f.id===s.id;});
+  $("btn-fav").classList.toggle("on",faved);
+  $("btn-read").style.display="";$("btn-stop").style.display="none";
+  stopSpeech();
+  try{$("story").scrollIntoView({behavior:"smooth"});}catch(e){}
+}
+/* ---------- 收藏 ---------- */
+function renderFavs(){
+  var list=$("fav-list");
+  if(!FAV.length){list.innerHTML="";$("fav-empty").style.display="";return;}
+  $("fav-empty").style.display="none";
+  list.innerHTML=FAV.map(function(f){
+    return '<li><div class="ft"><b>'+esc(f.title)+'</b><div class="fm">主角：'+esc(f.meta.pro)+' · 场景：'+esc(f.meta.scene)+' · '+esc(f.meta.ts)+'</div></div>'+
+      '<div class="act"><button class="btn" data-open="'+f.id+'">开听</button><button class="btn" data-del="'+f.id+'" style="color:#ff7a7a;border-color:rgba(255,122,122,.4)">删</button></div></li>';
+  }).join("");
+}
+function addFav(s){
+  if(!FAV.some(function(f){return f.id===s.id;})){FAV.push(s);saveFav();toast("已收藏");renderFavs();}
+}
+function delFav(id){FAV=FAV.filter(function(f){return f.id!==id;});saveFav();renderFavs();}
+function toggleFav(s){
+  if(!s)return;
+  if(FAV.some(function(f){return f.id===s.id;})){delFav(s.id);toast("已取消收藏");}else{addFav(s);}
+}
+
+/* ---------- 语音 ---------- */
+var synth=window.speechSynthesis||null, utter=null;
+function speakText(text){
+  if(!synth){toast("这台设备不支持语音朗读");return;}
+  try{synth.cancel();utter=new SpeechSynthesisUtterance(text);
+    utter.lang="zh-CN";utter.rate=0.95;utter.pitch=1.1;utter.volume=1;
+    synth.speak(utter);
+    $("btn-read").classList.add("speaking");$("btn-read").style.display="none";$("btn-stop").style.display="";
+  }catch(e){toast("朗读失败");}
+}
+function stopSpeech(){try{if(synth)synth.cancel();}catch(e){}
+  if(utter){utter=null;}
+  $("btn-read").classList.remove("speaking");$("btn-read").style.display="";$("btn-stop").style.display="none";}
+if(synth)synth.addEventListener("end",stopSpeech);
+
+/* ---------- 事件 ---------- */
+$("btn-gen").addEventListener("click",function(){generate();});
+$("btn-rand").addEventListener("click",function(){
+  ST.chars=[pick(CHARS).n];ST.scenes=[pick(SCENES).n];
+  ST.comp=shuffle(COMPANIONS).slice(0,pick([0,1,2]));
+  ST.items=shuffle(ITEMS).slice(0,pick([0,1]));
+  ST.theme=[pick(THEMES).key];ST.len=pick(["短","中","长"]);
+  save();renderGroups();generate();
+});
+document.addEventListener("click",function(ev){
+  var b=ev.target.closest("#btn-read,#btn-stop,#btn-fav,#btn-new,#story");
+  if(!b)return;
+  if(b.id==="btn-read"||b.closest("#btn-read")){stopSpeech();speakText($("story-title").textContent+"。"+$("story-body").textContent);return;}
+  if(b.id==="btn-stop"||b.closest("#btn-stop")){stopSpeech();return;}
+  if(b.id==="btn-fav"||b.closest("#btn-fav")){toggleFav(currentStory);return;}
+  if(b.id==="btn-new"||b.closest("#btn-new")){stopSpeech();generate();return;}
+  var open=b.getAttribute("data-open");var del=b.getAttribute("data-del");
+  if(open){stopSpeech();var f=FAV.find(function(x){return x.id===+open;});if(f)renderStory(f);return;}
+  if(del){delFav(+del);return;}
+});
+/* 当前故事句柄（收藏用） */
+var currentStory=null;
+var _renderStory=renderStory;
+renderStory=function(s){currentStory=s;_renderStory(s);};
+
+/* ---------- 启动 ---------- */
+renderGroups();renderFavs();
+</script>
+</body>
+</html>
