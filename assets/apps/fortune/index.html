@@ -165,10 +165,7 @@ section.on{display:block}
       <h4>抽签求签 <small>摇一摇签筒 · 抽取今日签文</small></h4>
       <div class="btn gen" style="width:100%" onclick="app.drawLot()">摇签</div>
       <div class="q" id="lot-q" style="display:none"><span class="num" id="lot-num"></span><span id="lot-text"></span></div>
-      <div class="result" id="lot-result" style="display:none">
-        <div class="rhead"><span class="name" id="lot-name"></span><span class="level" id="lot-level"></span></div>
-        <p id="lot-mean"></p>
-      </div>
+      <div class="result" id="lot-result" style="display:none"></div>
     </div>
   </section>
 
@@ -560,6 +557,49 @@ var finishYi = function () {
   changing.forEach(function (i) { tbits ^= (1 << i); });
   out += '<div style="margin-top:8px;padding:8px;border-top:1px solid var(--line);font-size:.74rem;color:var(--muted)">';
   out += '变卦：<b>' + HMAP[tbits].name + '</b> —— 象征事态发展后的最终走向。</div>';
+  // 结构化卦象解读
+  var levelMap = {
+    "乾为天":"大吉","坤为地":"吉","水雷屯":"中吉","山水蒙":"平","水天需":"中吉","天水讼":"小凶","地水师":"吉","水地比":"吉",
+    "风天小畜":"平","天泽履":"吉","地天泰":"大吉","天地否":"小凶","天火同人":"吉","火天大有":"大吉","地山谦":"吉","雷地豫":"吉",
+    "泽雷随":"中吉","山风蛊":"小凶","地泽临":"吉","风地观":"平","火雷噬嗑":"中吉","山火贲":"中吉","山地剥":"小凶","地雷复":"吉",
+    "天雷无妄":"中吉","山天大畜":"吉","山雷颐":"平","泽风大过":"中吉","坎为水":"小凶","离为火":"吉","泽山咸":"中吉","雷风恒":"吉",
+    "天山遁":"小凶","雷天大壮":"中吉","火地晋":"吉","地火明夷":"小凶","风火家人":"吉","火泽睽":"平","水山蹇":"小凶","雷水解":"中吉",
+    "山泽损":"平","风雷益":"吉","泽天夬":"中吉","天风姤":"平","泽地萃":"中吉","地风升":"吉","泽水困":"小凶","水风井":"平",
+    "泽火革":"吉","火风鼎":"大吉","震为雷":"中吉","艮为山":"平","风山渐":"中吉","雷泽归妹":"平","雷火丰":"吉","火山旅":"平",
+    "巽为风":"中吉","兑为泽":"中吉","风水涣":"平","水泽节":"平","风泽中孚":"吉","雷山小过":"平","火水既济":"中吉","水火未济":"平"
+  };
+  var yiLst = ["宜祈福","宜结婚","宜出行","宜求财","宜开市","宜祭祀"];
+  var jiLst = ["忌动土","忌出火","忌订盟","忌伐木","忌安葬","忌开仓"];
+  var advHex = {
+    "事业": "宜守正待时，循序渐进，避免激进冒险。",
+    "财运": "正财为主，不宜投机取巧，稳健理财。",
+    "感情": "真诚相待，沟通为要，避免猜忌。",
+    "健康": "注意作息，劳逸结合，保重身体。"
+  };
+  if (changing.length) {
+    advHex = {
+      "事业": "卦中有变，事业遇转机，宜抓住时机果断行动。",
+      "财运": "变卦示财有起伏，宜守财为主，暂缓大额投资。",
+      "感情": "爻动情动，感情多波折，宜多沟通包容。",
+      "健康": "卦象有变，宜加强身体调理，注意休息。"
+    };
+  }
+  out += '<div style="margin-top:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:12px">';
+  out += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
+  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">卦象 '+levelMap[name]+'</span>';
+  var luckyColors = ["金色","红色","绿色","蓝色","紫色","白色","黑色"];
+  var luckyNums = ["1","2","3","4","5","6","7","8","9"];
+  var dirs = ["东南","正南","西南","正西","西北","正北","东北","正东"];
+  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运色 '+luckyColors[bits % luckyColors.length]+'</span>';
+  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运数 '+luckyNums[bits % luckyNums.length]+'</span>';
+  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">吉方 '+dirs[bits % dirs.length]+'</span>';
+  out += '</div>';
+  out += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
+  out += '<span style="font-size:.68rem;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);padding:2px 8px;border-radius:999px">宜 '+yiLst[bits % yiLst.length]+'</span>';
+  out += '<span style="font-size:.68rem;color:#f87171;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.1);padding:2px 8px;border-radius:999px">忌 '+jiLst[bits % jiLst.length]+'</span>';
+  out += '</div>';
+  out += '<div style="font-size:.78rem;color:var(--muted);line-height:1.7"><b>事业：</b>'+advHex.career+'<br><b>财运：</b>'+advHex.wealth+'<br><b>感情：</b>'+advHex.love+'<br><b>健康：</b>'+advHex.health+'</div>';
+  out += '</div>';
   $("hex-out").innerHTML = out;
   btn.disabled = false; btn.textContent = "再摇一次";
   hint.textContent = "已成卦：" + name;
@@ -567,16 +607,17 @@ var finishYi = function () {
 };
 
 /* ================= 抽签 ================= */
+/* ---------- 抽签求签（每日固定，结构化解读） ---------- */
 var LOTS = [
-  { name: "上上签", level: "大吉", mean: "天时地利人和，万事如意。宜大胆前行，贵人相助，所求皆得。" },
-  { name: "上签", level: "吉", mean: "运势上升，事事顺遂。坚持正道，循序渐进，终获所愿。" },
-  { name: "中上签", level: "中吉", mean: "吉中有平，稳中求进。宜守成，不妄动，水到渠成。" },
-  { name: "中签", level: "平", mean: "平平淡淡，无大吉亦无大凶。心态平和，随缘而安。" },
-  { name: "中下签", level: "小凶", mean: "波折不断，宜退守。凡事三思，避免冒险，等待时机。" },
-  { name: "下签", level: "凶", mean: "阻碍重重，宜止损。不宜重大决策，修身养性，待时而动。" },
-  { name: "下下签", level: "大凶", mean: "多有不顺，宜保命。谨言慎行，远离是非，静待转机。" }
+  { name: "上上签", level: "大吉", color: "#4ade80", mean: "天时地利人和，万事如意。贵人相助，所求皆得，宜大胆前行。" },
+  { name: "上签", level: "吉", color: "#a3e635", mean: "运势上升，事事顺遂。坚持正道，循序渐进，终获所愿。" },
+  { name: "中上签", level: "中吉", color: "#d4af37", mean: "吉中有平，稳中求进。宜守成，不妄动，水到渠成。" },
+  { name: "中签", level: "平", color: "#94a3b8", mean: "平平淡淡，无大吉亦无大凶。心态平和，随缘而安。" },
+  { name: "中下签", level: "小凶", color: "#f59e0b", mean: "波折不断，宜退守。凡事三思，避免冒险，等待时机。" },
+  { name: "下签", level: "凶", color: "#ef4444", mean: "阻碍重重，宜止损。不宜重大决策，修身养性，待时而动。" },
+  { name: "下下签", level: "大凶", color: "#b91c1c", mean: "多有不顺，宜保命。谨言慎行，远离是非，静待转机。" }
 ];
-var POEMS = [
+var LOT_POEM = [
   "日出东方照四方，万物生长气象宏。",
   "春风得意马蹄疾，一日看尽长安花。",
   "松柏经霜更显青，坚守本心定乾坤。",
@@ -585,18 +626,49 @@ var POEMS = [
   "暗柳明花一村春，曲径通幽处禅房。",
   "一路荆棘一路花，走出阴霾见晨霞。"
 ];
+var LOT_ADVICE = {
+  "大吉": { career: "贵人相助，适合提交方案与争取资源，把握机会。", wealth: "偏财运佳，可小额投资，切忌贪大。", love: "桃花运旺，单身者有缘分，已婚者宜多沟通。", health: "精力充沛，适合运动，注意劳逸结合。" },
+  "吉": { career: "工作节奏平稳，宜守成不宜激进，稳中求进。", wealth: "正财稳固，开源节流，积少成多。", love: "感情平稳，适合共同规划未来。", health: "身体无碍，保持规律作息即可。" },
+  "中吉": { career: "适合整理积压事务，为下一步蓄势待发。", wealth: "收支平衡，适合制定预算计划。", love: "沟通为要，避免因小事争执。", health: "容易疲劳，多休息，避免熬夜。" },
+  "平": { career: "保持现状，不宜大变动，守正待时。", wealth: "不宜大额消费与投资，守住钱袋。", love: "旧人可能回头，三思而后行。", health: "注意饮食卫生，关注肠胃与呼吸道。" },
+  "小凶": { career: "项目推进受阻，耐心等待时机，不要强求。", wealth: "近期不宜投资，谨防破财。", love: "容易因小事争执，冷静下来再谈。", health: "易有小恙，注意休息与保暖。" },
+  "凶": { career: "宜止损，不宜重大决策，低调办事为上。", wealth: "守财为主，避免借贷与担保。", love: "感情波动，宜多包容，避免冷战。", health: "注意作息，避免过度劳累。" },
+  "大凶": { career: "静守不出，避免是非，等待转机。", wealth: "严禁投机，保住本金要紧。", love: "宜保命，暂不宜表白或重大感情决策。", health: "加强身体检查，注意安全出行。" }
+};
 var drawLot = function () {
-  var i = Math.floor(Math.random() * LOTS.length);
+  var s = seedFromDate(new Date());
+  var rnd = function (max) { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % max; };
+  var i = rnd(LOTS.length);
   var lot = LOTS[i];
-  var poem = POEMS[Math.floor(Math.random() * POEMS.length)];
-  $("lot-num").textContent = "第 " + (i + 1) + " 签";
-  $("lot-text").textContent = poem;
-  $("lot-name").textContent = lot.name;
-  $("lot-level").textContent = lot.level;
-  $("lot-mean").textContent = lot.mean;
+  var poem = LOT_POEM[rnd(LOT_POEM.length)];
+  var adv = LOT_ADVICE[lot.level];
+  var luckyColors = ["金色","红色","绿色","蓝色","紫色","白色","黑色"];
+  var luckyNums = ["1","2","3","4","5","6","7","8","9"];
+  var dirs = ["东南","正南","西南","正西","西北","正北","东北","正东"];
+  var yi = ["宜祈福","宜结婚","宜出行","宜求财","宜开市","宜祭祀"];
+  var ji = ["忌动土","忌出火","忌订盟","忌伐木","忌安葬","忌开仓"];
+  var html = '<div class="q"><span class="num">第 ' + (i + 1) + ' 签</span>' + poem + '</div>';
+  html += '<div style="margin-top:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:12px">';
+  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">';
+  html += '<div style="font-weight:700;color:var(--gold)">'+lot.name+'</div>';
+  html += '<span style="font-size:.68rem;color:'+lot.color+';border:1px solid '+lot.color+';background:rgba(0,0,0,.2);padding:2px 8px;border-radius:999px">'+lot.level+'</span>';
+  html += '</div>';
+  html += '<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px"><strong>签意：</strong>'+lot.mean+'</div>';
+  html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
+  html += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运色 '+luckyColors[rnd(luckyColors.length)]+'</span>';
+  html += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运数 '+luckyNums[rnd(luckyNums.length)]+'</span>';
+  html += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">吉方 '+dirs[rnd(dirs.length)]+'</span>';
+  html += '</div>';
+  html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
+  html += '<span style="font-size:.66rem;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);padding:2px 8px;border-radius:999px">宜 '+yi[rnd(yi.length)]+'</span>';
+  html += '<span style="font-size:.66rem;color:#f87171;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.1);padding:2px 8px;border-radius:999px">忌 '+ji[rnd(ji.length)]+'</span>';
+  html += '</div>';
+  html += '<div style="font-size:.78rem;color:var(--muted);line-height:1.7"><b>事业：</b>'+adv.career+'<br><b>财运：</b>'+adv.wealth+'<br><b>感情：</b>'+adv.love+'<br><b>健康：</b>'+adv.health+'</div>';
+  html += '</div>';
+  $("lot-result").innerHTML = html;
   $("lot-q").style.display = "block";
   $("lot-result").style.display = "block";
-  toast("已抽取：" + lot.name);
+  toast("今日签：" + lot.name);
 };
 
 /* ================= 星座 ================= */
@@ -628,6 +700,7 @@ var ZADV = [
   "创意涌现，宜独立思考，结交志同道合者。",
   "富有同情心，宜艺术创作，保护好能量。"
 ];
+var ZCATS = ["爱情","事业","财运","健康","学业"];
 var renderZodiacs = function () {
   var box = $("zodiacs");
   box.innerHTML = ZOD.map(function (z, i) {
@@ -641,7 +714,35 @@ var pickZodiac = function (i) {
   var rnd = function (max) { s = (s * 1103515245 + 12345 + i) & 0x7fffffff; return s % max; };
   var score = 50 + rnd(45);
   var adv = ZADV[i];
-  var out = '<div style="margin-top:8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:12px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><b style="font-size:1rem">'+z.icon+' '+z.s+'</b><span style="font-family:var(--mono);font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:1px 8px;border-radius:999px">综合 '+score+'</span></div><p style="font-size:.78rem;color:var(--muted);margin:0">'+z.d+' · '+adv+'</p></div>';
+  // five category stars 1-5
+  var cats = ZCATS.map(function () { return 1 + rnd(5); });
+  var luckyColors = ["金色","红色","绿色","蓝色","紫色","白色","黑色","粉色"];
+  var luckyNums = ["1","2","3","4","5","6","7","8","9"];
+  var dirs = ["东南","正南","西南","正西","西北","正北","东北","正东"];
+  var zodiacs12 = ["白羊座","金牛座","双子座","巨蟹座","狮子座","处女座","天秤座","天蝎座","射手座","摩羯座","水瓶座","双鱼座"];
+  var noble = zodiacs12[(i + 5) % 12];
+  var yi = ["宜祈福","宜结婚","宜出行","宜求财","宜开市","宜祭祀"];
+  var ji = ["忌动土","忌出火","忌订盟","忌伐木","忌安葬","忌开仓"];
+  var starHtml = cats.map(function (c, k) {
+    var filled = "";
+    for (var m = 0; m < 5; m++) filled += '<span style="color:'+(m < c ? "#d4af37" : "rgba(255,255,255,.12)")+';">★</span>';
+    return '<div style="display:flex;align-items:center;gap:6px;font-size:.72rem"><span style="color:var(--muted);font-family:var(--mono);min-width:44px">'+ZCATS[k]+'</span><span style="color:var(--gold)">'+filled+'</span></div>';
+  }).join("");
+  var out = '<div style="margin-top:8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:12px">';
+  out += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div><b style="font-size:1rem">'+z.icon+' '+z.s+'</b><div style="font-size:.64rem;color:var(--muted);font-family:var(--mono)">'+z.d+'</div></div><span style="font-family:var(--mono);font-size:.7rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">综合 '+score+'</span></div>';
+  out += '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">'+adv+'</div>';
+  out += '<div style="font-size:.7rem;color:var(--muted);margin-bottom:8px">'+starHtml+'</div>';
+  out += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
+  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运色 '+luckyColors[rnd(luckyColors.length)]+'</span>';
+  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运数 '+luckyNums[rnd(luckyNums.length)]+'</span>';
+  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">吉方 '+dirs[rnd(dirs.length)]+'</span>';
+  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">贵人 '+noble+'</span>';
+  out += '</div>';
+  out += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
+  out += '<span style="font-size:.66rem;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);padding:2px 8px;border-radius:999px">宜 '+yi[rnd(yi.length)]+'</span>';
+  out += '<span style="font-size:.66rem;color:#f87171;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.1);padding:2px 8px;border-radius:999px">忌 '+ji[rnd(ji.length)]+'</span>';
+  out += '</div>';
+  out += '</div>';
   $("zodiac-out").innerHTML = out;
   toast("已选择：" + z.s);
 };
