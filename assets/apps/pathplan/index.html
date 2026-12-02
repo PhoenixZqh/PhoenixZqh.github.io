@@ -484,8 +484,8 @@ function runRRTConnect(){
     if(lineFree(nn.x,nn.y,Tb[nj].x,Tb[nj].y)&&dist(nn,Tb[nj])<step*3){
       // 建立连接（这里用直线连接两树）
       var pathA=rrtPath(Ta,Ta.length-1);
-      var pathB=rrtPath(Tb,nj);pathB.reverse();
-      var full=pathA.concat(pathB);
+      var pathB=rrtPath(Tb,nj);
+      var full = swap ? pathB.concat(pathA.slice().reverse()) : pathA.concat(pathB.slice().reverse());
       frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),path:full,desc:"【连接】两棵树贪婪地相互靠拢并连通！RRT-Connect 收敛通常更快。"}));
       return frames;
     }
@@ -655,6 +655,7 @@ function appendDrive(frames){
   var last=frames[frames.length-1];
   var pts=last&&last.path;
   if(!pts||pts.length<2||typeof pts[0]!=="object")return frames;
+  if(dist(pts[0],START)>dist(pts[pts.length-1],START))pts=pts.slice().reverse();
   var stepLen=CELL*0.7, walk=[P(pts[0].x,pts[0].y)];
   for(var i=1;i<pts.length;i++){
     var seg=dist(pts[i-1],pts[i]);
