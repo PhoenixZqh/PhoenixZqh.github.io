@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>路径规划实验室 · BFS / DFS / Dijkstra / A* / 贪心</title>
+<style>
+:root{
+  --bg:#0b0e16;--panel:#131826;--panel2:#1a2133;--line:rgba(212,175,85,.22);
+  --text:#e8e6df;--muted:#9a9aa0;--dim:#5c5f6b;
+  --gold:#d4af37;--gold-weak:rgba(212,175,85,.35);--flame:#c2570f;
+  --ok:#4ade80;--bad:#f87171;--blue:#60a5fa;--cyan:#22d3ee;
+  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+  --mono:ui-monospace,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;font-family:var(--sans);color:var(--text);font-size:15px;line-height:1.6;background:var(--bg);min-height:100vh}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(600px 400px at 80% -10%, rgba(96,165,250,.10), transparent 50%),
+            radial-gradient(500px 350px at -10% 10%, rgba(34,211,238,.08), transparent 50%);}
+.wrap{position:relative;z-index:1;max-width:480px;margin:0 auto;padding:12px 12px 40px}
+header{display:flex;align-items:center;gap:8px;padding:10px 2px 6px}
+h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px;letter-spacing:.02em}
+.sub{font-family:var(--mono);font-size:.66rem;color:var(--muted);letter-spacing:.14em}
+.grp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.grp h4{margin:0 0 10px;font-size:.78rem;color:var(--gold);letter-spacing:.1em;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase}
+.grp h4 small{font-size:.6rem;color:var(--dim);font-weight:400;text-transform:none}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:.76rem;padding:6px 11px;border-radius:999px;cursor:pointer;transition:all .2s;font:inherit}
+.chip:hover{color:var(--gold);border-color:var(--gold-weak)}
+.chip.on{color:#0b0e16;border-color:transparent;background:linear-gradient(120deg,#60a5fa,#22d3ee);box-shadow:0 4px 12px rgba(34,211,238,.35);font-weight:700}
+
+#board{position:relative;width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#0e1420}
+canvas{display:block;width:100%;cursor:crosshair;touch-action:manipulation}
+.legend{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-family:var(--mono);font-size:.62rem;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+
+.controls{display:flex;gap:8px;margin:8px 0}
+.btn{border:none;border-radius:12px;cursor:pointer;font:inherit;font-weight:700;font-size:.8rem;padding:9px 12px;transition:transform .12s,opacity .2s;white-space:nowrap}
+.btn:active{transform:scale(.95)}
+.btn.primary{flex:1;color:#0b0e16;background:linear-gradient(120deg,#60a5fa,#22d3ee);box-shadow:0 6px 18px rgba(34,211,238,.35)}
+.btn.ghost{flex:none;color:var(--gold);background:rgba(255,255,255,.06);border:1px solid var(--line)}
+.btn.ghost:hover{background:rgba(212,175,85,.15)}
+
+.range-row{display:flex;align-items:center;gap:10px;margin:6px 0}
+.range-row label{font-family:var(--mono);font-size:.66rem;color:var(--dim);white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;height:6px;border-radius:6px;background:rgba(255,255,255,.1);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:linear-gradient(120deg,#60a5fa,#22d3ee);cursor:pointer;box-shadow:0 0 8px rgba(34,211,238,.6)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-radius:50%;background:linear-gradient(120deg,#60a5fa,#22d3ee);cursor:pointer}
+.stepinfo{font-family:var(--mono);font-size:.72rem;color:var(--gold);text-align:center;margin:2px 0 0}
+
+.explain{border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);padding:12px 14px}
+.explain .alg{font-weight:700;color:var(--cyan);font-size:.9rem;margin-bottom:4px}
+.explain .desc{font-size:.84rem;color:var(--text);line-height:1.7;min-height:3.4em}
+.explain .desc b{color:var(--gold)}
+.explain .intro{font-size:.74rem;color:var(--muted);line-height:1.65;margin-top:8px;padding-top:8px;border-top:1px dashed rgba(255,255,255,.08)}
+.explain .intro b{color:var(--cyan)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0b0e16;color:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 18px;opacity:0;pointer-events:none;transition:.3s;z-index:99;font-size:.8rem}
+.toast.on{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>🗺️ 路径规划实验室</h1>
+    <span class="sub">PATH PLANNING</span>
+  </header>
+
+  <div class="grp">
+    <h4>算法选择 <small>点击切换</small></h4>
+    <div class="chips" id="algo-chips"></div>
+  </div>
+
+  <div class="grp" style="padding:10px 12px">
+    <div id="board"><canvas id="cv"></canvas></div>
+    <div class="legend">
+      <span><i style="background:#22c55e"></i>起点</span>
+      <span><i style="background:#ef4444"></i>终点</span>
+      <span><i style="background:#2a3550"></i>障碍</span>
+      <span><i style="background:rgba(96,165,250,.6)"></i>已访问</span>
+      <span><i style="background:rgba(212,175,85,.7)"></i>待扩展</span>
+      <span><i style="background:#ffd166"></i>当前</span>
+      <span><i style="background:#4ade80"></i>路径</span>
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="controls">
+      <button class="btn ghost" id="btn-prev">◀ 上一步</button>
+      <button class="btn primary" id="btn-play">▶ 播放</button>
+      <button class="btn ghost" id="btn-next">下一步 ▶</button>
+      <button class="btn ghost" id="btn-reset">↺</button>
+    </div>
+    <div class="range-row">
+      <label>步骤</label>
+      <input type="range" id="step-range" min="0" max="0" value="0">
+    </div>
+    <div class="stepinfo" id="stepinfo">第 0 / 0 步</div>
+    <div class="range-row">
+      <label>速度</label>
+      <input type="range" id="speed-range" min="80" max="900" value="320" style="flex:1">
+    </div>
+  </div>
+
+  <div class="grp">
+    <div class="explain">
+      <div class="alg" id="ex-alg"></div>
+      <div class="desc" id="ex-desc"></div>
+      <div class="intro" id="ex-intro"></div>
+    </div>
+  </div>
+
+  <div class="grp">
+    <h4>地图 <small>点击网格可增删障碍</small></h4>
+    <div class="chips" id="map-chips"></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+"use strict";
+var COLS=23, ROWS=16;
+var canvas=document.getElementById("cv");
+var ctx=canvas.getContext("2d");
+var cellSize=16;
+
+/* ---------- 地图 ---------- */
+var grid=[];
+function makeGrid(kind){
+  grid=[];
+  for(var r=0;r<ROWS;r++){ grid[r]=[]; for(var c=0;c<COLS;c++) grid[r][c]=0; }
+  if(kind==="empty") return;
+  if(kind==="maze"){
+    // 几道墙留出门洞
+    for(var r2=0;r2<ROWS;r2++){ if(r2!==3 && r2!==12) grid[r2][8]=1; }
+    for(var r3=0;r3<ROWS;r3++){ if(r3!==5 && r3!==11) grid[r3][15]=1; }
+    for(var c3=8;c3<15;c3++){ if(c3!==11) grid[7][c3]=1; }
+  } else if(kind==="random"){
+    for(var r4=0;r4<ROWS;r4++) for(var c4=0;c4<COLS;c4++){
+      if(Math.random()<0.24) grid[r4][c4]=1;
+    }
+  } else if(kind==="rooms"){
+    var blocks=[[2,2,4,3],[2,13,3,5],[10,2,3,4],[10,12,4,3]];
+    blocks.forEach(function(b){
+      for(var r5=b[0];r5<b[0]+b[3];r5++) for(var c5=b[1];c5<b[1]+b[2];c5++)
+        if(r5<ROWS&&c5<COLS) grid[r5][c5]=1;
+    });
+  }
+  // 保证起点终点及周边通畅
+  [[START.r,START.c],[GOAL.r,GOAL.c]].forEach(function(p){
+    for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){
+      var rr=p[0]+dr,cc=p[1]+dc;
+      if(rr>=0&&rr<ROWS&&cc>=0&&cc<COLS) grid[rr][cc]=0;
+    }
+  });
+}
+var START={r:3,c:2}, GOAL={r:ROWS-4,c:COLS-3};
+function idx(r,c){return r*COLS+c;}
+function rc(id){return "("+Math.floor(id/COLS)+","+(id%COLS)+")";}
+function neighbors(id){
+  var r=Math.floor(id/COLS), c=id%COLS, out=[];
+  if(r>0 && grid[r-1][c]===0) out.push((r-1)*COLS+c);
+  if(r<ROWS-1 && grid[r+1][c]===0) out.push((r+1)*COLS+c);
+  if(c>0 && grid[r][c-1]===0) out.push(r*COLS+c-1);
+  if(c<COLS-1 && grid[r][c+1]===0) out.push(r*COLS+c+1);
+  return out;
+}
+function manhattan(a,b){return Math.abs(Math.floor(a/COLS)-Math.floor(b/COLS))+Math.abs(a%COLS-b%COLS);}
+function trace(parent,s,g){var path=[g],cur=g;var guard=0;while(cur!==s&&parent[cur]!==undefined&&guard++<COLS*ROWS){cur=parent[cur];path.push(cur);}path.reverse();return path;}
+
+/* ---------- 算法：生成步骤帧 ---------- */
+function snap(visited,frontier,current,path,desc){
+  return {visited:Array.from(visited),frontier:Array.from(frontier),current:current,path:path||[],desc:desc};
+}
+function runBFS(){
+  var frames=[],visited={},parent={},queue=[];
+  var s=idx(START.r,START.c), g=idx(GOAL.r,GOAL.c);
+  queue.push(s); visited[s]=1;
+  frames.push(snap(keys(visited),queue,null,[],"【初始化】把起点 "+rc(s)+" 放入队列。BFS 用<b>先进先出</b>队列，逐层向外扩展。"));
+  while(queue.length){
+    var cur=queue.shift();
+    if(cur===g){
+      var path=trace(parent,s,g);
+      frames.push(snap(keys(visited),queue,cur,path,"【到达终点】从终点沿父指针回溯得到路径。BFS 保证<b>边数最少</b>（无权最短路），长度 "+path.length+" 格。"));
+      return frames;
+    }
+    var added=[];
+    neighbors(cur).forEach(function(n){
+      if(!visited[n]){ visited[n]=1; parent[n]=cur; queue.push(n); added.push(n); }
+    });
+    frames.push(snap(keys(visited),queue,cur,[],"【处理】出队节点 "+rc(cur)+"，将 "+added.length+" 个未访问邻居加入队尾，队列长度 "+queue.length+"。"));
+  }
+  frames.push(snap(keys(visited),queue,null,[],"【结束】队列已空，未找到路径（终点被障碍完全隔断）。"));
+  return frames;
+}
+function runDFS(){
+  var frames=[],visited={},parent={},stack=[];
+  var s=idx(START.r,START.c), g=idx(GOAL.r,GOAL.c);
+  stack.push(s);
+  frames.push(snap(keys(visited),stack,null,[],"【初始化】把起点 "+rc(s)+" 压入栈。DFS 用<b>后进先出</b>栈，一条路走到黑。"));
+  while(stack.length){
+    var cur=stack.pop();
+    if(visited[cur]) continue;
+    visited[cur]=1;
+    if(cur===g){
+      var path=trace(parent,s,g);
+      frames.push(snap(keys(visited),stack,cur,path,"【到达终点】沿父指针回溯得到路径。注意 DFS <b>不保证最短</b>，路径长度 "+path.length+" 格。"));
+      return frames;
+    }
+    var added=[];
+    neighbors(cur).forEach(function(n){
+      if(!visited[n]){ if(parent[n]===undefined) parent[n]=cur; stack.push(n); added.push(n); }
+    });
+    frames.push(snap(keys(visited),stack,cur,[],"【深入】弹出并标记节点 "+rc(cur)+"，把 "+added.length+" 个未访问邻居压栈，继续向深处走。"));
+  }
+  frames.push(snap(keys(visited),stack,null,[],"【结束】栈已空，未找到路径。"));
+  return frames;
+}
+function runBest(kind){
+  var frames=[],gScore={},fScore={},parent={},open={},closed={};
+  var s=idx(START.r,START.c), g=idx(GOAL.r,GOAL.c);
+  gScore[s]=0; fScore[s]=manhattan(s,g); open[s]=1;
+  var initDesc=kind==="dijkstra"?"【初始化】起点 g=0 放入开放集。Dijkstra 每次取出 <b>g（累计代价）最小</b>的节点。":
+               kind==="greedy"?"【初始化】起点放入开放集。贪心只看 <b>h（到终点的估计距离）</b>，最快冲向目标。":
+               "【初始化】起点 g=0，h="+manhattan(s,g)+"，f=g+h="+manhattan(s,g)+"。A* 每次取出 <b>f 最小</b>的节点。";
+  frames.push(snap(keys(closed),keys(open),null,[],initDesc));
+  while(Object.keys(open).length){
+    var cur=null,best=Infinity;
+    for(var n in open){
+      var score = kind==="dijkstra"?gScore[n] : kind==="greedy"?manhattan(+n,g) : fScore[n];
+      if(score<best){best=score;cur=+n;}
+    }
+    delete open[cur]; closed[cur]=1;
+    if(cur===g){
+      var path=trace(parent,s,g);
+      var okTxt=kind==="greedy"?"贪心不保证最优，路径长度 "+path.length+" 格。":"保证最短路径，长度 "+path.length+" 格。";
+      frames.push(snap(keys(closed),keys(open),cur,path,"【到达终点】回溯父指针得到路径。"+okTxt));
+      return frames;
+    }
+    var updated=0;
+    neighbors(cur).forEach(function(nb){
+      if(closed[nb]) return;
+      var tentative=gScore[cur]+1;
+      if(kind==="greedy"){
+        if(!open[nb]){ parent[nb]=cur; open[nb]=1; updated++; }
+      } else if(gScore[nb]===undefined || tentative<gScore[nb]){
+        gScore[nb]=tentative; parent[nb]=cur; fScore[nb]=tentative+manhattan(nb,g); open[nb]=1; updated++;
+      }
+    });
+    var info;
+    if(kind==="dijkstra") info="【扩展】取出 g 最小节点 "+rc(cur)+"（g="+gScore[cur]+"），更新 "+updated+" 个邻居的更短路径。";
+    else if(kind==="greedy") info="【扩展】取出 h 最小节点 "+rc(cur)+"（h="+manhattan(cur,g)+"），把 "+updated+" 个邻居加入开放集。";
+    else info="【扩展】取出 f 最小节点 "+rc(cur)+"（g="+gScore[cur]+", h="+manhattan(cur,g)+", f="+fScore[cur]+"），更新 "+updated+" 个邻居。";
+    frames.push(snap(keys(closed),keys(open),cur,[],info));
+  }
+  frames.push(snap(keys(closed),keys(open),null,[],"【结束】开放集为空，未找到路径。"));
+  return frames;
+}
+function keys(obj){var a=[];for(var k in obj)a.push(+k);return a;}
+
+var ALGOS={
+  bfs:{name:"BFS 广度优先",run:runBFS,
+    intro:"<b>原理：</b>用队列逐层扩展，先访问离起点近的所有节点。无权图下保证最短路径。<br><b>复杂度：</b>O(V+E)。<b>适用：</b>无权/等权最短路、连通性判断。"},
+  dfs:{name:"DFS 深度优先",run:runDFS,
+    intro:"<b>原理：</b>用栈一路深入，走不通再回溯。不保证最短路径。<br><b>复杂度：</b>O(V+E)。<b>适用：</b>连通性、拓扑排序、迷宫找一条可行解。"},
+  dijkstra:{name:"Dijkstra",run:function(){return runBest("dijkstra");},
+    intro:"<b>原理：</b>每次扩展累计代价 g 最小的节点，保证非负权最短路。<br><b>复杂度：</b>O((V+E)logV)。<b>适用：</b>带权地图最短路。"},
+  astar:{name:"A* 启发式",run:function(){return runBest("astar");},
+    intro:"<b>原理：</b>f=g+h 综合已走代价与到终点估计（此处 h=曼哈顿距离），引导搜索朝向目标。h 可采纳时保证最优且更高效。<br><b>适用：</b>已知目标的最短路，游戏/机器人常用。"},
+  greedy:{name:"贪心最佳优先",run:function(){return runBest("greedy");},
+    intro:"<b>原理：</b>只看 h（到终点估计），每次都朝最接近目标的方向扩展，速度快但<b>不保证最优</b>。<br><b>适用：</b>对速度敏感、可接受次优解的场景。"}
+};
+
+/* ---------- 状态与渲染 ---------- */
+var algo="bfs";
+var frames=[];
+var idxNow=0;
+var playing=false;
+var timer=null;
+
+function setupCanvas(){
+  var w=document.getElementById("board").clientWidth;
+  if(!w) w=360;
+  var dpr=window.devicePixelRatio||1;
+  cellSize=w/COLS;
+  var h=cellSize*ROWS;
+  canvas.style.height=h+"px";
+  canvas.width=Math.round(w*dpr);
+  canvas.height=Math.round(h*dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  render();
+}
+function render(){
+  var w=cellSize*COLS, h=cellSize*ROWS;
+  ctx.clearRect(0,0,w,h);
+  var f=frames[idxNow]||{visited:[],frontier:[],current:null,path:[],desc:""};
+  var vis={},fro={},pth={};
+  f.visited.forEach(function(x){vis[x]=1;});
+  f.frontier.forEach(function(x){fro[x]=1;});
+  f.path.forEach(function(x){pth[x]=1;});
+  for(var r=0;r<ROWS;r++){
+    for(var c=0;c<COLS;c++){
+      var id=r*COLS+c, x=c*cellSize, y=r*cellSize;
+      var col="#131a28";
+      if(grid[r][c]===1) col="#2a3550";
+      else if(pth[id]) col="rgba(74,222,128,.35)";
+      else if(vis[id]) col="rgba(96,165,250,.30)";
+      if(fro[id]) col="rgba(212,175,85,.55)";
+      ctx.fillStyle=col;
+      ctx.fillRect(x,y,cellSize,cellSize);
+    }
+  }
+  ctx.strokeStyle="rgba(255,255,255,.05)";ctx.lineWidth=1;
+  for(var rr=0;rr<=ROWS;rr++){ctx.beginPath();ctx.moveTo(0,rr*cellSize);ctx.lineTo(w,rr*cellSize);ctx.stroke();}
+  for(var cc=0;cc<=COLS;cc++){ctx.beginPath();ctx.moveTo(cc*cellSize,0);ctx.lineTo(cc*cellSize,h);ctx.stroke();}
+  // 当前节点
+  if(f.current!=null){
+    var cr=Math.floor(f.current/COLS), ccx=f.current%COLS;
+    ctx.strokeStyle="#ffd166";ctx.lineWidth=2.5;
+    ctx.strokeRect(ccx*cellSize+1.5,cr*cellSize+1.5,cellSize-3,cellSize-3);
+  }
+  // 路径连线
+  if(f.path.length>1){
+    ctx.strokeStyle="#4ade80";ctx.lineWidth=3;ctx.lineJoin="round";ctx.lineCap="round";
+    ctx.beginPath();
+    f.path.forEach(function(id,i){
+      var r=Math.floor(id/COLS),c=id%COLS;
+      var x=c*cellSize+cellSize/2,y=r*cellSize+cellSize/2;
+      if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+  }
+  // 起点终点
+  drawDot(START.c,START.r,"#22c55e");
+  drawDot(GOAL.c,GOAL.r,"#ef4444");
+  // 讲解
+  document.getElementById("ex-alg").textContent=ALGOS[algo].name;
+  document.getElementById("ex-desc").innerHTML=f.desc||"";
+  document.getElementById("ex-intro").innerHTML=ALGOS[algo].intro;
+  document.getElementById("stepinfo").textContent="第 "+idxNow+" / "+(frames.length-1)+" 步";
+  var range=document.getElementById("step-range");
+  range.max=frames.length-1;
+  range.value=idxNow;
+}
+function drawDot(c,r,color){
+  var x=c*cellSize+cellSize/2, y=r*cellSize+cellSize/2, rad=Math.max(3,cellSize*0.28);
+  ctx.beginPath();ctx.arc(x,y,rad,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.4)";ctx.lineWidth=1;ctx.stroke();
+}
+
+/* ---------- 构建/控制 ---------- */
+function build(){
+  pause();
+  frames=ALGOS[algo].run();
+  idxNow=0;
+  render();
+}
+function renderAlgoChips(){
+  var el=document.getElementById("algo-chips");
+  el.innerHTML="";
+  Object.keys(ALGOS).forEach(function(k){
+    var b=document.createElement("button");
+    b.className="chip"+(k===algo?" on":"");
+    b.textContent=ALGOS[k].name;
+    b.setAttribute("data-algo",k);
+    el.appendChild(b);
+  });
+}
+function setAlgo(k){
+  if(!ALGOS[k])return;
+  algo=k;
+  document.querySelectorAll("#algo-chips .chip").forEach(function(b){
+    b.classList.toggle("on",b.getAttribute("data-algo")===k);
+  });
+  build();
+  toast("已切换："+ALGOS[k].name);
+}
+function play(){
+  if(playing){pause();return;}
+  if(idxNow>=frames.length-1) idxNow=0;
+  playing=true;
+  document.getElementById("btn-play").textContent="⏸ 暂停";
+  var spd=+document.getElementById("speed-range").value;
+  timer=setInterval(function(){
+    if(idxNow>=frames.length-1){pause();return;}
+    idxNow++;render();
+  },spd);
+}
+function pause(){
+  playing=false;
+  if(timer){clearInterval(timer);timer=null;}
+  var b=document.getElementById("btn-play");
+  if(b) b.textContent="▶ 播放";
+}
+function step(d){
+  pause();
+  idxNow=Math.max(0,Math.min(frames.length-1,idxNow+d));
+  render();
+}
+function reset(){pause();idxNow=0;render();}
+
+function renderMapChips(){
+  var el=document.getElementById("map-chips");
+  var maps=[["empty","空旷"],["maze","迷宫"],["rooms","房间"],["random","随机障碍"]];
+  el.innerHTML="";
+  maps.forEach(function(m){
+    var b=document.createElement("button");
+    b.className="chip";b.textContent=m[1];b.setAttribute("data-map",m[0]);
+    el.appendChild(b);
+  });
+}
+function setMap(kind){
+  pause();
+  makeGrid(kind);
+  build();
+  toast("地图："+kind);
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener("click",function(ev){
+  var t=ev.target;
+  if(t.closest("#algo-chips .chip")){setAlgo(t.closest(".chip").getAttribute("data-algo"));return;}
+  if(t.closest("#map-chips .chip")){setMap(t.closest(".chip").getAttribute("data-map"));return;}
+  var id=t.id;
+  if(id==="btn-play"){play();return;}
+  if(id==="btn-prev"){step(-1);return;}
+  if(id==="btn-next"){step(1);return;}
+  if(id==="btn-reset"){reset();return;}
+});
+document.getElementById("step-range").addEventListener("input",function(){
+  pause();idxNow=+this.value;render();
+});
+document.getElementById("speed-range").addEventListener("input",function(){
+  if(playing){pause();play();}
+});
+// 点击网格切换障碍
+canvas.addEventListener("click",function(ev){
+  var rect=canvas.getBoundingClientRect();
+  var x=ev.clientX-rect.left, y=ev.clientY-rect.top;
+  var c=Math.floor(x/cellSize), r=Math.floor(y/cellSize);
+  if(r<0||r>=ROWS||c<0||c>=COLS)return;
+  if((r===START.r&&c===START.c)||(r===GOAL.r&&c===GOAL.c)){toast("起点/终点不可设为障碍");return;}
+  grid[r][c]=grid[r][c]===1?0:1;
+  build();
+});
+window.addEventListener("resize",setupCanvas);
+
+function toast(msg){
+  var el=document.getElementById("toast");
+  el.textContent=msg;el.classList.add("on");
+  clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove("on");},1500);
+}
+
+/* ---------- 初始化 ---------- */
+renderAlgoChips();
+renderMapChips();
+makeGrid("maze");
+setupCanvas();
+build();
+})();
+</script>
+</body>
+</html>
