@@ -120,8 +120,8 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 var COLS=40, ROWS=26, CELL=24;
 var W=COLS*CELL, H=ROWS*CELL;
 var grid=[]; // 0 空 1 建筑 2 树
-var START={x:CELL*2.5, y:H/2};
-var GOAL={x:W-CELL*2.5, y:H/2};
+var START={x:CELL*2.5, y:(Math.floor(H/2/CELL)+0.5)*CELL};
+var GOAL={x:W-CELL*2.5, y:(Math.floor(H/2/CELL)+0.5)*CELL};
 
 function blank(){grid=[];for(var r=0;r<ROWS;r++){grid[r]=[];for(var c=0;c<COLS;c++)grid[r][c]=0;}}
 function rect(x0,y0,x1,y1,t){
@@ -655,7 +655,7 @@ function appendDrive(frames){
   var last=frames[frames.length-1];
   var pts=last&&last.path;
   if(!pts||pts.length<2||typeof pts[0]!=="object")return frames;
-  var stepLen=CELL*0.7, walk=[];
+  var stepLen=CELL*0.7, walk=[P(pts[0].x,pts[0].y)];
   for(var i=1;i<pts.length;i++){
     var seg=dist(pts[i-1],pts[i]);
     var n=Math.max(1,Math.round(seg/stepLen));
