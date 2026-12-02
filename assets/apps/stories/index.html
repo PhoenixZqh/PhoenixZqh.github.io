@@ -651,20 +651,30 @@ function chooseEnVoice(){
   var pre=vs.filter(function(v){return fem.test(v.name);});
   return (pre[0]||vs[0]);
 }
+var sgQueue=null;
 function speakSong(){
   if(!synth){toast("这台设备不支持语音朗读");return;}
   if(ST.voice==="关掉朗读"){toast("当前为「关掉朗读」");return;}
   try{
     synth.cancel();
-    var text=SG_CURRENT.lines.map(function(l){return l.en;}).join(" ");
-    var u=new SpeechSynthesisUtterance(text);
-    u.lang="en-US";u.rate=0.85;u.pitch=1.15;u.volume=1;
-    var v=chooseEnVoice();if(v)u.voice=v;
+    var lines=SG_CURRENT.lines.map(function(l){return l.en;});
+    var v=chooseEnVoice();
     activeRead=$("sg-read");activeStop=$("sg-stop");
-    u.onend=function(){endSpeak();};
     if(activeRead)activeRead.style.display="none";
     if(activeStop)activeStop.style.display="";
-    speaking=true;synth.speak(u);
+    speaking=true;
+    var idx=0;
+    sgQueue={stop:false};
+    function speakLine(){
+      if(!sgQueue||sgQueue.stop||idx>=lines.length){endSpeak();sgQueue=null;return;}
+      var u=new SpeechSynthesisUtterance(lines[idx]);
+      u.lang="en-US";u.rate=0.7;u.pitch=1.25;u.volume=1;
+      if(v)u.voice=v;
+      u.onend=function(){idx++;setTimeout(function(){if(sgQueue&&!sgQueue.stop)speakLine();},700);};
+      u.onerror=function(){idx++;setTimeout(function(){if(sgQueue&&!sgQueue.stop)speakLine();},300);};
+      synth.speak(u);
+    }
+    speakLine();
   }catch(e){toast("朗读失败");endSpeak();}
 }
 /* ================= 渲染选项 ================= */
@@ -889,12 +899,12 @@ var sysVoices=[];
 function loadVoices(){try{sysVoices=synth.getVoices()||[];}catch(e){}}
 if(synth){loadVoices();synth.onvoiceschanged=loadVoices;}
 var VOICE_CFG={
- "温柔姐姐":{rate:0.98,pitch:1.08,gender:"female"},
- "蜡笔小新":{rate:1.18,pitch:1.55,gender:"female"},
- "樱桃小丸子":{rate:1.05,pitch:1.38,gender:"female"},
- "哆啦A梦":{rate:0.9,pitch:0.82,gender:"male"},
- "小熊":{rate:0.85,pitch:0.78,gender:"male"},
- "机器人叔叔":{rate:0.96,pitch:0.55,gender:"male"}
+ "温柔姐姐":{rate:0.76,pitch:1.08,gender:"female"},
+ "蜡笔小新":{rate:0.92,pitch:1.55,gender:"female"},
+ "樱桃小丸子":{rate:0.82,pitch:1.38,gender:"female"},
+ "哆啦A梦":{rate:0.74,pitch:0.82,gender:"male"},
+ "小熊":{rate:0.7,pitch:0.78,gender:"male"},
+ "机器人叔叔":{rate:0.78,pitch:0.55,gender:"male"}
 };
 function chooseVoice(gender){
   var vs=sysVoices.filter(function(v){return /zh|cmn|Chinese/i.test(v.lang)||/Chinese|中文|普通话/i.test(v.name);});
@@ -927,7 +937,7 @@ function doSpeak(titleText,bodyText,readBtn,stopBtn){
   }catch(e){toast("朗读失败");endSpeak();}
 }
 function endSpeak(){speaking=false;if(activeRead)activeRead.style.display="";if(activeStop)activeStop.style.display="none";activeRead=activeStop=null;}
-function stopSpeech(){try{if(synth)synth.cancel();}catch(e){};endSpeak();}
+function stopSpeech(){try{if(synth)synth.cancel();}catch(e){};if(typeof sgQueue!=="undefined")sgQueue=null;endSpeak();}
 function speakStory(){doSpeak($("story-title").textContent,$("story-body").textContent,$("btn-read"),$("btn-stop"));}
 function readClassic(){doSpeak($("cl-title").textContent,$("cl-body").textContent,$("cl-read"),$("cl-stop"));}
 
