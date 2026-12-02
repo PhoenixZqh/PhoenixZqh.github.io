@@ -73,17 +73,12 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
     <div id="algo-groups"></div>
   </div>
 
+  <div class="grp">
+    <div class="legend" id="legend"></div>
+  </div>
+
   <div class="grp" style="padding:10px 12px">
     <div id="board"><canvas id="cv"></canvas></div>
-    <div class="legend">
-      <span><i style="background:#22c55e"></i>起点</span>
-      <span><i style="background:#ef4444"></i>终点</span>
-      <span><i style="background:#2a3550"></i>建筑</span>
-      <span><i style="background:#1f6b3a"></i>树木</span>
-      <span><i style="background:rgba(96,165,250,.6)"></i>已访问</span>
-      <span><i style="background:rgba(212,175,85,.7)"></i>待扩展</span>
-      <span><i style="background:#4ade80"></i>路径</span>
-    </div>
   </div>
 
   <div class="grp">
@@ -154,7 +149,10 @@ function clearAround(px,py){
 }
 function makeWorld(kind){
   blank();
-  if(kind==="empty"){}
+  if(kind==="empty"){
+    rect(CELL*14,CELL*4,CELL*17,CELL*6,1);
+    rect(CELL*14,CELL*19,CELL*17,CELL*21,1);
+  }
   else if(kind==="buildings"){
     rect(CELL*6,CELL*3,CELL*10,CELL*9,1);
     rect(CELL*14,CELL*2,CELL*17,CELL*14,1);
@@ -230,7 +228,8 @@ function gNeighbors(id){
 }
 function heuristic(a,b){
   var ar=Math.floor(a/COLS),ac=a%COLS,br=Math.floor(b/COLS),bc=b%COLS;
-  return Math.abs(ar-br)+Math.abs(ac-bc);
+  var dr=Math.abs(ar-br),dc=Math.abs(ac-bc);
+  return Math.max(dr,dc)+(Math.SQRT2-1)*Math.min(dr,dc); // octile
 }
 function traceCells(parent,s,g){var p=[g],cur=g,guard=0;while(cur!==s&&parent[cur]!==undefined&&guard++<COLS*ROWS){cur=parent[cur];p.push(cur);}p.reverse();return p;}
 function cellsToPts(cells){return cells.map(cellCenter);}
@@ -345,7 +344,7 @@ function runBidir(){
   var s=cellId(START.x,START.y),g=cellId(GOAL.x,GOAL.y);
   if(s<0||g<0)return[snap({desc:"起点或终点被障碍覆盖"})];
   qA.push(s);vA[s]=1;qB.push(g);vB[g]=1;
-  frames.push(snap({frontier:qA.concat(qB),desc:"【初始化】从起点和终点同时向对方搜索（双向）。"}));
+  frames.push(snap({visA:keys(vA),visB:keys(vB),frontier:qA.concat(qB),desc:"【初始化】起点侧（蓝）与终点侧（橙）同时向对方搜索，两支搜索波在中途相遇。"}));
   var meet=-1;
   while(qA.length&&qB.length&&meet<0){
     // 扩展 A 一层
@@ -359,7 +358,7 @@ function runBidir(){
         else if(vB[nb]){meet=nb;}
       }
     }
-    frames.push(snap({visited:keys(vA).concat(keys(vB)),frontier:qA.concat(qB),current:meet>=0?meet:null,desc:meet>=0?"【相遇】正向与反向搜索在 "+rcX(meet)+" 相遇，合并两段路径。":"【扩展】正向搜索扩展一层，继续靠近终点侧的前沿。"}));
+    frames.push(snap({visA:keys(vA),visB:keys(vB),frontier:qA.concat(qB),current:meet>=0?meet:null,desc:meet>=0?"【相遇】两侧搜索在 "+rcX(meet)+" 相遇，合并两段路径。":"【扩展】起点侧（蓝）推进一层。"}));
     if(meet>=0)break;
     var lb=qB.length;
     for(var j=0;j<lb&&meet<0;j++){
@@ -371,15 +370,15 @@ function runBidir(){
         else if(vA[nb2]){meet=nb2;}
       }
     }
-    frames.push(snap({visited:keys(vA).concat(keys(vB)),frontier:qA.concat(qB),current:meet>=0?meet:null,desc:meet>=0?"【相遇】反向搜索与正向会合。":"【扩展】反向搜索扩展一层。"}));
+    frames.push(snap({visA:keys(vA),visB:keys(vB),frontier:qA.concat(qB),current:meet>=0?meet:null,desc:meet>=0?"【相遇】两侧搜索会合。":"【扩展】终点侧（橙）推进一层。"}));
   }
   if(meet>=0){
     var pa=[];var cc=meet;while(cc!==undefined){pa.push(cc);if(cc===s)break;cc=pA[cc];}pa.reverse();
     var pb=[];cc=pB[meet];while(cc!==undefined){pb.push(cc);if(cc===g)break;cc=pB[cc];}
     var full=pa.concat(pb);
-    frames.push(snap({visited:keys(vA).concat(keys(vB)),current:meet,path:cellsToPts(full),desc:"【到达终点】拼接正反两段路径，双向搜索显著减少扩展量。"}));
+    frames.push(snap({visA:keys(vA),visB:keys(vB),current:meet,path:cellsToPts(full),desc:"【到达终点】拼接蓝、橙两段路径。两侧各扩展约一半，总扩展量远小于单向搜索。"}));
   } else {
-    frames.push(snap({visited:keys(vA).concat(keys(vB)),desc:"【结束】未找到路径。"}));
+    frames.push(snap({visA:keys(vA),visB:keys(vB),desc:"【结束】未找到路径。"}));
   }
   return frames;
 }
@@ -395,44 +394,41 @@ function steer(from,to,step){
 }
 function runRRT(){
   var frames=[];
-  var step=CELL*2.0, goalR=CELL*1.4, maxIter=1400;
+  var step=CELL*2.0, goalR=CELL*1.4, maxIter=2600;
   var nodes=[P(START.x,START.y)];
-  frames.push(snap({treeN:cloneNodes(nodes),desc:"【初始化】树中只有起点。RRT 在自由空间随机撒点，向最近节点方向生长。"}));
+  frames.push(snap({treeN:cloneNodes(nodes),desc:"【初始化】树中只有起点。RRT 每轮随机采样一个点（青点），找到树上最近节点，沿虚线方向生长固定步长。"}));
   for(var it=0;it<maxIter;it++){
     var rnd=Math.random()<0.15?P(GOAL.x,GOAL.y):P(CELL+Math.random()*(W-2*CELL),CELL+Math.random()*(H-2*CELL));
     var ni=nearest(nodes,rnd);
     var nn=steer(nodes[ni],rnd,step);
-    if(lineFree(nodes[ni].x,nodes[ni].y,nn.x,nn.y)){
-      nodes.push(P(nn.x,nn.y));nodes[nodes.length-1].parent=ni;
-      var reached=dist(nn,GOAL)<goalR;
-      frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],desc:"【扩展】第 "+(it+1)+" 次：采样点→最近节点→前进 "+step.toFixed(0)+"px，无碰撞则加为新节点。树共 "+nodes.length+" 节点。"}));
-      if(reached){
-        // 尝试连接到 goal
-        if(lineFree(nn.x,nn.y,GOAL.x,GOAL.y)){
-          nodes.push(P(GOAL.x,GOAL.y));nodes[nodes.length-1].parent=nodes.length-2;
-        }
-        var path=rrtPath(nodes,nodes.length-1);
-        frames.push(snap({treeN:cloneNodes(nodes),path:path,desc:"【到达】新节点靠近终点并直连成功，回溯树得到可行路径（RRT 只保证可行，不优化）。"}));
-        return frames;
-      }
-    } else {
-      frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],desc:"【丢弃】第 "+(it+1)+" 次：新节点与树之间被障碍阻挡，放弃本次扩展。"}));
+    var sl={a:P(rnd.x,rnd.y),b:P(nodes[ni].x,nodes[ni].y)};
+    if(!lineFree(nodes[ni].x,nodes[ni].y,nn.x,nn.y)){
+      if(it%4===0)frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],sline:sl,desc:"【丢弃】第 "+(it+1)+" 次：新位置与树之间被障碍阻挡，本次采样作废。"}));
+      continue;
+    }
+    nodes.push(P(nn.x,nn.y));nodes[nodes.length-1].parent=ni;
+    if(it%4===0||dist(nn,GOAL)<goalR)frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],sline:sl,newN:P(nn.x,nn.y),desc:"【扩展】第 "+(it+1)+" 次：沿采样连线（青虚线）生长得新节点（白圈高亮）。树共 "+nodes.length+" 节点。"}));
+    if(dist(nn,GOAL)<goalR&&lineFree(nn.x,nn.y,GOAL.x,GOAL.y)){
+      nodes.push(P(GOAL.x,GOAL.y));nodes[nodes.length-1].parent=nodes.length-2;
+      var path=rrtPath(nodes,nodes.length-1);
+      frames.push(snap({treeN:cloneNodes(nodes),path:path,desc:"【到达】新节点进入终点邻域且视线可达，连上终点回溯父指针，得到可行路径（RRT 只保证可行，不优化长度）。"}));
+      return frames;
     }
   }
-  frames.push(snap({treeN:cloneNodes(nodes),desc:"【结束】达到最大迭代，未找到路径。"}));
+  frames.push(snap({treeN:cloneNodes(nodes),desc:"【结束】达到最大迭代仍未进入终点邻域，未找到路径。"}));
   return frames;
 }
 function runRRTStar(){
   var frames=[];
-  var step=CELL*2.0, goalR=CELL*1.5, maxIter=1800, rewRad=CELL*3.6;
+  var step=CELL*2.0, goalR=CELL*1.5, maxIter=2600, rewRad=CELL*3.6;
   var nodes=[P(START.x,START.y)];nodes[0].cost=0;
-  frames.push(snap({treeN:cloneNodes(nodes),desc:"【初始化】RRT* 在 RRT 基础上增加“选最优父+重连”，渐近最优。"}));
+  frames.push(snap({treeN:cloneNodes(nodes),desc:"【初始化】RRT* 与 RRT 一样随机生长，但新增节点时做两件事：① 在邻域内选“代价最小的父节点”；② 重连附近节点。树因此越長越直，渐近最优。"}));
   for(var it=0;it<maxIter;it++){
     var rnd=Math.random()<0.15?P(GOAL.x,GOAL.y):P(CELL+Math.random()*(W-2*CELL),CELL+Math.random()*(H-2*CELL));
     var ni=nearest(nodes,rnd);
     var nn=steer(nodes[ni],rnd,step);
     if(!lineFree(nodes[ni].x,nodes[ni].y,nn.x,nn.y)){
-      frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],desc:"【丢弃】扩展被障碍阻挡。"}));
+      if(it%4===0)frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],desc:"【丢弃】扩展被障碍阻挡。"}));
       continue;
     }
     // 找近邻
@@ -443,53 +439,53 @@ function runRRTStar(){
     var newIdx=nodes.length;
     nn.parent=bestP;nn.cost=bestC;nodes.push(nn);
     // 重连
-    var rewired=0;
+    var rewired=[];
     near.forEach(function(k){
       if(k===bestP)return;
       var c=bestC+dist(nodes[k],nn);
-      if(c<nodes[k].cost){nodes[k].parent=newIdx;nodes[k].cost=c;rewired++;}
+      if(c<nodes[k].cost){nodes[k].parent=newIdx;nodes[k].cost=c;rewired.push(k);}
     });
-    var reached=dist(nn,GOAL)<goalR;
-    var d="【扩展】第 "+(it+1)+" 次：选代价最小父节点，重连了 "+rewired+" 个邻居，优化树结构。";
-    if(reached){
-      if(lineFree(nn.x,nn.y,GOAL.x,GOAL.y)){nodes.push(P(GOAL.x,GOAL.y));nodes[nodes.length-1].parent=newIdx;nodes[nodes.length-1].cost=newIdx;}
+    if(dist(nn,GOAL)<goalR&&lineFree(nn.x,nn.y,GOAL.x,GOAL.y)){
+      nodes.push(P(GOAL.x,GOAL.y));nodes[nodes.length-1].parent=newIdx;nodes[nodes.length-1].cost=bestC+dist(nn,GOAL);
       var path=rrtPath(nodes,nodes.length-1);
-      frames.push(snap({treeN:cloneNodes(nodes),path:path,desc:"【到达】RRT* 得到较优路径，并持续重连优化，路径代价更小。"}));
+      frames.push(snap({treeN:cloneNodes(nodes),path:path,newN:P(nn.x,nn.y),rewired:rewired,desc:"【到达】进入终点邻域，得到代价 "+pathLen(path).toFixed(0)+" 的路径。黄圈=被重连的节点，改挂到更短分支后树更直。"}));
       return frames;
     }
-    frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],desc:d}));
+    if(it%4===0)frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],newN:P(nn.x,nn.y),rewired:rewired,desc:"【扩展+重连】第 "+(it+1)+" 次：新节点（白圈）选代价最小父节点；黄圈节点被重连到更短分支。"}));
   }
   frames.push(snap({treeN:cloneNodes(nodes),desc:"【结束】未找到路径。"}));
   return frames;
 }
 function runRRTConnect(){
   var frames=[];
-  var step=CELL*1.8, goalR=CELL*1.2, maxIter=1500;
+  var step=CELL*1.8, maxIter=2600;
   var A=[P(START.x,START.y)],B=[P(GOAL.x,GOAL.y)];
-  frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),desc:"【初始化】RRT-Connect：起点、终点各长一棵树，交替扩展并尝试“贪婪连接”。"}));
+  frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),desc:"【初始化】RRT-Connect：起点树（蓝）与终点树（橙）各自生长，每轮交替扩展，并立刻尝试朝对方树连接。"}));
   var swap=false;
   for(var it=0;it<maxIter;it++){
     var Ta=swap?B:A, Tb=swap?A:B;
+    var tName=swap?"终点树（橙）":"起点树（蓝）";
     var rnd=P(CELL+Math.random()*(W-2*CELL),CELL+Math.random()*(H-2*CELL));
     var ni=nearest(Ta,rnd);
     var nn=steer(Ta[ni],rnd,step);
+    var sl={a:P(rnd.x,rnd.y),b:P(Ta[ni].x,Ta[ni].y)};
     if(!lineFree(Ta[ni].x,Ta[ni].y,nn.x,nn.y)){
       swap=!swap;
-      frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),samples:[rnd],desc:"【切换】本次扩展受阻，换另一棵树。"}));
+      if(it%4===0)frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),samples:[rnd],sline:sl,desc:"【切换】"+tName+"扩展受阻，轮到另一棵树。"}));
       continue;
     }
     Ta.push(P(nn.x,nn.y));Ta[Ta.length-1].parent=ni;
-    // 贪婪向 Tb 连接
+    // 朝对方树尝试连接
     var nj=nearest(Tb,nn);
-    if(lineFree(nn.x,nn.y,Tb[nj].x,Tb[nj].y)&&dist(nn,Tb[nj])<step*3){
-      // 建立连接（这里用直线连接两树）
+    var join=(lineFree(nn.x,nn.y,Tb[nj].x,Tb[nj].y)&&dist(nn,Tb[nj])<step*3)?nj:null;
+    if(join!=null){
       var pathA=rrtPath(Ta,Ta.length-1);
-      var pathB=rrtPath(Tb,nj);
+      var pathB=rrtPath(Tb,join);
       var full = swap ? pathB.concat(pathA.slice().reverse()) : pathA.concat(pathB.slice().reverse());
-      frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),path:full,desc:"【连接】两棵树贪婪地相互靠拢并连通！RRT-Connect 收敛通常更快。"}));
+      frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),sline:sl,jline:{a:P(nn.x,nn.y),b:P(Tb[join].x,Tb[join].y)},path:full,desc:"【连通】"+tName+"的新节点与对方树视线可达（金色线段=两树对接处），拼接两段路径完成。两树相向生长，收敛远快于单树 RRT。"}));
       return frames;
     }
-    frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),samples:[rnd],desc:"【扩展】第 "+(it+1)+" 次：扩展当前树一个节点，并朝另一棵树尝试连接。"}));
+    if(it%4===0)frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),samples:[rnd],sline:sl,desc:"【扩展】第 "+(it+1)+" 次："+tName+"生长一个节点，并朝对方树尝试连接（暂不可达）。"}));
     swap=!swap;
   }
   frames.push(snap({treeA:cloneNodes(A),treeB:cloneNodes(B),desc:"【结束】未连通。"}));
@@ -497,16 +493,18 @@ function runRRTConnect(){
 }
 function runInformedRRT(){
   var frames=[];
-  var step=CELL*2.0, goalR=CELL*1.5, maxIter=1500;
+  var step=CELL*2.0, goalR=CELL*1.5, maxIter=2600;
   var nodes=[P(START.x,START.y)];
   var cbest=Infinity, cmin=dist(START,GOAL), bestPath=null, foundAt=-1;
-  frames.push(snap({treeN:cloneNodes(nodes),desc:"【初始化】Informed RRT*：找到首个解后把采样限制在“椭圆”内，加速收敛到最优。"}));
+  frames.push(snap({treeN:cloneNodes(nodes),desc:"【初始化】Informed RRT*：先像 RRT* 一样全局采样；找到第一条可行路径后，采样全部限制在金色椭圆内。"}));
   for(var it=0;it<maxIter;it++){
     var rnd=cbest<Infinity?sampleEllipse():P(CELL+Math.random()*(W-2*CELL),CELL+Math.random()*(H-2*CELL));
     var ni=nearest(nodes,rnd);
     var nn=steer(nodes[ni],rnd,step);
+    var sl={a:P(rnd.x,rnd.y),b:P(nodes[ni].x,nodes[ni].y)};
     if(!lineFree(nodes[ni].x,nodes[ni].y,nn.x,nn.y)){
-      frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],path:bestPath||[],desc:"【丢弃】扩展受阻。"}));continue;
+      if(it%4===0)frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],sline:sl,path:bestPath||[],ell:ellFrame(),desc:"【丢弃】扩展受阻。采样只发生在椭圆内。"}));
+      continue;
     }
     nodes.push(P(nn.x,nn.y));nodes[nodes.length-1].parent=ni;
     var reached=dist(nn,GOAL)<goalR&&lineFree(nn.x,nn.y,GOAL.x,GOAL.y);
@@ -515,23 +513,31 @@ function runInformedRRT(){
       var path=rrtPath(nodes,nodes.length-1);
       var len=pathLen(path),improved=len<cbest;
       if(improved){cbest=len;bestPath=path;}
-      if(foundAt<0)foundAt=it;
-      frames.push(snap({treeN:cloneNodes(nodes),path:bestPath,desc:"【新解】路径长度 "+len.toFixed(0)+"，c_best="+cbest.toFixed(0)+"，采样收窄到椭圆内。"}));
-      if(it-foundAt>140) return frames;
+      if(foundAt<0){
+        foundAt=it;
+        frames.push(snap({treeN:cloneNodes(nodes),path:bestPath,newN:P(nn.x,nn.y),ell:ellFrame(),desc:"【首解】第一条可行路径，长度 "+len.toFixed(0)+"。此后采样全部限制在金色椭圆内（焦点=起终点，长轴=当前最优长度），椭圆外的点不可能改进路径。"}));
+        continue;
+      }
+      if(it%4===0)frames.push(snap({treeN:cloneNodes(nodes),path:bestPath,newN:P(nn.x,nn.y),ell:ellFrame(),desc:improved?"【改进】找到更短路径 "+len.toFixed(0)+"，椭圆随之收窄，搜索更集中。":"【迭代】椭圆内继续采样（当前最优 "+cbest.toFixed(0)+"）。"}));
+      if(it-foundAt>160) return frames;
     } else {
-      frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],path:bestPath||[],desc:"【扩展】第 "+(it+1)+" 次扩展。"}));
+      if(it%4===0)frames.push(snap({treeN:cloneNodes(nodes),samples:[rnd],sline:sl,path:bestPath||[],ell:ellFrame(),desc:"【扩展】"+(cbest<Infinity?"椭圆内":"全局")+"采样第 "+(it+1)+" 次。"}));
     }
   }
-  frames.push(snap({treeN:cloneNodes(nodes),path:bestPath||[],desc:bestPath?"【收敛】得到较优路径。":"【结束】未找到路径。"}));
+  frames.push(snap({treeN:cloneNodes(nodes),path:bestPath||[],ell:ellFrame(),desc:bestPath?"【收敛】椭圆采样使路径持续变短，收敛快于全局采样的 RRT*。":"【结束】未找到路径。"}));
   return frames;
-  function sampleEllipse(){
-    if(cbest===Infinity)return P(CELL+Math.random()*(W-2*CELL),CELL+Math.random()*(H-2*CELL));
+  function ellFrame(){
+    if(cbest===Infinity)return null;
     var cx=(START.x+GOAL.x)/2,cy=(START.y+GOAL.y)/2;
     var ang=Math.atan2(GOAL.y-START.y,GOAL.x-START.x);
-    var a=cbest/2, c=cmin/2, b=Math.sqrt(Math.max(0,a*a-c*c));
+    var a=cbest/2, c=cmin/2, b=Math.sqrt(Math.max(1,a*a-c*c));
+    return {cx:cx,cy:cy,a:a,b:b,ang:ang};
+  }
+  function sampleEllipse(){
+    var e=ellFrame();
     var th=Math.random()*Math.PI*2, r=Math.sqrt(Math.random());
-    var ex=a*r*Math.cos(th), ey=b*r*Math.sin(th);
-    return P(cx+ex*Math.cos(ang)-ey*Math.sin(ang), cy+ex*Math.sin(ang)+ey*Math.cos(ang));
+    var ex=e.a*r*Math.cos(th), ey=e.b*r*Math.sin(th);
+    return P(e.cx+ex*Math.cos(e.ang)-ey*Math.sin(e.ang), e.cy+ex*Math.sin(e.ang)+ey*Math.cos(e.ang));
   }
 }
 function nearest(nodes,p){var bi=0,bd=Infinity;for(var i=0;i<nodes.length;i++){var d=dist(nodes[i],p);if(d<bd){bd=d;bi=i;}}return bi;}
@@ -586,7 +592,7 @@ function runDWA(){
     }
     robot.x=best.traj[best.traj.length-1].x;robot.y=best.traj[best.traj.length-1].y;robot.th=best.endTh;
     hist.push(P(robot.x,robot.y));
-    frames.push(snap({robot:{x:robot.x,y:robot.y,th:robot.th},hist:hist.slice(),candidates:cands.slice(0,40),bestTraj:best.traj,desc:"【执行】评估 "+cands.length+" 条候选，选朝引导点且避障最优者（v="+best.v.toFixed(1)+", ω="+best.w.toFixed(2)+"）。"}));
+    frames.push(snap({robot:{x:robot.x,y:robot.y,th:robot.th},hist:hist.slice(),candidates:cands.slice(0,40),bestTraj:best.traj,look:{x:look.x,y:look.y},desc:"【执行】评估 "+cands.length+" 条候选轨迹（浅蓝），黄点=引导点，黄色线=得分最高的轨迹，朝它走。v="+best.v.toFixed(1)+", ω="+best.w.toFixed(2)+"。"}));
   }
   frames.push(snap({robot:{x:robot.x,y:robot.y,th:robot.th},hist:hist.slice(),path:hist.slice(),desc:"【结束】达到最大步数。"}));
   return frames;
@@ -736,23 +742,36 @@ function render(){
   (f.visited||[]).forEach(function(id){vis[id]=1;});
   (f.frontier||[]).forEach(function(id){fro[id]=1;});
   (f.path&&f.path.length&&typeof f.path[0]==="number"?f.path:[]).forEach(function(id){pth[id]=1;});
-  Object.keys(vis).forEach(function(id){var r=Math.floor(id/COLS),c=id%COLS;ctx.fillStyle="rgba(96,165,250,.28)";ctx.fillRect(c*CELL,r*CELL,CELL,CELL);});
-  Object.keys(fro).forEach(function(id){var r=Math.floor(id/COLS),c=id%COLS;ctx.fillStyle="rgba(212,175,85,.5)";ctx.fillRect(c*CELL,r*CELL,CELL,CELL);});
+  Object.keys(vis).forEach(function(id){var r=Math.floor(id/COLS),c=id%COLS;ctx.fillStyle="rgba(96,165,250,.30)";ctx.fillRect(c*CELL,r*CELL,CELL,CELL);});
+  (f.visA||[]).forEach(function(id){var r=Math.floor(id/COLS),c=id%COLS;ctx.fillStyle="rgba(96,165,250,.30)";ctx.fillRect(c*CELL,r*CELL,CELL,CELL);});
+  (f.visB||[]).forEach(function(id){var r=Math.floor(id/COLS),c=id%COLS;ctx.fillStyle="rgba(240,160,32,.30)";ctx.fillRect(c*CELL,r*CELL,CELL,CELL);});
+  Object.keys(fro).forEach(function(id){var r=Math.floor(id/COLS),c=id%COLS;ctx.fillStyle="rgba(212,175,85,.55)";ctx.fillRect(c*CELL,r*CELL,CELL,CELL);});
   if(f.current!=null){var cr=Math.floor(f.current/COLS),ccx=f.current%COLS;ctx.strokeStyle="#ffd166";ctx.lineWidth=2.5;ctx.strokeRect(ccx*CELL+1.5,cr*CELL+1.5,CELL-3,CELL-3);}
+  // 采样族：Informed 椭圆 / 采样连线 / 两树对接线
+  if(f.ell){
+    ctx.save();ctx.translate(f.ell.cx,f.ell.cy);ctx.rotate(f.ell.ang);
+    ctx.beginPath();ctx.ellipse(0,0,f.ell.a,f.ell.b,0,0,Math.PI*2);
+    ctx.fillStyle="rgba(212,175,85,.10)";ctx.fill();
+    ctx.setLineDash([6,4]);ctx.strokeStyle="rgba(212,175,85,.7)";ctx.lineWidth=1.5;ctx.stroke();
+    ctx.restore();
+  }
+  if(f.sline){ctx.beginPath();ctx.moveTo(f.sline.a.x,f.sline.a.y);ctx.lineTo(f.sline.b.x,f.sline.b.y);ctx.setLineDash([3,3]);ctx.strokeStyle="rgba(34,211,238,.55)";ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);}
+  if(f.jline){ctx.beginPath();ctx.moveTo(f.jline.a.x,f.jline.a.y);ctx.lineTo(f.jline.b.x,f.jline.b.y);ctx.strokeStyle="#ffd166";ctx.lineWidth=2.5;ctx.stroke();}
   // 树（RRT 系列）
   drawTree(f.treeN,"#60a5fa");
   drawTree(f.treeA,"#60a5fa");
   drawTree(f.treeB,"#f0a020");
   // 采样点
-  (f.samples||[]).forEach(function(s){ctx.beginPath();ctx.arc(s.x,s.y,3,0,Math.PI*2);ctx.fillStyle="#22d3ee";ctx.fill();});
+  (f.samples||[]).forEach(function(s){ctx.beginPath();ctx.arc(s.x,s.y,3.5,0,Math.PI*2);ctx.fillStyle="#22d3ee";ctx.fill();});
   // 候选轨迹（DWA）
-  (f.candidates||[]).forEach(function(tr){ctx.beginPath();tr.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="rgba(96,165,250,.18)";ctx.lineWidth=1;ctx.stroke();});
+  (f.candidates||[]).forEach(function(tr){ctx.beginPath();tr.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="rgba(96,165,250,.22)";ctx.lineWidth=1;ctx.stroke();});
   // 弹性带（TEB）
-  if(f.band){ctx.beginPath();f.band.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="rgba(34,211,238,.5)";ctx.lineWidth=2;ctx.stroke();f.band.forEach(function(p){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle="#22d3ee";ctx.fill();});}
+  if(f.band){ctx.beginPath();f.band.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="rgba(34,211,238,.55)";ctx.lineWidth=2;ctx.stroke();f.band.forEach(function(p){ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle="#22d3ee";ctx.fill();});}
   // 历史轨迹（DWA）
   if(f.hist){ctx.beginPath();f.hist.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="rgba(74,222,128,.7)";ctx.lineWidth=2;ctx.stroke();}
-  // 当前最优轨迹（DWA）
+  // 当前最优轨迹 + 引导点（DWA）
   if(f.bestTraj){ctx.beginPath();f.bestTraj.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="#ffd166";ctx.lineWidth=2.5;ctx.stroke();}
+  if(f.look){ctx.beginPath();ctx.arc(f.look.x,f.look.y,4,0,Math.PI*2);ctx.fillStyle="#ffd166";ctx.fill();ctx.strokeStyle="rgba(255,209,102,.45)";ctx.lineWidth=1.5;ctx.stroke();}
   // 路径线（像素点）：行驶阶段显示已走亮绿 + 未走淡绿
   if(f.path&&f.path.length>1&&typeof f.path[0]==="object"){
     if(f.walked){drawPathA(f.path,"rgba(74,222,128,.22)",2);drawPathA(f.walked,"#4ade80",3.5);}
@@ -761,6 +780,9 @@ function render(){
   // 起终点
   drawDot(START.x,START.y,"#22c55e");
   drawDot(GOAL.x,GOAL.y,"#ef4444");
+  // 本轮新节点 / 重连节点（RRT 家族）
+  if(f.newN){ctx.beginPath();ctx.arc(f.newN.x,f.newN.y,5.5,0,Math.PI*2);ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.stroke();}
+  if(f.rewired&&f.treeN){f.rewired.forEach(function(i){var n=f.treeN[i];if(n){ctx.beginPath();ctx.arc(n.x,n.y,6,0,Math.PI*2);ctx.strokeStyle="#ffd166";ctx.lineWidth=2;ctx.stroke();}});}
   // 机器人（最上层）
   if(f.robot){drawRobot(f.robot);}
   // 文本
@@ -769,6 +791,22 @@ function render(){
   document.getElementById("ex-intro").innerHTML=ALGOS[algo].intro;
   document.getElementById("stepinfo").textContent="第 "+idxNow+" / "+(frames.length-1)+" 步";
   var sr=document.getElementById("step-range");sr.max=frames.length-1;sr.value=idxNow;
+  renderLegend();
+}
+function renderLegend(){
+  var f=frames[idxNow]||{};
+  var items=["#22c55e=起点","#ef4444=终点"];
+  if(f.treeA){items.push("#60a5fa=起点树","#f0a020=终点树","#22d3ee=采样点","#ffd166=连通处");}
+  else if(f.visB){items.push("rgba(96,165,250,.9)=起点侧搜索","rgba(240,160,32,.9)=终点侧搜索","rgba(212,175,85,.9)=待扩展","#4ade80=路径");}
+  else if(f.treeN){items.push("#60a5fa=随机树","#22d3ee=采样点","#ffffff=新节点");if(f.ell)items.push("#d4af37=采样椭圆");if(f.rewired)items.push("#ffd166=重连节点");}
+  else if(f.band){items.push("#22d3ee=弹性带");}
+  else if(f.candidates){items.push("rgba(96,165,250,.9)=候选轨迹","#ffd166=最优轨迹/引导点","rgba(74,222,128,.8)=已走轨迹");}
+  else {items.push("rgba(96,165,250,.9)=已访问","rgba(212,175,85,.9)=待扩展","#4ade80=路径");}
+  var box=document.getElementById("legend");box.innerHTML="";
+  items.forEach(function(s){
+    var parts=s.split("="),sp=document.createElement("span"),dot=document.createElement("i");
+    dot.style.background=parts[0];sp.appendChild(dot);sp.appendChild(document.createTextNode(parts[1]));box.appendChild(sp);
+  });
 }
 function drawTree(nodes,color){
   if(!nodes)return;
@@ -828,7 +866,8 @@ function play(){
   if(idxNow>=frames.length-1)idxNow=0;
   playing=true;document.getElementById("btn-play").textContent="⏸ 暂停";
   var spd=+document.getElementById("speed-range").value;
-  timer=setInterval(function(){if(idxNow>=frames.length-1){pause();return;}idxNow++;render();},spd);
+  var iv=Math.max(50,Math.min(spd,spd*150/frames.length)); // 帧数多时自动加速，总时长约 45s
+  timer=setInterval(function(){if(idxNow>=frames.length-1){pause();return;}idxNow++;render();},iv);
 }
 function pause(){playing=false;if(timer){clearInterval(timer);timer=null;}var b=document.getElementById("btn-play");if(b)b.textContent="▶ 播放";}
 function step(d){pause();idxNow=Math.max(0,Math.min(frames.length-1,idxNow+d));render();}
@@ -838,9 +877,13 @@ function renderMapChips(){
   var el=document.getElementById("map-chips");
   var maps=[["empty","空旷"],["buildings","建筑"],["forest","森林"],["woods","树林小径"],["random","随机"],["mixed","混合"]];
   el.innerHTML="";
-  maps.forEach(function(m){var b=document.createElement("button");b.className="chip";b.textContent=m[1];b.setAttribute("data-map",m[0]);el.appendChild(b);});
+  maps.forEach(function(m){var b=document.createElement("button");b.className="chip"+(m[0]==="buildings"?" on":"");b.textContent=m[1];b.setAttribute("data-map",m[0]);el.appendChild(b);});
 }
-function setMap(k){pause();makeWorld(k);build();toast("地图："+k);}
+function setMap(k){
+  pause();
+  document.querySelectorAll("#map-chips .chip").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-map")===k);});
+  makeWorld(k);build();toast("地图："+k);
+}
 
 document.addEventListener("click",function(ev){
   var t=ev.target;
@@ -870,7 +913,7 @@ function toast(msg){var el=document.getElementById("toast");el.textContent=msg;e
 buildAlgos();
 renderAlgoChips();
 renderMapChips();
-makeWorld("forest");
+makeWorld("buildings");
 resize();
 build();
 })();
