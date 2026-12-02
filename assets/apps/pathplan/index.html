@@ -679,6 +679,7 @@ function SIMSTART(){
 }
 function robPose(){return {x:ODOM.x,y:ODOM.y,th:lastTh};}
 function runJourney(frames){
+  if(dist(ODOM,GOAL)<CELL*1.5){frames.push(snap({robot:robPose(),hist:histJ.slice(),path:[],desc:"🚗 小车已在终点。"}));return frames;}
   var rounds=0,obs=null;
   while(rounds++<4){
     var fr=ALGOS[algo].run(SIMSTART());
@@ -963,6 +964,11 @@ function startJourney(){
   ODOM.x=START0.x;ODOM.y=START0.y;lastTh=Math.atan2(GOAL.y-START0.y,GOAL.x-START0.x);
   histJ=[];frames=runJourney([]);journey=true;idxNow=0;render();
 }
+function continueJourney(){ // 场景变化（如手动加障碍）：小车原地不动，从当前位置重规划，历史轨迹保留
+  pause();journey=true;
+  clearAround(ODOM.x,ODOM.y);clearAround(GOAL.x,GOAL.y);
+  frames=runJourney([]);idxNow=0;render();
+}
 function searchOnly(){
   pause();journey=false;
   ODOM.x=START0.x;ODOM.y=START0.y;lastTh=Math.atan2(GOAL.y-START0.y,GOAL.x-START0.x);
@@ -1012,7 +1018,7 @@ canvas.addEventListener("click",function(ev){
   var c=Math.floor(x/CELL),r=Math.floor(y/CELL);
   if(r<0||r>=ROWS||c<0||c>=COLS)return;
   grid[r][c]=(grid[r][c]+1)%3; // 空→建筑→树→空
-  clearAround(START0.x,START0.y);clearAround(GOAL.x,GOAL.y);startJourney();toast("已添加障碍，从小车当前位置重新规划");
+  continueJourney();toast("已添加障碍：小车在当前位置重新规划，继续前进");
 });
 window.addEventListener("resize",resize);
 
