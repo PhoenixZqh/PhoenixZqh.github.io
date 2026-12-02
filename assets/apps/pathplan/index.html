@@ -964,10 +964,15 @@ function startJourney(){
   ODOM.x=START0.x;ODOM.y=START0.y;lastTh=Math.atan2(GOAL.y-START0.y,GOAL.x-START0.x);
   histJ=[];frames=runJourney([]);journey=true;idxNow=0;render();
 }
-function continueJourney(){ // 场景变化（如手动加障碍）：小车原地不动，从当前位置重规划，历史轨迹保留
+function continueJourney(){ // 场景变化（如手动加障碍）：以当前帧的小车位置为准原地重规划，历史时间线保留
   pause();journey=true;
+  var f=frames[idxNow]||{};
+  if(f.robot){ODOM.x=f.robot.x;ODOM.y=f.robot.y;lastTh=f.robot.th||lastTh;}
+  histJ=(f.hist||[]).concat(f.walked||[]);
   clearAround(ODOM.x,ODOM.y);clearAround(GOAL.x,GOAL.y);
-  frames=runJourney([]);idxNow=0;render();
+  var more=runJourney([]);
+  frames=frames.slice(0,idxNow+1).concat(more); // 保留历史前缀，新计划接续在其后，小车位置不跳变
+  render();
 }
 function searchOnly(){
   pause();journey=false;
