@@ -686,51 +686,55 @@ function runJourney(frames){
     var last=fr[fr.length-1];
     var ok=last&&last.path&&last.path.length>1;
     if(!ok){
-      for(var i=0;i<fr.length;i++)if(!fr[i].robot)fr[i].robot=robPose();
+      for(var i=0;i<fr.length;i++){if(!fr[i].robot)fr[i].robot=robPose();if(obs)fr[i].newObs=obs;}
       frames=frames.concat(fr);
-      frames.push(snap({robot:robPose(),hist:histJ.slice(),path:[],desc:"🚗 小车在当前位置受阻：从这里出发找不到通往终点的路径（可点击画布清除障碍后再试）。"}));
+      frames.push(snap({robot:robPose(),hist:histJ.slice(),path:[],newObs:obs||undefined,desc:"🚗 小车在当前位置受阻：从这里出发找不到通往终点的路径（可点击画布清除障碍后再试）。"}));
       return frames;
     }
     if(rounds>1)fr.splice(0,1); // 重规划轮去掉与本次无关的初始化帧
     for(var i=0;i<fr.length;i++){if(!fr[i].robot)fr[i].robot=robPose();if(obs)fr[i].newObs=obs;}
-    var drive=makeDrive(last.path,rounds>1,obs);
-    frames=frames.concat(fr,drive);
-    ODOM.x=last.path[last.path.length-1].x;ODOM.y=last.path[last.path.length-1].y;
-    obs=null;
-    if(rounds>=4||dist(ODOM,GOAL)<CELL*2.4)break;
-    if(addObstacle(ODOM)){
-      obs=newObsCells.slice();
-      frames.push(snap({robot:robPose(),hist:histJ.slice(),path:[],newObs:obs,desc:"⚠️ 行驶途中前方出现新障碍（金色闪烁格）：小车原地停下，从当前位置重新规划，已走过路程不回退。"}));
-    } else break;
+    var allowCut=(algo==="rrtconnect"?rounds<2:rounds<=3);
+    var seg=makeDrive(last.path,rounds>1,obs,allowCut);
+    frames=frames.concat(fr,seg.frames);
+    ODOM.x=seg.end.x;ODOM.y=seg.end.y;
+    if(seg.done)break;
+    // 行驶中途被截断：小车停在 seg.end，原地重规划
+    obs=seg.obsCells;
+    frames.push(snap({robot:robPose(),hist:histJ.slice(),path:[],newObs:obs,desc:"⚠️ 行驶途中前方突然出现新障碍（金色闪烁格）：小车原地停下，从当前位置重新规划，已走过的路不回退。"}));
   }
   return frames;
 }
-function addObstacle(from){
-  for(var attempts=0;attempts<400;attempts++){
-    var c=2+Math.floor(Math.random()*(COLS-4));
-    var r=1+Math.floor(Math.random()*(ROWS-2));
+/* 在截断点附近放一个新障碍：在车身前方 1.5~3.5 格内随机找开阔格 */
+function midDriveObstacle(walk,cutIdx){
+  var car=walk[cutIdx];
+  for(var attempts=0;attempts<25;attempts++){
+    var ang=Math.random()*Math.PI*2, dd=CELL*(1.2+Math.random()*2.3);
+    var px=car.x+Math.cos(ang)*dd, py=car.y+Math.sin(ang)*dd;
+    var c=Math.floor(px/CELL), r=Math.floor(py/CELL);
+    if(c<1||c>=COLS-1||r<1||r>=ROWS-1)continue;
     if(grid[r][c]!==0)continue;
-    var cx=(c+0.5)*CELL,cy=(r+0.5)*CELL;
-    if(dist(P(cx,cy),from)<CELL*2.2)continue;
-    if(dist(P(cx,cy),GOAL)<CELL*2.2)continue;
+    if(dist(P((c+0.5)*CELL,(r+0.5)*CELL),GOAL)<CELL*2.2)continue;
+    var onTrail=false;
+    for(var i=Math.max(0,cutIdx-25);i<=cutIdx;i++){if(dist(P(px,py),walk[i])<CELL*1.2){onTrail=true;break;}}
+    if(onTrail)continue; // 不压在刚走过的轨迹上（视觉上才是“前方”）
     var freeN=0;
     for(var dr=-1;dr<=1;dr++)for(var dc=-1;dc<=1;dc++){
       var rr=r+dr,cc=c+dc;
       if(rr<0||rr>=ROWS||cc<0||cc>=COLS)continue;
       if(grid[rr][cc]===0)freeN++;
     }
-    if(freeN<6)continue; // 只加在开阔处，避免把小车/终点封死
+    if(freeN<6)continue; // 只加在开阔处，保证重规划有路可绕
     grid[r][c]=(Math.random()<0.6)?1:2;
     newObsCells=[{r:r,c:c}];
     return true;
   }
   return false;
 }
-function makeDrive(pts,multi,obs){
+function makeDrive(pts,multi,obs,allowCut){
   if(dist(pts[0],ODOM)>dist(pts[pts.length-1],ODOM))pts=pts.slice().reverse();
   if(dist(pts[pts.length-1],ODOM)<CELL){ // 已在终点旁（如 DWA 已自己驶完）
-    return [snap({path:pts.slice(),hist:histJ.slice(),robot:robPose(),newObs:obs||undefined,
-      desc:multi?"🚗 小车已抵达终点。":"✅ 小车抵达终点，规划+执行完成。"})];
+    return {frames:[snap({path:pts.slice(),hist:histJ.slice(),robot:robPose(),newObs:obs||undefined,
+      desc:multi?"🚗 小车已抵达终点。":"✅ 小车抵达终点，规划+执行完成。"})],done:true,end:P(ODOM.x,ODOM.y)};
   }
   var stepLen=CELL*0.7, walk=[P(ODOM.x,ODOM.y)];
   for(var i=1;i<pts.length;i++){
@@ -738,17 +742,31 @@ function makeDrive(pts,multi,obs){
     var n=Math.max(1,Math.round(seg/stepLen));
     for(var k=1;k<=n;k++){var t=k/n;walk.push(P(pts[i-1].x+(pts[i].x-pts[i-1].x)*t,pts[i-1].y+(pts[i].y-pts[i-1].y)*t));}
   }
-  var out=[],N=walk.length-1;
-  for(var w=1;w<=N;w++){
+  var N=walk.length-1;
+  var endIdx=N, obsCells=null;
+  if(allowCut&&!obs&&N>14){ // 行驶中途 45%~85% 处截断，车前方放新障碍：逐点扫描找第一个可放置处
+    var placed=false;
+    for(var ci=Math.max(8,Math.floor(N*0.45));ci<=Math.floor(N*0.85);ci+=2){
+      if(midDriveObstacle(walk,ci)){endIdx=ci;obsCells=newObsCells.slice();placed=true;break;}
+    }
+    if(!placed)endIdx=N;
+  }
+  var out=[];
+  for(var w=1;w<=endIdx;w++){
     var cur=walk[w],prev=walk[w-1];
     lastTh=Math.atan2(cur.y-prev.y,cur.x-prev.x);
     histJ.push(P(cur.x,cur.y));
     out.push(snap({path:pts.slice(),walked:walk.slice(1,w+1),hist:histJ.slice(),newObs:obs||undefined,robot:{x:cur.x,y:cur.y,th:lastTh},
       desc:"🚗 小车沿规划路径行驶：第 "+w+" / "+N+" 步（"+Math.round(w/N*100)+"%）。"}));
   }
+  if(endIdx<N){
+    out.push(snap({path:pts.slice(),walked:walk.slice(1,endIdx+1),hist:histJ.slice(),newObs:obsCells||undefined,robot:{x:walk[endIdx].x,y:walk[endIdx].y,th:lastTh},
+      desc:"🚗 行驶到 "+Math.round(endIdx/N*100)+"% 处：前方发现新障碍，紧急停车！"}));
+    return {frames:out,done:false,end:P(walk[endIdx].x,walk[endIdx].y),obsCells:obsCells};
+  }
   out.push(snap({path:pts.slice(),walked:walk.slice(1),hist:histJ.slice(),newObs:obs||undefined,robot:{x:walk[N].x,y:walk[N].y,th:lastTh},
-    desc:multi?"🚗 抵达终点：途中遇到新障碍并完成重规划，历史轨迹连续无回跳。":"✅ 小车抵达终点，规划+执行完成。"}));
-  return out;
+    desc:multi?"🚗 抵达终点：途中遇障并完成原地重规划，历史轨迹连续无回跳。":"✅ 小车抵达终点，规划+执行完成。"}));
+  return {frames:out,done:true,end:P(walk[N].x,walk[N].y)};
 }
 
 /* ============ 算法注册 ============ */
