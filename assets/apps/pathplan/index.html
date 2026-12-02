@@ -751,11 +751,11 @@ function render(){
   if(f.ell){
     ctx.save();ctx.translate(f.ell.cx,f.ell.cy);ctx.rotate(f.ell.ang);
     ctx.beginPath();ctx.ellipse(0,0,f.ell.a,f.ell.b,0,0,Math.PI*2);
-    ctx.fillStyle="rgba(212,175,85,.10)";ctx.fill();
-    ctx.setLineDash([6,4]);ctx.strokeStyle="rgba(212,175,85,.7)";ctx.lineWidth=1.5;ctx.stroke();
+    ctx.fillStyle="rgba(212,175,85,.14)";ctx.fill();
+    ctx.setLineDash([7,4]);ctx.strokeStyle="rgba(212,175,85,.95)";ctx.lineWidth=2.5;ctx.stroke();
     ctx.restore();
   }
-  if(f.sline){ctx.beginPath();ctx.moveTo(f.sline.a.x,f.sline.a.y);ctx.lineTo(f.sline.b.x,f.sline.b.y);ctx.setLineDash([3,3]);ctx.strokeStyle="rgba(34,211,238,.55)";ctx.lineWidth=1;ctx.stroke();ctx.setLineDash([]);}
+  if(f.sline){ctx.beginPath();ctx.moveTo(f.sline.a.x,f.sline.a.y);ctx.lineTo(f.sline.b.x,f.sline.b.y);ctx.setLineDash([4,3]);ctx.strokeStyle="rgba(34,211,238,.75)";ctx.lineWidth=1.6;ctx.stroke();ctx.setLineDash([]);}
   if(f.jline){ctx.beginPath();ctx.moveTo(f.jline.a.x,f.jline.a.y);ctx.lineTo(f.jline.b.x,f.jline.b.y);ctx.strokeStyle="#ffd166";ctx.lineWidth=2.5;ctx.stroke();}
   // 树（RRT 系列）
   drawTree(f.treeN,"#60a5fa");
