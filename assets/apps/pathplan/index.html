@@ -650,6 +650,28 @@ function runTEB(){
   return frames;
 }
 function cpy(p){return P(p.x,p.y);}
+/* 找到路径后：生成小车沿路径逐步行驶的收尾帧 */
+function appendDrive(frames){
+  var last=frames[frames.length-1];
+  var pts=last&&last.path;
+  if(!pts||pts.length<2||typeof pts[0]!=="object")return frames;
+  var stepLen=CELL*0.7, walk=[];
+  for(var i=1;i<pts.length;i++){
+    var seg=dist(pts[i-1],pts[i]);
+    var n=Math.max(1,Math.round(seg/stepLen));
+    for(var k=1;k<=n;k++){var t=k/n;walk.push(P(pts[i-1].x+(pts[i].x-pts[i-1].x)*t,pts[i-1].y+(pts[i].y-pts[i-1].y)*t));}
+  }
+  if(walk.length<1)return frames;
+  for(var w=1;w<=walk.length;w++){
+    var cur=walk[w-1], prev=walk[Math.max(0,w-2)];
+    var th=Math.atan2(cur.y-prev.y,cur.x-prev.x);
+    frames.push(snap({path:pts.slice(),walked:walk.slice(0,w),robot:{x:cur.x,y:cur.y,th:th},
+      desc:"🚗 小车沿规划路径行驶：第 "+w+" / "+walk.length+" 步（"+Math.round(w/walk.length*100)+"%）。"}));
+  }
+  var endP=pts[pts.length-1];
+  frames.push(snap({path:pts.slice(),walked:walk.slice(),robot:{x:endP.x,y:endP.y,th:0},desc:"✅ 小车抵达终点，规划 + 执行完成。"}));
+  return frames;
+}
 
 /* ============ 算法注册 ============ */
 var ALGOS;
@@ -730,15 +752,16 @@ function render(){
   if(f.hist){ctx.beginPath();f.hist.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="rgba(74,222,128,.7)";ctx.lineWidth=2;ctx.stroke();}
   // 当前最优轨迹（DWA）
   if(f.bestTraj){ctx.beginPath();f.bestTraj.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.strokeStyle="#ffd166";ctx.lineWidth=2.5;ctx.stroke();}
-  // 路径线（像素点）
-  var ptPath=(f.path&&f.path.length&&typeof f.path[0]==="object")?f.path:(f.path&&pth&&Object.keys(pth).length?[]:null);
-  if(ptPath&&ptPath.length>1){drawPath(ptPath);}
-  else if(f.path&&typeof f.path[0]==="number"){drawPath(cellsToPts(f.path));}
-  // 机器人
-  if(f.robot){drawRobot(f.robot);}
+  // 路径线（像素点）：行驶阶段显示已走亮绿 + 未走淡绿
+  if(f.path&&f.path.length>1&&typeof f.path[0]==="object"){
+    if(f.walked){drawPathA(f.path,"rgba(74,222,128,.22)",2);drawPathA(f.walked,"#4ade80",3.5);}
+    else drawPath(f.path);
+  } else if(f.path&&typeof f.path[0]==="number"){drawPath(cellsToPts(f.path));}
   // 起终点
   drawDot(START.x,START.y,"#22c55e");
   drawDot(GOAL.x,GOAL.y,"#ef4444");
+  // 机器人（最上层）
+  if(f.robot){drawRobot(f.robot);}
   // 文本
   document.getElementById("ex-alg").textContent=ALGOS[algo].name;
   document.getElementById("ex-desc").innerHTML=f.desc||"";
@@ -757,10 +780,22 @@ function drawPath(pts){
   ctx.strokeStyle="#4ade80";ctx.lineWidth=3;ctx.lineJoin="round";ctx.lineCap="round";
   ctx.beginPath();pts.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.stroke();
 }
+function drawPathA(pts,color,w){
+  ctx.strokeStyle=color;ctx.lineWidth=w||3;ctx.lineJoin="round";ctx.lineCap="round";
+  ctx.beginPath();pts.forEach(function(p,i){i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y);});ctx.stroke();
+}
 function drawRobot(r){
   ctx.save();ctx.translate(r.x,r.y);ctx.rotate(r.th||0);
-  ctx.fillStyle="#ffd166";ctx.beginPath();ctx.moveTo(CELL*0.6,0);ctx.lineTo(-CELL*0.4,CELL*0.35);ctx.lineTo(-CELL*0.4,-CELL*0.35);ctx.closePath();ctx.fill();
+  var L=CELL*1.05,Wd=CELL*0.62;
+  ctx.fillStyle="#ffd166";roundRect(-L*0.5,-Wd*0.5,L,Wd,Wd*0.32);ctx.fill();
+  ctx.strokeStyle="rgba(0,0,0,.55)";ctx.lineWidth=1.2;ctx.stroke();
+  ctx.fillStyle="#1a3a5a";roundRect(-L*0.08,-Wd*0.32,L*0.42,Wd*0.64,Wd*0.18);ctx.fill();
+  ctx.fillStyle="#ff7a2e";roundRect(L*0.12,-Wd*0.30,L*0.16,Wd*0.6,Wd*0.15);ctx.fill();
+  ctx.fillStyle="#fff7cc";ctx.beginPath();ctx.arc(L*0.46,0,Wd*0.13,0,Math.PI*2);ctx.fill();
   ctx.restore();
+}
+function roundRect(x,y,w,h,r){
+  ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();
 }
 function drawDot(x,y,color){
   ctx.beginPath();ctx.arc(x,y,CELL*0.32,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();ctx.strokeStyle="rgba(0,0,0,.4)";ctx.lineWidth=1;ctx.stroke();
@@ -786,7 +821,7 @@ function setAlgo(k){
   document.querySelectorAll("#algo-groups .chip").forEach(function(b){b.classList.toggle("on",b.getAttribute("data-algo")===k);});
   build();toast("已切换："+ALGOS[k].name);
 }
-function build(){pause();frames=ALGOS[algo].run();idxNow=0;render();}
+function build(){pause();frames=ALGOS[algo].run();if(algo!=="dwa")frames=appendDrive(frames);idxNow=0;render();}
 function play(){
   if(playing){pause();return;}
   if(idxNow>=frames.length-1)idxNow=0;
