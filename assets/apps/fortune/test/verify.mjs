@@ -1,0 +1,249 @@
+#!/usr/bin/env node
+/* 紫云阁回归测试：node assets/apps/fortune/test/verify.mjs */
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const APP = path.resolve(HERE, "..");
+const ROOT = path.resolve(APP, "../../..");
+const V = "?v=4";
+
+const bazi = await import(`../engine/baziCore.js${V}`);
+const solar = await import(`../engine/solarTime.js${V}`);
+const nameCore = await import(`../engine/nameCore.js${V}`);
+const life = await import(`../engine/lifeReport.js${V}`);
+
+let pass = 0;
+const fails = [];
+function ok(cond, msg) {
+  if (cond) pass++;
+  else fails.push(msg);
+}
+function eq(a, b, msg) {
+  ok(JSON.stringify(a) === JSON.stringify(b), `${msg}（期望 ${JSON.stringify(b)}，实际 ${JSON.stringify(a)}）`);
+}
+function bt(y, m, d, h, mi, extra = {}) {
+  return bazi.computeBazi({ y, m, d, h, mi, gender: "male", longitude: 120, trueSolar: false, dstEnabled: false, ...extra });
+}
+function th(fn, includes, msg) {
+  try { fn(); fails.push(msg + "（未抛错）"); }
+  catch (e) { ok(String(e.message).includes(includes), `${msg}（实际错误：${e.message}）`); }
+}
+
+/* 1. 基准日与历史 Bug 修复 */
+{
+  const r = bt(2000, 1, 1, 12, 0);
+  eq(r.pillars[2].ganzhi, "戊午", "2000-01-01 12:00 日柱应为戊午");
+  const r2 = bt(2000, 1, 1, 2, 30);
+  eq(r2.pillars[3].ganzhi, "癸丑", "2000-01-01 02:30 时柱应为癸丑");
+  const s1 = bt(2000, 1, 1, 23, 30, { ziHourSect: 1 });
+  const s2 = bt(2000, 1, 1, 23, 30, { ziHourSect: 2 });
+  eq([s1.pillars[2].ganzhi, s1.pillars[3].ganzhi], ["己未", "甲子"], "23:30 早子时（sect1）应为己未/甲子");
+  eq([s2.pillars[2].ganzhi, s2.pillars[3].ganzhi], ["戊午", "甲子"], "23:30 晚子时（sect2）应为戊午/甲子");
+  const pairs = [["甲", "戊", "偏财"], ["甲", "己", "正财"], ["甲", "庚", "七杀"], ["甲", "辛", "正官"], ["甲", "丙", "食神"], ["甲", "丁", "伤官"]];
+  for (const [d, o, want] of pairs) eq(bazi.tenGod(d, o), want, `十神 ${d}见${o} 应为 ${want}`);
+  th(() => bt(2020, 2, 30, 12, 0), "公历日期无效", "2020-02-30 应抛中文日期错误");
+  th(() => bt(1899, 12, 31, 12, 0), "1900–2100", "1899 年应抛中文年份越界错误");
+  th(() => bt(2101, 1, 1, 12, 0), "1900–2100", "2101 年应抛中文年份越界错误");
+}
+
+/* 2. 起运金标准（对齐 tyme 原值，关闭夏令时校正） */
+{
+  const r = bt(1990, 5, 15, 8, 0);
+  eq([r.childLimit.years, r.childLimit.months, r.childLimit.days], [7, 3, 23], "起运应为 7 年 3 月 23 天");
+  eq(r.childLimit.startDate, "1997-09-08", "起运日应为 1997-09-08");
+}
+
+/* 3. 全局状态隔离 */
+{
+  const a = bt(1988, 3, 8, 21, 10, { ziHourSect: 2 });
+  bt(1988, 3, 8, 21, 10, { ziHourSect: 1 });
+  const b = bt(1988, 3, 8, 21, 10, { ziHourSect: 2 });
+  eq(b, a, "sect2 → sect1 → sect2 两次结果应完全一致");
+}
+
+/* 4. 真太阳时与双口径 */
+{
+  eq(Math.round(solar.longitudeOffsetMinutes(87.6) * 10) / 10, -129.6, "乌鲁木齐经度差应为 −129.6 分钟");
+  eq(Math.round((solar.longitudeOffsetMinutes(87.6) - solar.longitudeOffsetMinutes(116.4)) * 10) / 10, -115.2, "相对北京经度差应约 −115 分钟");
+  const st = { y: 2000, m: 1, d: 1, h: 0, mi: 30, s: 0 };
+  const ts = solar.trueSolarTime(st, 87.6);
+  eq(ts.d, 31, "乌鲁木齐真太阳时跨零点应退回前一日");
+  eq(ts.m, 12, "跨零点应退回 12 月");
+  const lichun = solar.solarTermTime(2024, "立春");
+  const after = solar.shiftMinutes(lichun, 3);
+  const withTs = bt(after.y, after.m, after.d, after.h, after.mi, { longitude: 75, trueSolar: true });
+  const noTs = bt(after.y, after.m, after.d, after.h, after.mi, { longitude: 75, trueSolar: false });
+  eq([withTs.pillars[0].ganzhi, withTs.pillars[1].ganzhi], [noTs.pillars[0].ganzhi, noTs.pillars[1].ganzhi],
+    "跨交节真太阳时用例中年柱、月柱不应随真太阳时改变");
+  ok(withTs.calendarInfo.trueSolarTime !== withTs.calendarInfo.stdTime, "真太阳时案例应产生时间偏移");
+}
+
+/* 5. 夏令时 */
+{
+  const on = bt(1988, 7, 1, 1, 30, { dstEnabled: true });
+  eq(on.calendarInfo.dst.applied, true, "1988-07-01 01:30 应判定落入夏令时并校正");
+  eq(on.calendarInfo.stdTime, "1988-07-01 00:30", "夏令时应扣 60 分钟");
+  const off = bt(1988, 7, 1, 1, 30, { dstEnabled: false });
+  ok(on.pillars[3].ganzhi !== off.pillars[3].ganzhi, "夏令时校正后时柱应发生变化");
+  const no = bt(1988, 10, 1, 1, 30, { dstEnabled: true });
+  eq(no.calendarInfo.dst.inRange, false, "1988-10-01 01:30 不应判定为夏令时");
+  // 默认路径（未显式关闭夏令时）应自动应用 1990 夏令时校正
+  const def = bazi.computeBazi({ y: 1990, m: 5, d: 15, h: 8, mi: 0, gender: "male", longitude: 120, trueSolar: false });
+  eq([def.childLimit.years, def.childLimit.months, def.childLimit.days], [7, 3, 28], "1990-05-15 08:00 默认夏令时起运应为 7 年 3 月 28 天");
+  eq(def.childLimit.startDate, "1997-09-13", "1990-05-15 08:00 默认夏令时起运日应为 1997-09-13");
+}
+
+/* 5b. 换时辰临界（23:02 距前一个奇数整点 2 分钟） */
+{
+  eq(solar.minutesToZiBoundary({ h: 23, mi: 2, s: 0 }), 2, "23:02 距换时辰应为 2 分钟");
+  const r = bt(2000, 1, 1, 23, 2);
+  eq(r.calendarInfo.critical, true, "23:02 应标记为换时辰临界");
+}
+
+/* 6. 交节临界与农历边界 */
+{
+  const t = solar.solarTermTime(2024, "立春");
+  const before = solar.shiftMinutes(t, -0.5);
+  const after = solar.shiftMinutes(t, 0.5);
+  const rb = bt(before.y, before.m, before.d, before.h, before.mi, { s: before.s });
+  const ra = bt(after.y, after.m, after.d, after.h, after.mi, { s: after.s });
+  ok(rb.pillars[0].ganzhi !== ra.pillars[0].ganzhi || rb.pillars[1].ganzhi !== ra.pillars[1].ganzhi, "立春前后年/月柱应切换");
+  ok(rb.calendarInfo.critical && ra.calendarInfo.critical, "立春 ±30 秒应标记临界");
+  const ld = solar.solarToLunar({ y: 2020, m: 5, d: 23, h: 12, mi: 0 });
+  eq([ld.m, ld.d, ld.isLeap], [4, 1, true], "2020-05-23 应为闰四月初一");
+  th(() => solar.validateLunarInput(2021, 4, true, 1), "闰", "2021 闰四月应抛中文错误");
+  th(() => solar.validateLunarInput(2020, 4, true, 30), "29 天", "闰四月三十应抛中文日期错误");
+  const b1900 = solar.lunarToSolar(1900, 1, false, 1);
+  const b2100 = solar.lunarToSolar(2100, 12, false, 1);
+  ok(b1900.y === 1900 && b2100.y >= 2100, "1900 正月与 2100 腊月边界应可解析");
+  ok(bt(b1900.y, b1900.m, b1900.d, 12, 0).pillars.length === 4, "1900 边界排盘应成功");
+  ok(bt(2100, 1, 1, 12, 0).pillars.length === 4, "2100 排盘应成功");
+}
+
+/* 7. 四柱交叉对拍（lunar-javascript，≥2000 例） */
+{
+  let LunarSolar;
+  try {
+    const req = createRequire(import.meta.url);
+    const candidates = [process.env.LUNAR_JS, path.join(process.env.BUILD_DIR || "/tmp/zyg-build", "node_modules/lunar-javascript")];
+    let mod = null;
+    for (const c of candidates) { if (c && fs.existsSync(c)) { mod = req(c); break; } }
+    if (!mod) mod = req("lunar-javascript");
+    LunarSolar = mod.Solar;
+  } catch {
+    fails.push("未找到 lunar-javascript；请设置 BUILD_DIR 或 LUNAR_JS 指向其安装目录");
+  }
+  if (LunarSolar) {
+    const rnd = (() => { let s = 20261207; return () => { s |= 0; s = (s + 0x6D2B79F5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; })();
+    let diff = 0;
+    const N = 2000;
+    for (let i = 0; i < N; i++) {
+      const y = 1901 + Math.floor(rnd() * 199);
+      const m = 1 + Math.floor(rnd() * 12);
+      const d = 1 + Math.floor(rnd() * 28);
+      const h = Math.floor(rnd() * 23);
+      const mi = Math.floor(rnd() * 60);
+      const mine = bt(y, m, d, h, mi);
+      const e = LunarSolar.fromYmdHms(y, m, d, h, mi, 0).getLunar().getEightChar();
+      const theirs = [e.getYear(), e.getMonth(), e.getDay(), e.getTime()];
+      const ours = mine.pillars.map((p) => p.ganzhi);
+      if (JSON.stringify(theirs) !== JSON.stringify(ours)) {
+        diff++;
+        if (diff <= 3) fails.push(`交叉对拍不一致 ${y}-${m}-${d} ${h}:${mi} 本地 ${ours} / lunar-javascript ${theirs}`);
+      }
+    }
+    ok(diff === 0, `交叉对拍 ${N} 例应 0 不一致（实际 ${diff}）`);
+  }
+}
+
+/* 8. 康熙字库金标准 */
+{
+  const gold = {
+    刘: [15, "金"], 张: [11, "木"], 王: [4, "金"], 欧: [15, "土"], 阳: [17, "金"],
+    诸: [16, "土"], 葛: [15, "木"], 淼: [12, "水"], 鑫: [24, "金"], 李: [7, "木"],
+    明: [8, "火"], 陈: [16, "土"], 周: [8, "金"], 吴: [7, "金"], 郑: [19, "水"],
+    赵: [14, "火"], 钱: [16, "金"], 孙: [10, "水"], 杨: [13, "木"], 黄: [12, "木"],
+    林: [8, "木"], 徐: [10, "水"], 胡: [11, "木"], 朱: [6, "木"], 高: [10, "水"],
+    何: [7, "金"], 郭: [15, "土"], 马: [10, "水"], 罗: [20, "水"], 梁: [11, "木"]
+  };
+  let bad = [];
+  for (const [ch, [s, e]] of Object.entries(gold)) {
+    const got = nameCore.kangxiOf(ch);
+    if (!got || got.strokes !== s || got.element !== e) bad.push(`${ch}期望${s}${e}实际${got ? got.strokes + got.element : "无"}`);
+  }
+  ok(bad.length === 0, "30 字康熙金标准应全部准确：" + bad.join("，"));
+  const unknown = nameCore.analyzeName("李𠮷", bt(2000, 1, 1, 12, 0));
+  ok(unknown.valid === false && unknown.unknownChars.includes("𠮷"), "生僻字应进入 unknownChars 且不崩溃");
+  // 数字字五行回归：一二木、三四火、五六土、七八金、九十水
+  for (const [ch, e] of Object.entries({ 三: "火", 五: "土", 十: "水" })) {
+    const g = nameCore.kangxiOf(ch);
+    ok(g && g.element === e, `数字字 ${ch} 五行应为 ${e}（实际 ${g && g.element}）`);
+  }
+  // kRSUnicode 多部首/带标记字的笔画回归
+  const strokes = { 万: 15, 琉: 12, 卿: 12, 滋: 14, 巡: 10, 蒸: 16, 迁: 19 };
+  const badS = [];
+  for (const [ch, s] of Object.entries(strokes)) {
+    const g = nameCore.kangxiOf(ch);
+    if (!g || g.strokes !== s) badS.push(`${ch}期望${s}实际${g ? g.strokes : "无"}`);
+  }
+  ok(badS.length === 0, "多部首字笔画应修正：" + badS.join("，"));
+}
+
+/* 9. 体积、gzip 与 ?v=4 一致性 */
+{
+  const DIRS = [path.join(APP, "vendor"), path.join(APP, "data"), path.join(APP, "engine")];
+  const FILES = ["index.html", "style.css", "app.js"];
+  const all = [];
+  function walk(p) {
+    if (!fs.existsSync(p)) return;
+    const st = fs.statSync(p);
+    if (st.isDirectory()) for (const f of fs.readdirSync(p)) walk(path.join(p, f));
+    else if (!/\.md$/.test(p) || path.basename(p) !== "README.md") all.push(p);
+  }
+  for (const d of DIRS) walk(d);
+  for (const f of FILES) if (fs.existsSync(path.join(APP, f))) all.push(path.join(APP, f));
+  let total = 0, gz = 0;
+  const sub = { vendor: 0, data: 0, self: 0 };
+  for (const f of all) {
+    const buf = fs.readFileSync(f);
+    total += buf.length;
+    gz += zlib.gzipSync(buf, { level: 9 }).length;
+    if (f.includes("/vendor/")) sub.vendor += buf.length;
+    else if (f.includes("/data/")) sub.data += buf.length;
+    else sub.self += buf.length;
+  }
+  ok(total <= 420 * 1024, `部署总磁盘应 ≤420KB（实际 ${(total / 1024).toFixed(1)}KB）`);
+  ok(gz <= 150 * 1024, `部署 gzip 应 ≤150KB（实际 ${(gz / 1024).toFixed(1)}KB）`);
+  ok(sub.vendor <= 230 * 1024, `vendor 应 ≤230KB（实际 ${(sub.vendor / 1024).toFixed(1)}KB）`);
+  ok(sub.data <= 60 * 1024, `data 应 ≤60KB（实际 ${(sub.data / 1024).toFixed(1)}KB）`);
+  ok(sub.self <= 130 * 1024, `自写代码应 ≤130KB（实际 ${(sub.self / 1024).toFixed(1)}KB）`);
+
+  const badV = [];
+  for (const f of all) {
+    if (/\.(md|txt)$/.test(f)) continue;
+    const txt = fs.readFileSync(f, "utf8");
+    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "4") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
+    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=4")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=4`);
+  }
+  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=4：" + badV.slice(0, 5).join("；"));
+
+  const main = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+  ok(main.includes("assets/apps/fortune/index.html?v=4"), "主站 PROJECTS 应引用 fortune/index.html?v=4");
+  ok(main.includes('"紫云阁"'), "主站卡片应改名紫云阁");
+  const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
+  ok(!/user-scalable=no/.test(html), "viewport 不应包含 user-scalable=no");
+  ok(/<script type="module" src="app\.js\?v=4"><\/script>/.test(html), "页面应只有 app.js?v=4 模块入口");
+  ok(!/(src|href)="https?:\/\//.test(html), "页面不应外链 CDN");
+}
+
+/* 输出 */
+console.log(`\n紫云阁 verify：${pass} 通过，${fails.length} 失败`);
+if (fails.length) {
+  for (const f of fails) console.error(" ✗ " + f);
+  process.exit(1);
+}
+console.log(" ✓ 全部断言通过");

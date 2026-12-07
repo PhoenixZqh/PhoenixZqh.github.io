@@ -1,0 +1,487 @@
+/* 紫云阁 ESM 入口：表单联动、计算调度、SVG 渲染、历史与手动校准 */
+import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=4";
+import { analyzeName } from "./engine/nameCore.js?v=4";
+import { buildReport } from "./engine/lifeReport.js?v=4";
+import {
+  isInDST, leapMonthOf, lunarMonthDays, validateLunarInput,
+  solarToLunar, lunarToSolar, solarTermTime, minutesToZiBoundary
+} from "./engine/solarTime.js?v=4";
+import cities from "./data/cities.js?v=4";
+
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const pad = (n) => String(n).padStart(2, "0");
+const clampPct = (n) => Math.max(0, Math.min(100, n));
+
+let mode = "solar";
+let current = null;
+let customStrokes = {};
+try { customStrokes = JSON.parse(localStorage.getItem("ziyunge_custom_strokes") || "{}"); } catch { customStrokes = {}; }
+
+/* ---------- 城市 ---------- */
+const cityIndex = new Map();
+cities.forEach(([name, province, lon, lat]) => {
+  const label = `${province} · ${name}`;
+  cityIndex.set(label, { name, province, lon, lat, label });
+});
+const cityList = $("city-list");
+[...cityIndex.values()].sort((a, b) => a.label.localeCompare(b.label, "zh")).forEach((c) => {
+  const op = document.createElement("option");
+  op.value = c.label;
+  cityList.appendChild(op);
+});
+
+function resolveCity(text) {
+  const t = String(text || "").trim();
+  if (!t) return null;
+  if (cityIndex.has(t)) return cityIndex.get(t);
+  const hit = [...cityIndex.values()].find((c) => c.name === t || c.label.endsWith("· " + t));
+  return hit || null;
+}
+
+function setCityNote(city) {
+  const note = $("city-note");
+  if (!city) { note.hidden = true; return; }
+  note.hidden = false;
+  note.classList.toggle("warn", city.province === "新疆" || city.province === "西藏");
+  note.textContent = city.province === "新疆" || city.province === "西藏"
+    ? `${city.label}：请按北京时间填写出生时刻；真太阳时已按经度 ${city.lon}° 校正。`
+    : `${city.label}：经度 ${city.lon}°，用于真太阳时校正。`;
+}
+
+$("city").addEventListener("input", () => {
+  const c = resolveCity($("city").value);
+  setCityNote(c);
+});
+
+/* ---------- 公历 / 农历 ---------- */
+const lunarYear = $("lunar-year");
+for (let y = 1900; y <= 2100; y++) {
+  const op = document.createElement("option");
+  op.value = y; op.textContent = y;
+  lunarYear.appendChild(op);
+}
+lunarYear.value = 1990;
+const lunarMonth = $("lunar-month");
+for (let m = 1; m <= 12; m++) {
+  const op = document.createElement("option");
+  op.value = m; op.textContent = `${m} 月`;
+  lunarMonth.appendChild(op);
+}
+lunarMonth.value = 4;
+
+function syncLunarDays() {
+  const y = +lunarYear.value, m = +lunarMonth.value;
+  const leap = leapMonthOf(y);
+  const leapBox = $("lunar-leap");
+  const canLeap = leap === m;
+  leapBox.disabled = !canLeap;
+  if (!canLeap) leapBox.checked = false;
+  leapBox.parentElement.title = leap ? `农历 ${y} 年闰${leap}月` : `农历 ${y} 年无闰月`;
+  const isLeap = leapBox.checked && canLeap;
+  const days = lunarMonthDays(y, m, isLeap);
+  const daySel = $("lunar-day");
+  const prev = +daySel.value || 1;
+  daySel.innerHTML = "";
+  for (let d = 1; d <= days; d++) {
+    const op = document.createElement("option");
+    op.value = d; op.textContent = `${d} 日`;
+    daySel.appendChild(op);
+  }
+  daySel.value = Math.min(prev, days);
+}
+
+function setMode(next) {
+  if (next === mode) return;
+  if (next === "lunar") {
+    const d = $("solar-date").value;
+    if (d) {
+      const [y, m, day] = d.split("-").map(Number);
+      const l = solarToLunar({ y, m, d: day, h: 12, mi: 0 });
+      lunarYear.value = l.y; lunarMonth.value = l.m;
+      $("lunar-leap").checked = l.isLeap;
+      syncLunarDays();
+      $("lunar-day").value = l.d;
+      $("lunar-time").value = $("solar-time").value;
+    }
+  } else {
+    const l = readLunar();
+    if (l) {
+      const s = lunarToSolar(l.y, l.m, l.isLeap, l.d);
+      $("solar-date").value = `${s.y}-${pad(s.m)}-${pad(s.d)}`;
+      $("solar-time").value = $("lunar-time").value;
+    }
+  }
+  mode = next;
+  $("tab-solar").classList.toggle("on", mode === "solar");
+  $("tab-lunar").classList.toggle("on", mode === "lunar");
+  $("tab-solar").setAttribute("aria-selected", mode === "solar");
+  $("tab-lunar").setAttribute("aria-selected", mode === "lunar");
+  $("solar-fields").hidden = mode !== "solar";
+  $("lunar-fields").hidden = mode !== "lunar";
+  $("cal-note").textContent = mode === "solar" ? "按公历填写" : "按农历填写（闰月可选）";
+  updateDstNote();
+}
+
+$("tab-solar").addEventListener("click", () => setMode("solar"));
+$("tab-lunar").addEventListener("click", () => setMode("lunar"));
+[lunarYear, lunarMonth, $("lunar-leap")].forEach((el) => el.addEventListener("change", () => { syncLunarDays(); updateDstNote(); }));
+$("lunar-day").addEventListener("change", updateDstNote);
+$("lunar-time").addEventListener("input", updateDstNote);
+$("solar-date").addEventListener("input", updateDstNote);
+$("solar-time").addEventListener("input", updateDstNote);
+$("true-solar").addEventListener("change", () => {
+  $("city").disabled = !$("true-solar").checked;
+});
+
+/* ---------- 夏令时提示 ---------- */
+function readSolar() {
+  const d = $("solar-date").value || "1990-05-15";
+  const t = $("solar-time").value || "08:00";
+  const [y, m, day] = d.split("-").map(Number);
+  const [h, mi] = t.split(":").map(Number);
+  return { y, m, d: day, h, mi };
+}
+
+function readLunar() {
+  try {
+    const y = +lunarYear.value, m = +lunarMonth.value;
+    const isLeap = $("lunar-leap").checked;
+    const d = +$("lunar-day").value;
+    validateLunarInput(y, m, isLeap, d);
+    return { y, m, d, isLeap };
+  } catch (e) {
+    toast(e.message);
+    return null;
+  }
+}
+
+function updateDstNote() {
+  const note = $("dst-note");
+  const wrap = $("dst-wrap");
+  let s;
+  if (mode === "solar") {
+    s = readSolar();
+  } else {
+    try {
+      const l = readLunar();
+      if (!l) return;
+      const c = lunarToSolar(l.y, l.m, l.isLeap, l.d);
+      const t = ($("lunar-time").value || "08:00").split(":").map(Number);
+      s = { ...c, h: t[0], mi: t[1] };
+    } catch { return; }
+  }
+  const inRange = isInDST({ ...s, s: 0 });
+  wrap.hidden = !inRange;
+  note.hidden = !inRange;
+  if (inRange) {
+    note.classList.add("warn");
+    note.textContent = "出生时刻落在 1986–1991 中国夏令时区间；默认已按夏令时校正（−60 分钟），可手动关闭。";
+  }
+}
+
+/* ---------- 历史 ---------- */
+function loadHistory() {
+  try { return JSON.parse(localStorage.getItem("ziyunge_history") || "[]"); } catch { return []; }
+}
+function renderHistory() {
+  const list = loadHistory();
+  $("history").hidden = !list.length;
+  $("history-list").innerHTML = list.map((h, i) =>
+    `<button type="button" class="history-item" data-h="${i}">${esc(h.label)}</button>`).join("");
+}
+function saveHistory(entry) {
+  const list = loadHistory().filter((x) => x.label !== entry.label);
+  list.unshift(entry);
+  localStorage.setItem("ziyunge_history", JSON.stringify(list.slice(0, 6)));
+  renderHistory();
+}
+$("history-list").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-h]");
+  if (!btn) return;
+  const h = loadHistory()[+btn.dataset.h];
+  if (!h) return;
+  $("solar-date").value = `${h.y}-${pad(h.m)}-${pad(h.d)}`;
+  $("solar-time").value = `${pad(h.h)}:${pad(h.mi)}`;
+  $("gender").value = h.gender;
+  $("zi-sect").value = String(h.ziSect);
+  $("true-solar").checked = h.trueSolar;
+  $("dst").checked = h.dstEnabled;
+  $("full-name").value = h.name || "";
+  if (h.cityLabel) $("city").value = h.cityLabel;
+  setMode("solar");
+  run();
+});
+
+/* ---------- 提交 ---------- */
+$("run").addEventListener("click", run);
+$("back").addEventListener("click", () => {
+  $("result").hidden = true;
+  $("form-panel").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+$("sample").addEventListener("click", () => {
+  $("solar-date").value = "1990-05-15";
+  $("solar-time").value = "08:00";
+  $("gender").value = "male";
+  $("city").value = "北京 · 北京市";
+  $("full-name").value = "欧阳明";
+  $("dst").checked = true;
+  setMode("solar");
+  updateDstNote();
+  run();
+});
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("on");
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove("on"), 2600);
+}
+
+function run() {
+  let solar;
+  if (mode === "lunar") {
+    const l = readLunar();
+    if (!l) return;
+    const s = lunarToSolar(l.y, l.m, l.isLeap, l.d);
+    const t = ($("lunar-time").value || "08:00").split(":").map(Number);
+    solar = { ...s, h: t[0], mi: t[1] };
+  } else {
+    solar = readSolar();
+  }
+  if (!(solar.y >= 1900 && solar.y <= 2100)) { toast("年份需在 1900–2100 之间"); return; }
+  const city = resolveCity($("city").value);
+  const longitude = city ? city.lon : 120;
+  const trueSolar = $("true-solar").checked;
+  const dstEnabled = $("dst").checked;
+
+  let bazi;
+  try {
+    bazi = computeBazi({
+      ...solar, gender: $("gender").value, longitude, trueSolar, dstEnabled,
+      ziHourSect: +$("zi-sect").value, cityName: city ? city.name : ""
+    });
+  } catch (e) {
+    toast("排盘失败：" + e.message);
+    return;
+  }
+
+  const nameText = $("full-name").value.trim();
+  const nameResult = nameText ? analyzeName(nameText, bazi, customStrokes) : null;
+  const report = buildReport(bazi, nameResult && nameResult.valid ? nameResult : null);
+  current = { bazi, nameResult, report, solar, city, nameText };
+
+  renderAll();
+  $("form-panel").hidden = true;
+  $("result").hidden = false;
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  const label = `${solar.y}-${pad(solar.m)}-${pad(solar.d)} ${pad(solar.h)}:${pad(solar.mi)} · ${$("gender").value === "male" ? "男" : "女"}${nameText ? " · " + nameText : ""}`;
+  saveHistory({
+    label, y: solar.y, m: solar.m, d: solar.d, h: solar.h, mi: solar.mi,
+    gender: $("gender").value, ziSect: +$("zi-sect").value,
+    trueSolar, dstEnabled, name: nameText, cityLabel: city ? city.label : ""
+  });
+}
+
+/* ---------- 渲染 ---------- */
+function pillarCard(p) {
+  return `<div class="pillar">
+    <div class="pos">${esc(p.name)}</div>
+    <div class="gz"><span class="g">${esc(p.stem)}</span><span>${esc(p.branch)}</span></div>
+    <div class="meta">${esc(p.tenGod)} · ${esc(p.stemElement)}${esc(p.branchElement)}</div>
+  </div>`;
+}
+
+function renderAll() {
+  const { bazi, nameResult, report, city } = current;
+  const ci = bazi.calendarInfo;
+  const pillars = bazi.pillars;
+  const nameTxt = nameResult && nameResult.valid ? `姓名 ${nameResult.name} · ${nameResult.score} 分（${nameResult.level}）` : nameResult ? "姓名待校准" : "未填姓名";
+
+  $("summary").innerHTML = `
+    <div class="summary-card">
+      <div class="line1"><b>${pillars.map((p) => p.ganzhi).join(" · ")}</b><span class="tag good">${esc(bazi.dayMaster.stem)}${esc(bazi.dayMaster.element)}日主 · ${esc(bazi.strength.label)}</span></div>
+      <p>${esc(ci.solar.y)}-${pad(ci.solar.m)}-${pad(ci.solar.d)} ${pad(ci.solar.h)}:${pad(ci.solar.mi)} · ${esc(ci.lunar.text)} · ${city ? esc(city.label) : "未选城市（按 120°E）"}</p>
+      <p>用神 <b>${esc(bazi.favorable.yong)}</b> · 喜神 ${esc(bazi.favorable.xi || "—")} · 忌神 ${esc(bazi.favorable.ji)} ｜ ${esc(nameTxt)}</p>
+    </div>
+    <div class="summary-card">
+      <div class="line1"><b>四维概览</b><span class="tag">传统符号推演</span></div>
+      <p>${report.order.map((k) => `${dimLabel(k)} ${report[k].score}`).join(" · ")}</p>
+      <p>${esc(bazi.childLimit.years)} 年 ${esc(bazi.childLimit.months)} 月后起运（${esc(bazi.childLimit.startDate)}）· 大运 10 步</p>
+    </div>`;
+
+  $("pillars-mini").innerHTML = pillars.map(pillarCard).join("");
+
+  const factRows = [
+    ["公历", `${ci.solar.y}-${pad(ci.solar.m)}-${pad(ci.solar.d)} ${pad(ci.solar.h)}:${pad(ci.solar.mi)}`],
+    ["农历", ci.lunar.text],
+    ["标准北京时间", ci.stdTime],
+    ["真太阳时", `${ci.trueSolarTime}（${ci.dayTimeBasis}）`],
+    ["经度 / 校正", `${city ? city.lon + "°" : "120°"} / ${ci.trueSolarOffsetMin > 0 ? "+" : ""}${ci.trueSolarOffsetMin} 分钟`],
+    ["夏令时", ci.dst.inRange ? (ci.dst.applied ? "区间内 · 已扣 60 分钟" : "区间内 · 未校正") : "不在区间"],
+    ["距最近交节", `${ci.termMinutes} 分钟`],
+    ["距换时辰", `${ci.ziMinutes} 分钟`]
+  ];
+  $("facts").innerHTML = factRows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
+  $("critical-note").hidden = !ci.critical;
+  $("critical-note").textContent = ci.critical ? "临界：距交节或换时辰不足 5 分钟，不同历算口径结果可能不同。建议结合出生记录复核。" : "";
+
+  const rows = [
+    ["柱位", ...pillars.map((p) => p.name)],
+    ["天干", ...pillars.map((p) => p.stem)],
+    ["地支", ...pillars.map((p) => p.branch)],
+    ["十神", ...pillars.map((p) => p.tenGod)],
+    ["藏干", ...pillars.map((p) => p.hidden.map((h) => `${h.stem}·${h.tenGod}`).join("/"))],
+    ["五行", ...pillars.map((p) => `${p.stemElement}${p.branchElement}`)]
+  ];
+  $("pillars-detail").innerHTML = rows.map((r, i) =>
+    `<div class="prow${i === 0 ? " head" : ""}">${r.map((c, j) => `<div class="cell${i === 1 ? " gz" : ""}">${esc(c)}</div>`).join("")}</div>`).join("");
+
+  $("relations").innerHTML = bazi.relations.length
+    ? bazi.relations.map((r) => `<span class="tag ${/冲|刑|害|破/.test(r.type) ? "warn" : "good"}">${esc(r.type)} ${esc((r.chars || []).join(""))}${r.positions ? " · " + esc(r.positions.join("/")) : ""}</span>`).join("")
+    : '<span class="tag">原局无明显刑冲合害</span>';
+
+  const maxEl = [...ELEMENTS].sort((a, b) => bazi.wuxing.percent[b] - bazi.wuxing.percent[a])[0];
+  $("wuxing-bars").innerHTML = ELEMENTS.map((e) => {
+    const p = bazi.wuxing.percent[e];
+    return `<div class="bar-row">
+      <span class="el">${esc(e)}</span>
+      <span class="bar-track"><span class="bar-fill${e === maxEl ? " hi" : ""}" style="width:${clampPct(p).toFixed(1)}%"></span></span>
+      <span class="num">${p.toFixed(1)}%</span>
+    </div>`;
+  }).join("");
+
+  const sp = bazi.special;
+  $("strength-box").innerHTML = [
+    ["同党占比 S", `${bazi.strength.score.toFixed(2)}%`, ""],
+    ["身强弱", `${bazi.strength.label}${bazi.strength.critical ? "（临界）" : ""}`, "good"],
+    ["特殊格局", sp.cong ? "从格倾向（不翻转喜忌）" : sp.zhuan ? "专旺倾向（不翻转喜忌）" : "未触发", ""],
+    ["用神 / 喜神", `${bazi.favorable.yong} / ${bazi.favorable.xi || "—"}`, "good"],
+    ["忌神", bazi.favorable.ji, ""],
+    ["闲神", bazi.favorable.xian.join("、") || "—", ""]
+  ].map(([k, v, cls]) => `<div class="kv"><span>${esc(k)}</span><b class="${cls}">${esc(v)}</b></div>`).join("");
+
+  $("dims").innerHTML = report.order.map((k) => {
+    const d = report[k];
+    return `<article class="dim">
+      <div class="dim-head"><h3>${dimLabel(k)}</h3><span class="lv">${esc(d.levelLabel)}</span><span class="score">${d.score}</span></div>
+      <div class="tags">${d.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
+      ${d.baziEvidence.map((e) => `<p class="ev">${esc(e)}</p>`).join("")}
+      <p>${esc(d.objectiveAnalysis)}</p>
+      <p class="ev">${esc(d.nameFactor)}</p>
+      <ul>${d.actionableTips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <p class="note">${esc(d.boundaryNote)}</p>
+    </article>`;
+  }).join("");
+
+  renderTrend(bazi);
+  renderName(nameResult, bazi);
+
+  $("audit").innerHTML = bazi.auditTrail.map((a) =>
+    `<details><summary>${esc(a.title)}</summary><div style="font-size:.75rem;color:var(--muted);margin-top:6px">${esc(a.detail)}</div></details>`).join("");
+}
+
+function dimLabel(k) {
+  return { health: "健康", wealth: "财富", career: "事业", marriage: "婚姻" }[k];
+}
+
+function renderTrend(bazi) {
+  const dayun = bazi.dayun;
+  const ln = bazi.liunian;
+  const W = 640, H = 220, PL = 34, PR = 12, PT = 16, PB = 30;
+  const iw = W - PL - PR, ih = H - PT - PB;
+  const x = (i, n) => PL + (n <= 1 ? 0 : (i * iw) / (n - 1));
+  const y = (v) => PT + ih - (v / 100) * ih;
+  const line = (arr, key, color) => arr.map((d, i) => `${i ? "L" : "M"}${x(i, arr.length).toFixed(1)},${y(d[key]).toFixed(1)}`).join(" ");
+  const grid = [0, 25, 50, 75, 100].map((v) =>
+    `<line x1="${PL}" y1="${y(v)}" x2="${W - PR}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/>
+     <text x="${PL - 6}" y="${y(v) + 3}" fill="#666d7d" font-size="9" text-anchor="end">${v}</text>`).join("");
+  const pts = (arr, key, color) => arr.map((d, i) =>
+    `<circle cx="${x(i, arr.length)}" cy="${y(d[key])}" r="2.6" fill="${color}"/>`).join("");
+  const labels = dayun.map((d, i) => `<text x="${x(i, dayun.length)}" y="${H - 12}" fill="#666d7d" font-size="9" text-anchor="middle">${d.startAge}</text>`).join("");
+  const years = ln.map((d, i) => `<text x="${x(i, ln.length)}" y="${H - 1}" fill="#4d5361" font-size="8" text-anchor="middle">${String(d.year).slice(2)}</text>`).join("");
+  const polylines = `
+    <path d="${line(dayun, "score", "#d4af37")}" fill="none" stroke="#d4af37" stroke-width="2"/>
+    <path d="${line(ln, "score", "#7fb8a4")}" fill="none" stroke="#7fb8a4" stroke-width="2" stroke-dasharray="4 3"/>`;
+  $("trend-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="大运与流年评分趋势">
+    ${grid}${polylines}${pts(dayun, "score", "#d4af37")}${pts(ln, "score", "#7fb8a4")}${labels}${years}
+  </svg>`;
+
+  $("dayun-list").innerHTML = dayun.map((d) =>
+    `<button type="button" class="dayun-item" data-d="${d.index}"><span>${d.startAge}–${d.endAge}</span><b>${esc(d.ganzhi)}</b><span>${d.score}</span></button>`).join("");
+  showDayun(0);
+}
+
+function showDayun(idx) {
+  const bazi = current.bazi;
+  const d = bazi.dayun[idx];
+  if (!d) return;
+  document.querySelectorAll(".dayun-item").forEach((el) => el.classList.toggle("on", +el.dataset.d === d.index));
+  $("dayun-detail").innerHTML = `<b style="color:var(--gold)">第 ${d.index} 步大运 ${esc(d.ganzhi)}</b>（${d.startAge}–${d.endAge} 岁）· 评分 ${d.score}
+    ｜ 天干 ${esc(d.stemElement)} · 地支 ${esc(d.branchElement)}
+    ｜ 用神 ${esc(bazi.favorable.yong)} / 喜神 ${esc(bazi.favorable.xi || "—")} / 忌神 ${esc(bazi.favorable.ji)}
+    <br><span style="color:var(--dim)">评分规则：基础 50，天干用神 +20 / 喜神 +10 / 忌神 −20，地支本气减半，与原局日支或月支六冲每处 −10。</span>`;
+}
+$("dayun-list").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-d]");
+  if (btn) showDayun(+btn.dataset.d - 1);
+});
+
+/* ---------- 姓名 ---------- */
+function renderName(nr, bazi) {
+  const box = $("name-body");
+  if (!nr) { box.innerHTML = '<p class="hint">填写姓名后显示康熙笔画、三才五格与八字喜用补益匹配。</p>'; return; }
+  if (!nr.valid) {
+    if (nr.unknownChars && nr.unknownChars.length) {
+      box.innerHTML = `<p class="hint warn">以下生僻字未收录，请手动校准笔画与五行：</p>
+        <div class="unknown-box" id="unknown-box">${nr.unknownChars.map((ch, i) => `
+          <div class="row" data-ch="${esc(ch)}">
+            <b style="font-family:var(--serif);font-size:1.05rem">${esc(ch)}</b>
+            <label>笔画 <input type="number" min="1" max="60" class="u-strokes" value="${customStrokes[ch] && Number.isFinite(+customStrokes[ch].strokes) && +customStrokes[ch].strokes > 0 ? Math.min(60, Math.max(1, Math.round(+customStrokes[ch].strokes))) : ""}" placeholder="如 12"></label>
+            <label>五行 <select class="u-element">${ELEMENTS.map((e) => `<option value="${e}" ${customStrokes[ch] && customStrokes[ch].element === e ? "selected" : ""}>${e}</option>`).join("")}</select></label>
+          </div>`).join("")}
+          <div class="row"><button type="button" id="save-unknown">保存并重算</button></div>
+        </div>`;
+      $("save-unknown").addEventListener("click", () => {
+        document.querySelectorAll("#unknown-box .row[data-ch]").forEach((row) => {
+          const ch = row.dataset.ch;
+          const st = +row.querySelector(".u-strokes").value;
+          const el = row.querySelector(".u-element").value;
+          if (st > 0) customStrokes[ch] = { strokes: st, element: el };
+        });
+        localStorage.setItem("ziyunge_custom_strokes", JSON.stringify(customStrokes));
+        const next = analyzeName(current.nameText, current.bazi, customStrokes);
+        current.nameResult = next;
+        current.report = buildReport(current.bazi, next.valid ? next : null);
+        renderAll();
+        toast("已保存手动校准");
+      });
+    } else {
+      box.innerHTML = `<p class="hint warn">${esc(nr.message || "姓名无法解析")}</p>`;
+    }
+    return;
+  }
+  const g = nr.grids;
+  box.innerHTML = `
+    <div class="name-grid">
+      ${[["天格", g.tian], ["人格", g.ren], ["地格", g.di], ["外格", g.wai], ["总格", g.zong]].map(([k, v]) =>
+        `<div class="name-cell"><span class="k">${k}</span><span class="v">${v.num}</span><span class="e">${v.element}</span></div>`).join("")}
+    </div>
+    <div class="char-list">${nr.chars.map((c) => `<span class="char-pill"><b>${esc(c.char)}</b> ${c.strokes}画 · ${esc(c.element)} <span style="color:var(--dim)">${esc(c.source)}</span></span>`).join("")}</div>
+    <div class="kv-grid">
+      <div class="kv"><span>复姓识别</span><b>${nr.isCompound ? "是（" + esc(nr.surname) + "）" : "单姓"}</b></div>
+      <div class="kv"><span>三才配置</span><b>${esc(nr.sancai.join(" · "))} · ${nr.sancaiScore} 分</b></div>
+      <div class="kv"><span>喜用补益匹配</span><b class="good">${nr.match} 分</b></div>
+      <div class="kv"><span>姓名综合</span><b class="good">${nr.score} 分 · ${esc(nr.level)}</b></div>
+    </div>
+    ${nr.auditTrail.map((a) => `<details><summary>${esc(a.title)}</summary><div style="font-size:.75rem;color:var(--muted);margin-top:4px">${esc(a.detail)}</div></details>`).join("")}
+    <p class="hint">康熙笔画优先按显性部首取五行，无显性部首时按笔画尾数取象；五格与三才为传统姓名学模型，仅作结构参考。</p>`;
+}
+
+/* ---------- 初始化 ---------- */
+setCityNote(resolveCity($("city").value));
+syncLunarDays();
+updateDstNote();
+renderHistory();

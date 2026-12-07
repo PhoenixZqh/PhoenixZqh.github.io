@@ -2,774 +2,170 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>紫云算命馆 · 数字磁场 八字 卜卦</title>
-<style>
-:root{
-  --bg:#0b0e16;--panel:#131826;--panel2:#1a2133;--line:rgba(212,175,85,.22);
-  --text:#e8e6df;--muted:#9a9aa0;--dim:#5c5f6b;
-  --gold:#d4af37;--gold-weak:rgba(212,175,85,.35);--flame:#c2570f;--ink:#2a2f3e;
-  --ok:#4ade80;--bad:#f87171;--blue:#60a5fa;
-  --sans:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
-  --serif:"Noto Serif SC","Songti SC",serif;
-  --mono:ui-monospace,Menlo,Consolas,monospace;
-}
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;font-family:var(--sans);color:var(--text);font-size:15px;line-height:1.6;background:var(--bg);min-height:100vh}
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
-  background:radial-gradient(600px 400px at 80% -10%, rgba(212,175,85,.08), transparent 50%),
-            radial-gradient(500px 350px at -10% 10%, rgba(194,87,15,.10), transparent 50%);
-  background-size:120% 120%;}
-.wrap{max-width:430px;margin:0 auto;padding:12px 12px 96px}
-header{display:flex;align-items:center;gap:8px;padding:10px 2px 4px}
-h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px;letter-spacing:.02em}
-.sub{font-family:var(--mono);font-size:.68rem;color:var(--muted);letter-spacing:.16em}
-.grp{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin:10px 0;box-shadow:0 8px 24px rgba(0,0,0,.35)}
-.grp h4{margin:0 0 10px;font-size:.82rem;color:var(--gold);letter-spacing:.12em;display:flex;justify-content:space-between;align-items:center;text-transform:uppercase}
-.grp h4 small{font-size:.62rem;color:var(--dim);font-weight:400;text-transform:none}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--muted);font-size:.78rem;padding:6px 12px;border-radius:999px;cursor:pointer;transition:all .2s;font:inherit}
-.chip:hover{color:var(--gold);border-color:var(--gold-weak)}
-.chip.on{color:#fff;border-color:transparent;background:linear-gradient(120deg,#d4af37,#b8860b);box-shadow:0 4px 12px rgba(212,175,85,.35)}
-.btn{border:none;border-radius:14px;cursor:pointer;font:inherit;font-weight:700;font-size:.82rem;letter-spacing:.04em;padding:10px 14px;transition:transform .15s, opacity .2s;white-space:nowrap}
-.btn:active{transform:scale(.96)}
-.gen{flex:1;color:#5a3a00;background:linear-gradient(120deg,#d4af37,#f0c96b);box-shadow:0 6px 20px rgba(212,175,85,.4)}
-.rand{flex:none;width:110px;color:var(--gold);background:rgba(255,255,255,.06);border:1px solid var(--line)}
-.rand:hover{background:rgba(212,175,85,.15)}
-.hint{font-family:var(--mono);font-size:.66rem;color:var(--dim);text-align:center;margin:6px 0 4px;line-height:1.6}
-.toast{position:fixed;left:50%;bottom:78px;transform:translateX(-50%) translateY(20px);background:#0b0e16;color:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 18px;opacity:0;pointer-events:none;transition:.3s;z-index:99;max-width:86%;text-align:center;font-size:.82rem}
-.toast.on{opacity:1;transform:translateX(-50%)}
-nav.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(11,14,22,.92);backdrop-filter:blur(12px);border-top:1px solid var(--line);display:flex;z-index:20}
-nav.tabs button{flex:1;border:none;background:none;font:inherit;font-size:.7rem;color:var(--dim);padding:8px 0 10px;cursor:pointer}
-nav.tabs button .ico{display:block;font-size:1.05rem;margin-bottom:1px}
-nav.tabs button.on{color:var(--gold);font-weight:700}
-
-/* 共享结构 */
-section{display:none}
-section.on{display:block}
-.field{margin:8px 0}
-.field label{display:block;font-size:.72rem;color:var(--muted);margin-bottom:4px;font-family:var(--mono)}
-.field input{width:100%;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);color:var(--text);padding:8px 10px;font:inherit;font-size:.9rem}
-.field input:focus{outline:none;border-color:var(--gold-weak)}
-.kv{display:flex;justify-content:space-between;gap:10px;margin:6px 0;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.04)}
-.kv .k{font-size:.78rem;color:var(--dim);font-family:var(--mono)}
-.kv .v{font-size:.86rem;color:var(--text);min-width:0;text-align:right;word-break:break-all}
-.kv .v b{color:var(--gold)}
-.star{display:inline-block;font-family:var(--serif);font-size:.95rem;font-weight:700}
-
-/* 八星卡片 */
-.star-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
-.star-card{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:rgba(255,255,255,.03)}
-.star-card .s-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
-.star-card .name{font-weight:700;color:var(--gold)}
-.star-card .tag{font-size:.64rem;padding:1px 8px;border-radius:999px;background:rgba(212,175,85,.15);color:var(--gold);border:1px solid var(--gold-weak)}
-.star-card .desc{font-size:.78rem;color:var(--muted);line-height:1.6;margin-top:4px}
-.star-card .desc b{color:var(--text)}
-
-/* 数字组合 */
-.num-row{display:flex;gap:6px;margin:8px 0}
-.num-cell{flex:1;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.04);color:var(--text);text-align:center;padding:10px 4px;font-family:var(--mono);font-size:1.1rem;font-weight:700}
-.num-cell .lbl{font-size:.64rem;color:var(--dim);display:block;margin-bottom:2px}
-
-/* 八字排盘 */
-.bazi{display:flex;gap:10px;margin:8px 0}
-.pillar{flex:1;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:10px 8px;text-align:center}
-.pillar .pos{font-family:var(--mono);font-size:.64rem;color:var(--dim);margin-bottom:6px}
-.pillar .ganzhi{font-family:var(--serif);font-size:1.6rem;font-weight:800;line-height:1;margin-bottom:4px}
-.pillar .ganzhi .gan{color:var(--gold)}
-.pillar .ganzhi .zhi{color:var(--text)}
-.pillar .wu{font-size:.7rem;color:var(--muted);font-family:var(--mono)}
-.pillar .ts{font-size:.72rem;color:var(--blue);margin-top:4px}
-.shens{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.shen{flex:1 1 48%;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.03);padding:8px 10px;text-align:center}
-.shen .name{font-size:.7rem;color:var(--dim);font-family:var(--mono);display:block}
-.shen .val{font-size:.95rem;color:var(--text);font-weight:700;display:block}
-.empty{text-align:center;color:var(--dim);font-size:.86rem;padding:20px 0;font-family:var(--serif)}
-
-/* 六爻 */
-.coins{display:flex;justify-content:center;gap:8px;margin:10px 0}
-.coin{width:44px;height:44px;border-radius:50%;border:2px solid var(--line);background:var(--panel2);display:flex;align-items:center;justify-content:center;font-size:1.25rem;color:var(--text);font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.3)}
-.coin.yin{color:var(--flame);border-color:var(--flame);background:rgba(194,87,15,.15)}
-.coin.yang{color:var(--ok);border-color:var(--ok);background:rgba(74,222,128,.15)}
-.line{width:140px;height:24px;border-radius:4px;margin:6px auto;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-family:var(--mono);font-size:.78rem;position:relative;overflow:hidden;box-shadow:0 2px 6px rgba(0,0,0,.3)}
-.line.yin{background:var(--flame)}
-.line.yang{background:var(--ok)}
-.line.old{filter:brightness(1.15)}
-.line::after{content:"";position:absolute;inset:0;opacity:0;background:rgba(255,255,255,.3);transition:opacity .2s}
-.line.reveal::after{opacity:1}
-.hex-title{font-family:var(--serif);font-size:1.05rem;font-weight:700;color:var(--gold);margin:10px 0 4px}
-.hex-mean{color:var(--muted);font-size:.84rem;line-height:1.7;margin:0 0 8px}
-.changing{font-family:var(--mono);font-size:.7rem;color:var(--flame);margin-top:6px}
-
-/* 星座 */
-.zodiacs{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0}
-.zodiac{border:1px solid var(--line);background:var(--panel2);border-radius:12px;padding:8px 6px;cursor:pointer;transition:.2s;display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.72rem}
-.zodiac:hover{border-color:var(--gold-weak);background:rgba(212,175,85,.1)}
-.zodiac.on{border-color:var(--gold);background:linear-gradient(120deg,#d4af37,#b8860b);color:#5a3a00}
-.zodiac .ico{font-size:1.2rem}
-.zodiac .zday{font-family:var(--serif);font-size:1.05rem;font-weight:700;margin:6px 0 2px}
-.zodiac .zscore{font-family:var(--mono);font-size:.72rem;color:var(--gold)}
-.zadv{font-size:.7rem;color:var(--muted);text-align:center;line-height:1.5;min-height:3.2em}
-
-/* 免责声明 */
-.disclaimer{font-family:var(--mono);font-size:.64rem;color:var(--dim);text-align:center;margin-top:14px;line-height:1.6;border-top:1px solid var(--line);padding-top:10px}
-
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>紫云阁 · 生辰八字与姓名分析</title>
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-
 <div class="wrap">
-  <header>
-    <h1>🔮 紫云算命馆</h1>
-    <div class="sub">数字磁场 · 四柱八字 · 六爻卜卦</div>
+  <header class="top">
+    <div>
+      <h1>紫云阁</h1>
+      <p class="sub">生辰八字 · 姓名结构 · 透明推导</p>
+    </div>
+    <span class="privacy">本地计算 · 不上传</span>
   </header>
 
-  <!-- 数字磁场 -->
-  <section class="on" id="sec-field">
-    <div class="grp">
-      <h4>手机号数字磁场 <small>八星磁场 · 取后四位组合</small></h4>
-      <div class="field"><label>手机号码</label><input type="tel" id="phone" placeholder="例如 13800138000" maxlength="11"></div>
-      <div class="btn gen" style="width:100%" onclick="app.calcField()">计算磁场</div>
-      <div id="field-out"></div>
-    </div>
-  </section>
-
-  <!-- 四柱八字 -->
-  <section id="sec-bazi">
-    <div class="grp">
-      <h4>四柱八字排盘 <small>年月立春/节气为界 · 精确排盘</small></h4>
-      <div class="field"><label>公历生日</label><input type="datetime-local" id="bazi-datetime"></div>
-      <div class="field"><label>性别</label>
-        <div class="chips"><div class="chip on" onclick="app.setGender('m')" id="g-m">男</div><div class="chip" onclick="app.setGender('f')" id="g-f">女</div></div>
+  <main>
+    <section class="panel" id="form-panel" aria-label="出生信息">
+      <div class="cal-tabs" role="tablist">
+        <button type="button" class="chip on" id="tab-solar" role="tab" aria-selected="true">公历</button>
+        <button type="button" class="chip" id="tab-lunar" role="tab" aria-selected="false">农历</button>
+        <span class="cal-note" id="cal-note">按公历填写</span>
       </div>
-      <div class="btn gen" style="width:100%" onclick="app.calcBazi()">排盘</div>
-      <div id="bazi-out"></div>
-    </div>
-  </section>
 
-  <!-- 六爻卜卦 -->
-  <section id="sec-yi">
-    <div class="grp">
-      <h4>六爻卜卦 <small>三枚铜币连摇六次 · 自下而上成卦</small></h4>
-      <div class="coins" id="coins"></div>
-      <div id="hex"></div>
-      <div id="hex-out"></div>
-      <div class="btn gen" id="btn-yi" style="margin-top:10px" onclick="app.shakeYi()">摇卦</div>
-      <div class="hint" id="hint-yi">点击「摇卦」开始</div>
-    </div>
-  </section>
+      <div id="solar-fields" class="grid-2">
+        <label class="field">
+          <span>出生日期</span>
+          <input type="date" id="solar-date" value="1990-05-15">
+        </label>
+        <label class="field">
+          <span>出生时间</span>
+          <input type="time" id="solar-time" value="08:00">
+        </label>
+      </div>
 
-  <!-- 抽签求签 -->
-  <section id="sec-lots">
-    <div class="grp">
-      <h4>抽签求签 <small>摇一摇签筒 · 抽取今日签文</small></h4>
-      <div class="btn gen" style="width:100%" onclick="app.drawLot()">摇签</div>
-      <div class="q" id="lot-q" style="display:none"><span class="num" id="lot-num"></span><span id="lot-text"></span></div>
-      <div class="result" id="lot-result" style="display:none"></div>
-    </div>
-  </section>
+      <div id="lunar-fields" class="grid-3" hidden>
+        <label class="field"><span>农历年</span><select id="lunar-year"></select></label>
+        <label class="field"><span>月</span><select id="lunar-month"></select></label>
+        <label class="field"><span>日</span><select id="lunar-day"></select></label>
+        <label class="field check"><input type="checkbox" id="lunar-leap"> 闰月</label>
+        <label class="field"><span>出生时间</span><input type="time" id="lunar-time" value="08:00"></label>
+      </div>
 
-  <!-- 星座运势 -->
-  <section id="sec-zodiac">
-    <div class="grp">
-      <h4>星座运势 <small>选择你的星座 · 查看今日运势</small></h4>
-      <div class="zodiacs" id="zodiacs"></div>
-      <div id="zodiac-out"></div>
-    </div>
-  </section>
+      <div class="grid-2">
+        <label class="field">
+          <span>性别</span>
+          <select id="gender">
+            <option value="male">男</option>
+            <option value="female">女</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>出生城市（真太阳时）</span>
+          <input id="city" list="city-list" placeholder="输入城市名，如 乌鲁木齐" autocomplete="off">
+          <datalist id="city-list"></datalist>
+        </label>
+      </div>
+
+      <div class="grid-2">
+        <label class="field">
+          <span>子时流派</span>
+          <select id="zi-sect">
+            <option value="1">早子时（23:00 换日）</option>
+            <option value="2">晚子时（00:00 换日）</option>
+          </select>
+        </label>
+        <label class="field">
+          <span>姓名（选填，用于五格分析）</span>
+          <input id="full-name" placeholder="如 欧阳明" autocomplete="off">
+        </label>
+      </div>
+
+      <div class="switches">
+        <label class="check"><input type="checkbox" id="true-solar" checked> 启用真太阳时校正</label>
+        <label class="check" id="dst-wrap"><input type="checkbox" id="dst" checked> 夏令时自动校正（−60 分钟）</label>
+      </div>
+      <p class="hint" id="dst-note" hidden></p>
+      <p class="hint" id="city-note" hidden></p>
+
+      <div class="actions">
+        <button type="button" class="btn primary" id="run">开始分析</button>
+        <button type="button" class="btn ghost" id="sample">填示例</button>
+      </div>
+      <div class="history" id="history" hidden>
+        <span class="history-title">最近分析</span>
+        <div id="history-list"></div>
+      </div>
+    </section>
+
+    <section id="result" hidden>
+      <nav class="anchors" aria-label="结果导航">
+        <a href="#sec-overview">总览</a>
+        <a href="#sec-pillars">四柱</a>
+        <a href="#sec-wuxing">五行</a>
+        <a href="#sec-dims">四维</a>
+        <a href="#sec-trend">趋势</a>
+        <a href="#sec-name">姓名</a>
+        <button type="button" id="back">返回修改</button>
+      </nav>
+
+      <div class="summary" id="summary"></div>
+
+      <section class="panel" id="sec-overview">
+        <h2>总览 <small>天文历法确定值</small></h2>
+        <div class="pillars" id="pillars-mini"></div>
+        <dl class="facts" id="facts"></dl>
+        <p class="boundary" id="critical-note" hidden></p>
+      </section>
+
+      <section class="panel" id="sec-pillars">
+        <h2>四柱详盘 <small>十神 · 藏干</small></h2>
+        <div class="pillar-table" id="pillars-detail"></div>
+        <div class="relation" id="relations"></div>
+      </section>
+
+      <section class="panel" id="sec-wuxing">
+        <h2>五行与喜用 <small>扶抑法简化模型</small></h2>
+        <div class="bars" id="wuxing-bars"></div>
+        <div class="kv-grid" id="strength-box"></div>
+        <p class="hint">首期不计合化、不计调候；扶抑法为常见流派之一，并非唯一标准。</p>
+      </section>
+
+      <section class="panel" id="sec-dims">
+        <h2>四维分析 <small>传统命理符号推演</small></h2>
+        <div class="dims" id="dims"></div>
+      </section>
+
+      <section class="panel" id="sec-trend">
+        <h2>大运与流年 <small>评分 0–100</small></h2>
+        <div class="trend-legend"><span class="dot dayun"></span>大运 <span class="dot liunian"></span>流年</div>
+        <div class="chart" id="trend-chart"></div>
+        <div class="dayun-list" id="dayun-list"></div>
+        <div class="dayun-detail" id="dayun-detail"></div>
+      </section>
+
+      <section class="panel" id="sec-name">
+        <h2>姓名分析 <small>康熙笔画 · 三才五格</small></h2>
+        <div id="name-body"></div>
+      </section>
+
+      <section class="panel" id="sec-audit">
+        <h2>展开算法推导依据 <small>auditTrail</small></h2>
+        <div id="audit"></div>
+        <details class="facts-detail">
+          <summary>时间口径与计算约定</summary>
+          <ul>
+            <li>年柱、月柱、起运用标准北京时间（已扣夏令时，不加经度偏移），因节气为绝对天文时刻。</li>
+            <li>日柱、时柱、早/晚子时判断用真太阳时；关闭时改用标准北京时间。</li>
+            <li>真太阳时 = 北京时间 + 经度偏移 + 均时差，跨日由 SolarTime.next 自动处理。</li>
+            <li>五行权重：四天干各 1.0；四地支按藏干合计 1.0，月支 ×2.0；总分 9.0。</li>
+            <li>本页全部计算在浏览器本地完成，无网络请求。</li>
+          </ul>
+        </details>
+      </section>
+
+      <section class="panel science">
+        <h2>科学边界声明</h2>
+        <p>页面把「天文历法确定值」（节气、干支、真太阳时）与「传统命理符号推演」（五行强弱、十神、五格）明确区分。后者属于文化与传统模型，不是科学预测，不构成医疗、投资、婚姻或职业建议。请把它当作自我观察的一个视角，而非结论。</p>
+      </section>
+    </section>
+  </main>
+
+  <footer class="foot">紫云阁 v4 · 纯前端静态页面 · 数据仅保存在本机</footer>
+  <div class="toast" id="toast" role="status"></div>
 </div>
-
-<nav class="tabs">
-  <button class="on" onclick="app.tab('field')"><span class="ico">📱</span>数字磁场</button>
-  <button onclick="app.tab('bazi')"><span class="ico">📅</span>四柱八字</button>
-  <button onclick="app.tab('yi')"><span class="ico">🪙</span>六爻卜卦</button>
-  <button onclick="app.tab('lots')"><span class="ico">🎋</span>抽签求签</button>
-  <button onclick="app.tab('zodiac')"><span class="ico">♈</span>星座</button>
-</nav>
-
-<div class="toast" id="toast"></div>
-
-<div class="disclaimer">本应用仅基于传统术数规则进行结构化排盘与数字磁场组合，结果供娱乐与文化参考，不构成医疗、法律、财务或其他现实决策建议。</div>
-
-<script>
-/* ================= 工具 ================= */
-var $ = function (id) { return document.getElementById(id); };
-var toast = function (msg) {
-  var t = $("toast"); t.textContent = msg; t.classList.add("on");
-  setTimeout(function () { t.classList.remove("on"); }, 1800);
-};
-var seedFromDate = function (d) {
-  var str = d.getFullYear() + "-" + (d.getMonth()+1) + "-" + d.getDate();
-  var h = 0;
-  for (var i = 0; i < str.length; i++) { h = ((h << 5) - h) + str.charCodeAt(i); h |= 0; }
-  return h;
-};
-var lcg = function (s) {
-  return function (max) { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % max; };
-};
-
-/* ================= 数字磁场（八星） ================= */
-var STARS = {
-  tianyi: { name: "天医星", tag: "大吉", desc: "主财运、健康、人缘。适合投资、合作、医疗、教育行业，贵人多，求财顺遂。" },
-  "yan nian": { name: "延年星", tag: "大吉", desc: "主权势、地位、长寿。适合管理、公务员、领导岗位，意志坚定，但要注意固执。" },
-  shengqi: { name: "生气星", tag: "吉", desc: "主生机、学习、创造力。适合文艺、教育、新兴行业，思维活跃，求财有进账。" },
-  fuwei: { name: "伏位星", tag: "平", desc: "主稳定、保守、积蓄。适合存款、养老、稳健行业，不求大成但求平安。" },
-  wugui: { name: "五鬼星", tag: "凶", desc: "主变动、聪明、是非。适合研究、技术、特种行业，思路敏捷但容易惹官非或口舌。" },
-  liusa: { name: "六煞星", tag: "凶", desc: "主忧愁、口舌、情感多变。适合服务、销售等与人交流行业，需注意情绪与人际矛盾。" },
-  "jue ming": { name: "绝命星", tag: "大凶", desc: "主破损、变故、起伏大。不宜单独作尾号，易有大起大落，需谨慎搭配化解。" }
-};
-var STAR_NUMS = {
-  tianyi: ["13","31","68","86","49","94","27","72"],
-  "yan nian": ["19","91","78","87","34","43","26","62"],
-  shengqi: ["14","41","67","76","38","83","29","92"],
-  fuwei: ["11","22","66","77","88","99","00"],
-  wugui: ["18","81","79","97","36","63","24","42"],
-  liusa: ["16","61","47","74","39","93","28","82"],
-  "jue ming": ["12","21","69","96","48","84","37","73"]
-};
-var starOf = function (n) {
-  for (var k in STAR_NUMS) { if (STAR_NUMS[k].indexOf(n) >= 0) return k; }
-  return null;
-};
-var calcField = function () {
-  var phone = $("phone").value.replace(/\s/g, "");
-  if (!/^1[3-9]\d{9}$/.test(phone)) { toast("请输入正确的11位手机号"); return; }
-  var tail = phone.slice(-4); // 后四位
-  var a = tail.slice(0, 2); // 第7、8位
-  var b = tail.slice(2, 4); // 第9、10位
-  var sa = starOf(a);
-  var sb = starOf(b);
-  var out = "";
-  out += '<div class="num-row">';
-  out += '<div class="num-cell"><span class="lbl">主星（第7-8位）</span>' + a + '</div>';
-  out += '<div class="num-cell"><span class="lbl">辅星（第9-10位）</span>' + b + '</div>';
-  out += '</div>';
-  out += '<div class="star-grid">';
-  out += '<div class="star-card"><div class="s-head"><span class="name">' + (sa ? STARS[sa].name : "—") + '</span><span class="tag">' + (sa ? STARS[sa].tag : "—") + '</span></div><div class="desc">' + (sa ? STARS[sa].desc : "无有效磁场") + '</div></div>';
-  out += '<div class="star-card"><div class="s-head"><span class="name">' + (sb ? STARS[sb].name : "—") + '</span><span class="tag">' + (sb ? STARS[sb].tag : "—") + '</span></div><div class="desc">' + (sb ? STARS[sb].desc : "无有效磁场") + '</div></div>';
-  out += '</div>';
-  // 组合评语
-  var combo = "";
-  if (sa && sb) {
-    if (sa === "tianyi" || sb === "tianyi") combo = "天医入局，主财运与健康佳，宜稳健理财。";
-    else if (sa === "jue ming" || sb === "jue ming") combo = "含绝命星，变数大，不宜单独作尾号，建议更换或搭配吉星化解。";
-    else if (sa === "yan nian" || sb === "yan nian") combo = "延年入局，主事业地位，宜从事管理或专业技术岗位。";
-    else if (sa === "wugui" || sb === "wugui") combo = "五鬼入局，聪明多变，适合研究技术，但需注意口舌是非。";
-    else if (sa === "liusa" || sb === "liusa") combo = "六煞入局，情感与人际多波折，宜以和为贵。";
-    else combo = "双星混合，吉凶相生，整体平稳。";
-  }
-  out += '<div class="star-card" style="margin-top:8px"><div class="s-head"><span class="name">组合评语</span><span class="tag">综合</span></div><div class="desc">' + combo + '</div></div>';
-  $("field-out").innerHTML = out;
-  toast("磁场计算完成：" + tail);
-};
-
-/* ================= 四柱八字 ================= */
-var GAN = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
-var ZHI = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
-var WUXING = { 甲:"木",乙:"木",丙:"火",丁:"火",戊:"土",己:"土",庚:"金",辛:"金",壬:"水",癸:"水",
-  子:"水",丑:"土",寅:"木",卯:"木",辰:"土",巳:"火",午:"火",未:"土",申:"金",酉:"金",戌:"土",亥:"水" };
-// 节气日期（公历月日），2000-2050 年近似值，用于确定月柱节令边界
-/* ---------- 历法与干支（四柱八字刚性计算） ---------- */
-var GAN_YEAR_START = 1984; // 甲子年
-var ZHI_YEAR_START = 1984; // 子年
-// 立春日期（公历日），2000-2050 近似值，用于年柱分界
-var JIEQI = {
-  "1": [20], "2": [4], "3": [6], "4": [5], "5": [6], "6": [6],
-  "7": [7], "8": [8], "9": [8], "10": [8], "11": [8], "12": [7]
-};
-var JIE_NAME = {
-  "1":"大寒","2":"立春","3":"惊蛰","4":"清明","5":"立夏","6":"芒种",
-  "7":"小暑","8":"立秋","9":"白露","10":"寒露","11":"立冬","12":"大雪"
-};
-
-// 命理年：立春为界，1月及2月立春前属上一年
-var cmdYear = function (y, m, d) {
-  var lc = JIEQI[String(m)] || 21;
-  if (m === 1) return y - 1;
-  if (m === 2 && d < lc) return y - 1;
-  return y;
-};
-var getYearGanZhi = function (y) {
-  var gi = (y - GAN_YEAR_START) % 10; if (gi < 0) gi += 10;
-  var zi = (y - ZHI_YEAR_START) % 12; if (zi < 0) zi += 12;
-  return GAN[gi] + ZHI[zi];
-};
-
-// 月支索引：寅=2,卯=3,...,子=0,丑=1
-var monthZhiIndex = function (m, d) {
-  // 返回 ZHI 数组索引（子=0,丑=1,寅=2,...,亥=11），用于显示地支
-  var lc = JIEQI[String(m)] || 21;
-  if (m === 1) return 1; // 丑
-  if (m === 2) return d < lc ? 1 : 2; // 立春前丑，立春后寅
-  if (m === 3) return 3; // 卯
-  if (m === 4) return 4; // 辰
-  if (m === 5) return 5; // 巳
-  if (m === 6) return 6; // 午
-  if (m === 7) return 7; // 未
-  if (m === 8) return 8; // 申
-  if (m === 9) return 9; // 酉
-  if (m === 10) return 10; // 戌
-  if (m === 11) return 11; // 亥
-  if (m === 12) return 0; // 子
-  return 1;
-};
-// 节令顺序索引：寅=0,卯=1,...,子=10,丑=11（正月寅月为起点）
-var zhiOrder = { "寅":0,"卯":1,"辰":2,"巳":3,"午":4,"未":5,"申":6,"酉":7,"戌":8,"亥":9,"子":10,"丑":11 };
-// 月干：五鼠遁，(年干索引*2+2+节令顺序) % 10
-var getMonthGanZhi = function (cy, m, d) {
-  var zi = monthZhiIndex(m, d);
-  var zc = ZHI[zi];
-  var order = zhiOrder[zc];
-  var yg = getYearGanZhi(cy).charAt(0);
-  var ygi = GAN.indexOf(yg);
-  var startGi = (ygi * 2 + 2) % 10;
-  var mgi = (startGi + order) % 10;
-  return GAN[mgi] + ZHI[zi];
-};
-
-// 日柱：基于 2000-01-01（庚午日）每天+1 推算；如有偏差可校准 baseGi/baseZi
-var getDayGanZhi = function (date) {
-  var base = new Date(2000, 0, 1); // 2000-01-01
-  var baseGi = 6; // 庚
-  var baseZi = 6; // 午
-  var diff = Math.floor((date - base) / 86400000);
-  var gi = (baseGi + diff) % 10; if (gi < 0) gi += 10;
-  var zi = (baseZi + diff) % 12; if (zi < 0) zi += 12;
-  return GAN[gi] + ZHI[zi];
-};
-
-// 时柱：时干由日干起（甲己还加甲...），时支由小时定
-var getTimeGanZhi = function (dayGz, hour) {
-  var dayGan = dayGz.charAt(0);
-  var startMap = { "甲":"甲","乙":"丙","丙":"戊","丁":"庚","戊":"壬","己":"甲","庚":"丙","辛":"戊","壬":"庚","癸":"壬" };
-  var startGi = GAN.indexOf(startMap[dayGan]);
-  var tz;
-  if (hour === 23 || hour === 0 || hour === 1) tz = 0;   // 子
-  else if (hour >= 3 && hour < 5) tz = 1;               // 丑
-  else if (hour >= 5 && hour < 7) tz = 2;               // 寅
-  else if (hour >= 7 && hour < 9) tz = 3;               // 卯
-  else if (hour >= 9 && hour < 11) tz = 4;              // 辰
-  else if (hour >= 11 && hour < 13) tz = 5;             // 巳
-  else if (hour >= 13 && hour < 15) tz = 6;             // 午
-  else if (hour >= 15 && hour < 17) tz = 7;             // 未
-  else if (hour >= 17 && hour < 19) tz = 8;             // 申
-  else if (hour >= 19 && hour < 21) tz = 9;             // 酉
-  else if (hour >= 21 && hour < 23) tz = 10;            // 戌
-  else tz = 11;                                         // 亥（不应发生）
-  var timeGan = GAN[(startGi + tz) % 10];
-  return timeGan + ZHI[tz];
-};
-
-// 十神：日主与目标干支的关系
-var shenOf = function (dayGan, targetGan) {
-  var sheng = { "木":"火","火":"土","土":"金","金":"水","水":"木" };
-  var ke = { "木":"土","火":"金","土":"水","金":"木","水":"火" };
-  var me = WUXING[dayGan];
-  var him = WUXING[targetGan];
-  if (targetGan === dayGan) return "比肩";
-  var yangGan = ["甲","丙","戊","庚","壬"];
-  var meYang = yangGan.indexOf(dayGan) >= 0;
-  if (sheng[me] === him) { return meYang ? "伤官" : "食神"; }
-  if (sheng[him] === me) { return meYang ? "偏印" : "正印"; }
-  if (ke[me] === him) { return meYang ? "七杀" : "正官"; }
-  if (ke[him] === me) { return meYang ? "偏财" : "正财"; }
-  return "比肩";
-};
-
-var calcBazi = function () {
-  var inp = $("bazi-datetime").value;
-  if (!inp) { toast("请选择生日时间"); return; }
-  var d = new Date(inp + ":00");
-  var year = d.getFullYear(), month = d.getMonth() + 1, day = d.getDate(), hour = d.getHours();
-  var cy = cmdYear(year, month, day);
-  var yearGz = getYearGanZhi(cy);
-  var monthGz = getMonthGanZhi(cy, month, day);
-  var dayGz = getDayGanZhi(d);
-  var timeGz = getTimeGanZhi(dayGz, hour);
-  var dayGan = dayGz.charAt(0);
-  var out = "";
-  out += '<div class="bazi">';
-  out += '<div class="pillar"><div class="pos">年柱</div><div class="ganzhi"><span class="gan">' + yearGz.charAt(0) + '</span><span class="zhi">' + yearGz.charAt(1) + '</span></div><div class="wu">' + WUXING[yearGz.charAt(0)] + ' ' + WUXING[yearGz.charAt(1)] + '</div><div class="ts">' + shenOf(dayGan, yearGz.charAt(0)) + '</div></div>';
-  out += '<div class="pillar"><div class="pos">月柱</div><div class="ganzhi"><span class="gan">' + monthGz.charAt(0) + '</span><span class="zhi">' + monthGz.charAt(1) + '</span></div><div class="wu">' + WUXING[monthGz.charAt(0)] + ' ' + WUXING[monthGz.charAt(1)] + '</div><div class="ts">' + shenOf(dayGan, monthGz.charAt(0)) + '</div></div>';
-  out += '<div class="pillar"><div class="pos">日柱</div><div class="ganzhi"><span class="gan">' + dayGz.charAt(0) + '</span><span class="zhi">' + dayGz.charAt(1) + '</span></div><div class="wu">' + WUXING[dayGz.charAt(0)] + ' ' + WUXING[dayGz.charAt(1)] + '</div><div class="ts">日主</div></div>';
-  out += '<div class="pillar"><div class="pos">时柱</div><div class="ganzhi"><span class="gan">' + timeGz.charAt(0) + '</span><span class="zhi">' + timeGz.charAt(1) + '</span></div><div class="wu">' + WUXING[timeGz.charAt(0)] + ' ' + WUXING[timeGz.charAt(1)] + '</div><div class="ts">' + shenOf(dayGan, timeGz.charAt(0)) + '</div></div>';
-  out += '</div>';
-  out += '<div class="shens">';
-  var targets = [
-    { name: "年干", g: yearGz.charAt(0) },
-    { name: "月干", g: monthGz.charAt(0) },
-    { name: "日支", g: dayGz.charAt(1) },
-    { name: "时干", g: timeGz.charAt(0) },
-    { name: "时支", g: timeGz.charAt(1) }
-  ];
-  targets.forEach(function (t) {
-    out += '<div class="shen"><span class="name">' + t.name + '</span><span class="val">' + shenOf(dayGan, t.g) + '</span></div>';
-  });
-  out += '</div>';
-  var meWu = WUXING[dayGan];
-  var ling = { "木":"寅","火":"巳","土":"辰","金":"申","水":"亥" };
-  var getsLing = monthGz.charAt(1) === ling[meWu];
-  var strong = getsLing ? "旺相" : "休囚";
-  out += '<div class="kv"><span class="k">日主五行</span><span class="v"><b>' + meWu + '</b></span></div>';
-  out += '<div class="kv"><span class="k">月令强弱</span><span class="v"><b>' + strong + '</b>' + (getsLing ? "（得令）" : "（未得令）") + '</span></div>';
-  out += '<div class="kv"><span class="k">格局提示</span><span class="v">' + (strong === "旺相" ? "日主得令，身强，宜泄耗、官杀制约。" : "日主未得令，身弱，宜印星生助、比肩帮身。") + '</span></div>';
-  $("bazi-out").innerHTML = out;
-  toast("八字排盘完成");
-};
-var setGender = function (g) {
-  $("g-m").classList.toggle("on", g === "m");
-  $("g-f").classList.toggle("on", g === "f");
-};
-
-/* ================= 六爻卜卦 ================= */
-var HEX = [
-  "乾为天","坤为地","水雷屯","山水蒙","水天需","天水讼","地水师","水地比","风天小畜","天泽履",
-  "地天泰","天地否","天火同人","火天大有","地山谦","雷地豫","泽雷随","山风蛊","地泽临","风地观",
-  "火雷噬嗑","山火贲","山地剥","地雷复","天雷无妄","山天大畜","山雷颐","泽风大过","坎为水","离为火",
-  "泽山咸","雷风恒","天山遁","雷天大壮","火地晋","地火明夷","风火家人","火泽睽","水山蹇","雷水解",
-  "山泽损","风雷益","泽天夬","天风姤","泽地萃","地风升","泽水困","水风井","泽火革","火风鼎",
-  "震为雷","艮为山","风山渐","雷泽归妹","雷火丰","火山旅","巽为风","兑为泽","风水涣","水泽节",
-  "风泽中孚","雷山小过","火水既济","水火未济"
-];
-var HEX_MEAN = [
-  "刚健中正，万物之首，大有作为之时。",
-  "顺从柔顺，广大之德，利贞，宜守正待时。",
-  "万物始生，混沌未开，宜守正待时，勿妄动。",
-  "山下出泉，启蒙启智，刚柔相济，宜学习积累。",
-  "雨云上天，需待时机，宜耐心等待，不可贸然。",
-  "天水相迕，争讼之象，宜中和守正，不宜激进。",
-  "师出有名，众从之，宜团结协作，严谨有序。",
-  "水在地上，比亲之象，宜亲睦和谐，共谋发展。",
-  "风行天上，积小成大，宜循序渐进，厚积薄发。",
-  "天上有泽，虚位以待，宜谦虚谨慎，待机而动。",
-  "地交于天，泰通之象，万物交泰，运势亨通。",
-  "天地不交，否闭之象，宜守正待时，勿妄动。",
-  "天与火同，人道之和，宜大同，广交朋友。",
-  "火在天上，大有之象，宜大展宏图，有为有位。",
-  "山上有高，谦德之象，宜谦虚谨慎，厚德载物。",
-  "雷在地中，豫享之象，宜顺应时势，适度享乐。",
-  "泽中有雷，随从之象，宜顺应环境，随机应变。",
-  "山下有风，蛊惑之象，宜整顿肃清，革除弊端。",
-  "地上有泽，临之象，宜以刚中柔，位尊而光。",
-  "风行地上，观之象，宜观察察看，明察秋毫。",
-  "火雷相薄，噬嗑之象，宜平治命讼。",
-  "山下有火，贲之象，宜修饰修饰，文明质素。",
-  "山附于地，剥之象，宜小人道长，君子退隐。",
-  "地中有雷，复之象，宜反复循环，厚积薄发。",
-  "天中有雷，无妄之象，宜自然自然，不妄求。",
-  "山在天上，大畜之象，宜积蓄，厚德载物。",
-  "山下有雷，颐之象，宜养正，养正所养。",
-  "泽中有风，大过之象，宜栋梁之才，大才大用。",
-  "水势不息，坎陷之象，宜心存戒慎，行远自近。",
-  "火势炽盛，离明之象，宜明明地地，文明光大。",
-  "泽山咸，感应之象，宜感情，和谐共处。",
-  "雷风相恒，常之象，宜持之以恒。",
-  "天山遁，退之象，宜退避三舍，勿与小人争。",
-  "雷天大壮，壮盛之象，不可滥用。",
-  "火地晋，进步之象，步步高升。",
-  "地火明夷，夷伤之象，宜隐忍，韬光养晦。",
-  "风火家人，家庭之象，宜正家，内和外顺。",
-  "火泽睽，乖离之象，宜求同存异。",
-  "水山蹇，困难之象，反其道而行之。",
-  "雷水解，解除之象，赦过宥罪。",
-  "山泽损，损益之象，有损无益。",
-  "风雷益，益之象，上下交而志同。",
-  "泽天夬，决断之象，壮哉决断。",
-  "天风姤，遇之象，女壮勿用。",
-  "泽地萃，聚集之象，利见大人。",
-  "地风升，升迁之象，元亨。",
-  "泽水困，困穷之象，有言不信。",
-  "水风井，井泉之象，改邑不改井。",
-  "泽火革，变革之象，己日乃孚。",
-  "火风鼎，鼎器之象，元吉利。",
-  "震为雷，震动之象，笑语哄哄。",
-  "艮为山，静止之象，不止止止。",
-  "风山渐，渐进之象，鸿渐于陆。",
-  "雷泽归妹，婚嫁之象，无攸利。",
-  "雷火丰，丰盛之象，日中则昃。",
-  "火山旅，旅行之象，小康。",
-  "巽为风，顺从之象，小亨。",
-  "兑为泽，悦说之象，亨利。",
-  "风水涣，分散之象，利涉大川。",
-  "水泽节，节制之象，不穷。",
-  "风泽中孚，诚信之象，利涉大川。",
-  "雷山小过，小过之象，小过。",
-  "火水既济，完成之象，初吉终乱。",
-  "水火未济，未完成之象，无攸利。"
-];
-var BITS = [
-  63,0,17,34,23,58,2,16,55,59,7,56,61,47,4,8,25,38,3,48,41,37,32,1,57,39,33,30,18,45,28,14,
-  60,15,40,5,53,43,20,10,35,49,31,62,24,6,26,22,29,46,9,36,52,11,13,44,54,27,50,19,51,12,21,42
-];
-var HMAP = {};
-BITS.forEach(function (v, i) { HMAP[v] = { name: HEX[i], mean: HEX_MEAN[i] }; });
-var coinVal = function () { return Math.random() < 0.5 ? 2 : 3; };
-var buildLine = function (v1, v2, v3) {
-  var s = v1 + v2 + v3;
-  return { val: s, old: (s === 6 || s === 9), yang: (s % 2 === 1) };
-};
-var shakeYi = function () {
-  var hx = $("hex"), coins = $("coins"), btn = $("btn-yi"), hint = $("hint-yi");
-  hx.innerHTML = ""; coins.innerHTML = ""; $("hex-out").innerHTML = "";
-  btn.disabled = true; btn.textContent = "摇骰中..."; hint.textContent = "正在摇卦，请稍候...";
-  var t = 0;
-  var timer = setInterval(function () {
-    var line = document.createElement("div");
-    line.className = "line";
-    hx.insertBefore(line, hx.firstChild);
-    coins.innerHTML = "";
-    var c = [coinVal(), coinVal(), coinVal()];
-    var doms = [];
-    for (var k = 0; k < 3; k++) {
-      var cd = document.createElement("div"); cd.className = "coin"; cd.textContent = c[k] === 3 ? "正" : "反";
-      coins.appendChild(cd); doms.push(cd);
-    }
-    setTimeout(function () {
-      for (var k = 0; k < 3; k++) doms[k].classList.add(c[k] === 3 ? "yang" : "yin");
-    }, 40);
-    var lv = buildLine(c[0], c[1], c[2]);
-    setTimeout(function () {
-      line.classList.add(lv.yang ? "yang" : "yin");
-      if (lv.old) line.classList.add("old");
-      line.classList.add("reveal");
-      t++;
-      if (t === 6) { clearInterval(timer); finishYi(); }
-    }, 320);
-  }, 420);
-};
-var finishYi = function () {
-  var hx = $("hex"), btn = $("btn-yi"), hint = $("hint-yi");
-  var lines = Array.from(hx.children).reverse();
-  var bits = 0, changing = [];
-  lines.forEach(function (ln, i) {
-    var old = ln.classList.contains("old");
-    var yang = ln.classList.contains("yang");
-    bits |= (yang ? 1 : 0) << i;
-    if (old) changing.push(i);
-  });
-  var ent = HMAP[bits];
-  var name = ent.name, mean = ent.mean;
-  var out = '<div class="hex-title">' + name + ' 卦</div><div class="hex-mean">' + mean + '</div>';
-  if (changing.length) {
-    out += '<div class="changing">变爻：第' + changing.map(function (x) { return x + 1; }).join("、") + '爻为动爻（老阴/老阳），卦中有变，主吉凶之分。</div>';
-  }
-  var tbits = bits;
-  changing.forEach(function (i) { tbits ^= (1 << i); });
-  out += '<div style="margin-top:8px;padding:8px;border-top:1px solid var(--line);font-size:.74rem;color:var(--muted)">';
-  out += '变卦：<b>' + HMAP[tbits].name + '</b> —— 象征事态发展后的最终走向。</div>';
-  // 结构化卦象解读
-  var levelMap = {
-    "乾为天":"大吉","坤为地":"吉","水雷屯":"中吉","山水蒙":"平","水天需":"中吉","天水讼":"小凶","地水师":"吉","水地比":"吉",
-    "风天小畜":"平","天泽履":"吉","地天泰":"大吉","天地否":"小凶","天火同人":"吉","火天大有":"大吉","地山谦":"吉","雷地豫":"吉",
-    "泽雷随":"中吉","山风蛊":"小凶","地泽临":"吉","风地观":"平","火雷噬嗑":"中吉","山火贲":"中吉","山地剥":"小凶","地雷复":"吉",
-    "天雷无妄":"中吉","山天大畜":"吉","山雷颐":"平","泽风大过":"中吉","坎为水":"小凶","离为火":"吉","泽山咸":"中吉","雷风恒":"吉",
-    "天山遁":"小凶","雷天大壮":"中吉","火地晋":"吉","地火明夷":"小凶","风火家人":"吉","火泽睽":"平","水山蹇":"小凶","雷水解":"中吉",
-    "山泽损":"平","风雷益":"吉","泽天夬":"中吉","天风姤":"平","泽地萃":"中吉","地风升":"吉","泽水困":"小凶","水风井":"平",
-    "泽火革":"吉","火风鼎":"大吉","震为雷":"中吉","艮为山":"平","风山渐":"中吉","雷泽归妹":"平","雷火丰":"吉","火山旅":"平",
-    "巽为风":"中吉","兑为泽":"中吉","风水涣":"平","水泽节":"平","风泽中孚":"吉","雷山小过":"平","火水既济":"中吉","水火未济":"平"
-  };
-  var yiLst = ["宜祈福","宜结婚","宜出行","宜求财","宜开市","宜祭祀"];
-  var jiLst = ["忌动土","忌出火","忌订盟","忌伐木","忌安葬","忌开仓"];
-  var advHex = {
-    "事业": "宜守正待时，循序渐进，避免激进冒险。",
-    "财运": "正财为主，不宜投机取巧，稳健理财。",
-    "感情": "真诚相待，沟通为要，避免猜忌。",
-    "健康": "注意作息，劳逸结合，保重身体。"
-  };
-  if (changing.length) {
-    advHex = {
-      "事业": "卦中有变，事业遇转机，宜抓住时机果断行动。",
-      "财运": "变卦示财有起伏，宜守财为主，暂缓大额投资。",
-      "感情": "爻动情动，感情多波折，宜多沟通包容。",
-      "健康": "卦象有变，宜加强身体调理，注意休息。"
-    };
-  }
-  out += '<div style="margin-top:10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:12px">';
-  out += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
-  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">卦象 '+levelMap[name]+'</span>';
-  var luckyColors = ["金色","红色","绿色","蓝色","紫色","白色","黑色"];
-  var luckyNums = ["1","2","3","4","5","6","7","8","9"];
-  var dirs = ["东南","正南","西南","正西","西北","正北","东北","正东"];
-  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运色 '+luckyColors[bits % luckyColors.length]+'</span>';
-  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运数 '+luckyNums[bits % luckyNums.length]+'</span>';
-  out += '<span style="font-size:.68rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">吉方 '+dirs[bits % dirs.length]+'</span>';
-  out += '</div>';
-  out += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
-  out += '<span style="font-size:.68rem;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);padding:2px 8px;border-radius:999px">宜 '+yiLst[bits % yiLst.length]+'</span>';
-  out += '<span style="font-size:.68rem;color:#f87171;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.1);padding:2px 8px;border-radius:999px">忌 '+jiLst[bits % jiLst.length]+'</span>';
-  out += '</div>';
-  out += '<div style="font-size:.78rem;color:var(--muted);line-height:1.7"><b>事业：</b>'+advHex["事业"]+'<br><b>财运：</b>'+advHex["财运"]+'<br><b>感情：</b>'+advHex["感情"]+'<br><b>健康：</b>'+advHex["健康"]+'</div>';
-  out += '</div>';
-  $("hex-out").innerHTML = out;
-  btn.disabled = false; btn.textContent = "再摇一次";
-  hint.textContent = "已成卦：" + name;
-  toast("已成卦：" + name);
-};
-
-/* ================= 抽签 ================= */
-/* ---------- 抽签求签（每日固定，结构化解读） ---------- */
-var LOTS = [
-  { name: "上上签", level: "大吉", color: "#4ade80", mean: "天时地利人和，万事如意。贵人相助，所求皆得，宜大胆前行。" },
-  { name: "上签", level: "吉", color: "#a3e635", mean: "运势上升，事事顺遂。坚持正道，循序渐进，终获所愿。" },
-  { name: "中上签", level: "中吉", color: "#d4af37", mean: "吉中有平，稳中求进。宜守成，不妄动，水到渠成。" },
-  { name: "中签", level: "平", color: "#94a3b8", mean: "平平淡淡，无大吉亦无大凶。心态平和，随缘而安。" },
-  { name: "中下签", level: "小凶", color: "#f59e0b", mean: "波折不断，宜退守。凡事三思，避免冒险，等待时机。" },
-  { name: "下签", level: "凶", color: "#ef4444", mean: "阻碍重重，宜止损。不宜重大决策，修身养性，待时而动。" },
-  { name: "下下签", level: "大凶", color: "#b91c1c", mean: "多有不顺，宜保命。谨言慎行，远离是非，静待转机。" }
-];
-var LOT_POEM = [
-  "日出东方照四方，万物生长气象宏。",
-  "春风得意马蹄疾，一日看尽长安花。",
-  "松柏经霜更显青，坚守本心定乾坤。",
-  "平淡是真，返璞归真，心中有景便是春。",
-  "雾里看花水中月，急不得，须徐图。",
-  "暗柳明花一村春，曲径通幽处禅房。",
-  "一路荆棘一路花，走出阴霾见晨霞。"
-];
-var LOT_ADVICE = {
-  "大吉": { career: "贵人相助，适合提交方案与争取资源，把握机会。", wealth: "偏财运佳，可小额投资，切忌贪大。", love: "桃花运旺，单身者有缘分，已婚者宜多沟通。", health: "精力充沛，适合运动，注意劳逸结合。" },
-  "吉": { career: "工作节奏平稳，宜守成不宜激进，稳中求进。", wealth: "正财稳固，开源节流，积少成多。", love: "感情平稳，适合共同规划未来。", health: "身体无碍，保持规律作息即可。" },
-  "中吉": { career: "适合整理积压事务，为下一步蓄势待发。", wealth: "收支平衡，适合制定预算计划。", love: "沟通为要，避免因小事争执。", health: "容易疲劳，多休息，避免熬夜。" },
-  "平": { career: "保持现状，不宜大变动，守正待时。", wealth: "不宜大额消费与投资，守住钱袋。", love: "旧人可能回头，三思而后行。", health: "注意饮食卫生，关注肠胃与呼吸道。" },
-  "小凶": { career: "项目推进受阻，耐心等待时机，不要强求。", wealth: "近期不宜投资，谨防破财。", love: "容易因小事争执，冷静下来再谈。", health: "易有小恙，注意休息与保暖。" },
-  "凶": { career: "宜止损，不宜重大决策，低调办事为上。", wealth: "守财为主，避免借贷与担保。", love: "感情波动，宜多包容，避免冷战。", health: "注意作息，避免过度劳累。" },
-  "大凶": { career: "静守不出，避免是非，等待转机。", wealth: "严禁投机，保住本金要紧。", love: "宜保命，暂不宜表白或重大感情决策。", health: "加强身体检查，注意安全出行。" }
-};
-var drawLot = function () {
-  var s = seedFromDate(new Date());
-  var rnd = function (max) { s = (s * 1103515245 + 12345) & 0x7fffffff; return s % max; };
-  var i = rnd(LOTS.length);
-  var lot = LOTS[i];
-  var poem = LOT_POEM[rnd(LOT_POEM.length)];
-  var adv = LOT_ADVICE[lot.level];
-  var luckyColors = ["金色","红色","绿色","蓝色","紫色","白色","黑色"];
-  var luckyNums = ["1","2","3","4","5","6","7","8","9"];
-  var dirs = ["东南","正南","西南","正西","西北","正北","东北","正东"];
-  var yi = ["宜祈福","宜结婚","宜出行","宜求财","宜开市","宜祭祀"];
-  var ji = ["忌动土","忌出火","忌订盟","忌伐木","忌安葬","忌开仓"];
-  var html = '<div class="q"><span class="num">第 ' + (i + 1) + ' 签</span>' + poem + '</div>';
-  html += '<div style="margin-top:12px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:12px">';
-  html += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">';
-  html += '<div style="font-weight:700;color:var(--gold)">'+lot.name+'</div>';
-  html += '<span style="font-size:.68rem;color:'+lot.color+';border:1px solid '+lot.color+';background:rgba(0,0,0,.2);padding:2px 8px;border-radius:999px">'+lot.level+'</span>';
-  html += '</div>';
-  html += '<div style="font-size:.72rem;color:var(--muted);margin-bottom:8px"><strong>签意：</strong>'+lot.mean+'</div>';
-  html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
-  html += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运色 '+luckyColors[rnd(luckyColors.length)]+'</span>';
-  html += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运数 '+luckyNums[rnd(luckyNums.length)]+'</span>';
-  html += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">吉方 '+dirs[rnd(dirs.length)]+'</span>';
-  html += '</div>';
-  html += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
-  html += '<span style="font-size:.66rem;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);padding:2px 8px;border-radius:999px">宜 '+yi[rnd(yi.length)]+'</span>';
-  html += '<span style="font-size:.66rem;color:#f87171;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.1);padding:2px 8px;border-radius:999px">忌 '+ji[rnd(ji.length)]+'</span>';
-  html += '</div>';
-  html += '<div style="font-size:.78rem;color:var(--muted);line-height:1.7"><b>事业：</b>'+adv.career+'<br><b>财运：</b>'+adv.wealth+'<br><b>感情：</b>'+adv.love+'<br><b>健康：</b>'+adv.health+'</div>';
-  html += '</div>';
-  $("lot-result").innerHTML = html;
-  $("lot-q").style.display = "block";
-  $("lot-result").style.display = "block";
-  toast("今日签：" + lot.name);
-};
-
-/* ================= 星座 ================= */
-var ZOD = [
-  { s: "白羊座", d: "3月21日~4月19日", icon: "♈" },
-  { s: "金牛座", d: "4月20日~5月20日", icon: "♉" },
-  { s: "双子座", d: "5月21日~6月21日", icon: "♊" },
-  { s: "巨蟹座", d: "6月22日~7月22日", icon: "♋" },
-  { s: "狮子座", d: "7月23日~8月22日", icon: "♌" },
-  { s: "处女座", d: "8月23日~9月22日", icon: "♍" },
-  { s: "天秤座", d: "9月23日~10月23日", icon: "♎" },
-  { s: "天蝎座", d: "10月24日~11月22日", icon: "♏" },
-  { s: "射手座", d: "11月23日~12月21日", icon: "♐" },
-  { s: "摩羯座", d: "12月22日~1月19日", icon: "♑" },
-  { s: "水瓶座", d: "1月20日~2月18日", icon: "♒" },
-  { s: "双鱼座", d: "2月19日~3月20日", icon: "♓" }
-];
-var ZADV = [
-  "行动力极强，适合启动新计划，但别冲动行事。",
-  "运势平稳，宜稳扎稳打，注重细节与积累。",
-  "沟通顺畅，社交运佳，适合表达与谈判。",
-  "情感细腻，宜照顾家人与自己内在需求。",
-  "自信心十足，领导力突出，适合展示才华。",
-  "分析力强，宜整理规划，注意身体劳逸。",
-  "人际关系好，宜合作与平衡各方利益。",
-  "直觉敏锐，宜深入钻研，保守一些为好。",
-  "冒险精神旺盛，适合尝试新事物，乐观向前。",
-  "责任感强，宜专注目标，脚踏实地。",
-  "创意涌现，宜独立思考，结交志同道合者。",
-  "富有同情心，宜艺术创作，保护好能量。"
-];
-var ZCATS = ["爱情","事业","财运","健康","学业"];
-var renderZodiacs = function () {
-  var box = $("zodiacs");
-  box.innerHTML = ZOD.map(function (z, i) {
-    return '<div class="zodiac" id="z-'+i+'" onclick="app.pickZodiac('+i+')"><span class="ico">'+z.icon+'</span><div style="font-weight:700">'+z.s+'</div><div style="font-size:.62rem;opacity:.85">'+z.d+'</div></div>';
-  }).join("");
-};
-var pickZodiac = function (i) {
-  document.querySelectorAll("#zodiacs .zodiac").forEach(function (x, j) { x.classList.toggle("on", j === i); });
-  var z = ZOD[i];
-  var s = seedFromDate(new Date());
-  var rnd = function (max) { s = (s * 1103515245 + 12345 + i) & 0x7fffffff; return s % max; };
-  var score = 50 + rnd(45);
-  var adv = ZADV[i];
-  // five category stars 1-5
-  var cats = ZCATS.map(function () { return 1 + rnd(5); });
-  var luckyColors = ["金色","红色","绿色","蓝色","紫色","白色","黑色","粉色"];
-  var luckyNums = ["1","2","3","4","5","6","7","8","9"];
-  var dirs = ["东南","正南","西南","正西","西北","正北","东北","正东"];
-  var zodiacs12 = ["白羊座","金牛座","双子座","巨蟹座","狮子座","处女座","天秤座","天蝎座","射手座","摩羯座","水瓶座","双鱼座"];
-  var noble = zodiacs12[(i + 5) % 12];
-  var yi = ["宜祈福","宜结婚","宜出行","宜求财","宜开市","宜祭祀"];
-  var ji = ["忌动土","忌出火","忌订盟","忌伐木","忌安葬","忌开仓"];
-  var starHtml = cats.map(function (c, k) {
-    var filled = "";
-    for (var m = 0; m < 5; m++) filled += '<span style="color:'+(m < c ? "#d4af37" : "rgba(255,255,255,.12)")+';">★</span>';
-    return '<div style="display:flex;align-items:center;gap:6px;font-size:.72rem"><span style="color:var(--muted);font-family:var(--mono);min-width:44px">'+ZCATS[k]+'</span><span style="color:var(--gold)">'+filled+'</span></div>';
-  }).join("");
-  var out = '<div style="margin-top:8px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.04);padding:12px">';
-  out += '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div><b style="font-size:1rem">'+z.icon+' '+z.s+'</b><div style="font-size:.64rem;color:var(--muted);font-family:var(--mono)">'+z.d+'</div></div><span style="font-family:var(--mono);font-size:.7rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">综合 '+score+'</span></div>';
-  out += '<div style="font-size:.78rem;color:var(--muted);margin-bottom:8px">'+adv+'</div>';
-  out += '<div style="font-size:.7rem;color:var(--muted);margin-bottom:8px">'+starHtml+'</div>';
-  out += '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">';
-  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运色 '+luckyColors[rnd(luckyColors.length)]+'</span>';
-  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">幸运数 '+luckyNums[rnd(luckyNums.length)]+'</span>';
-  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">吉方 '+dirs[rnd(dirs.length)]+'</span>';
-  out += '<span style="font-size:.66rem;color:var(--gold);border:1px solid var(--gold-weak);background:rgba(212,175,85,.12);padding:2px 8px;border-radius:999px">贵人 '+noble+'</span>';
-  out += '</div>';
-  out += '<div style="display:flex;gap:8px;flex-wrap:wrap">';
-  out += '<span style="font-size:.66rem;color:#4ade80;border:1px solid rgba(74,222,128,.3);background:rgba(74,222,128,.1);padding:2px 8px;border-radius:999px">宜 '+yi[rnd(yi.length)]+'</span>';
-  out += '<span style="font-size:.66rem;color:#f87171;border:1px solid rgba(248,113,113,.3);background:rgba(248,113,113,.1);padding:2px 8px;border-radius:999px">忌 '+ji[rnd(ji.length)]+'</span>';
-  out += '</div>';
-  out += '</div>';
-  $("zodiac-out").innerHTML = out;
-  toast("已选择：" + z.s);
-};
-
-/* ================= 导航 ================= */
-var tab = function (name) {
-  document.querySelectorAll("section").forEach(function (s) { s.classList.remove("on"); });
-  $("sec-" + name).classList.add("on");
-  document.querySelectorAll("nav.tabs button").forEach(function (b) {
-    b.classList.toggle("on", b.textContent.trim().includes(
-      { field: "数字磁场", bazi: "四柱八字", yi: "六爻卜卦", lots: "抽签求签", zodiac: "星座" }[name]
-    ));
-  });
-  window.scrollTo(0, 0);
-};
-
-/* ================= 初始化 ================= */
-var init = function () {
-  var now = new Date();
-  var y = now.getFullYear(), m = String(now.getMonth()+1).padStart(2,"0"), day = String(now.getDate()).padStart(2,"0");
-  var h = String(now.getHours()).padStart(2,"0"), mi = String(now.getMinutes()).padStart(2,"0");
-  $("bazi-datetime").value = y + "-" + m + "-" + day + "T" + h + ":" + mi;
-  renderZodiacs();
-};
-init();
-
-var app = { tab: tab, calcField: calcField, calcBazi: calcBazi, setGender: setGender, shakeYi: shakeYi, drawLot: drawLot, pickZodiac: pickZodiac };
-</script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>
