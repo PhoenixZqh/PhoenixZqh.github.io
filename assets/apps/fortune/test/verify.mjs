@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, "..");
 const ROOT = path.resolve(APP, "../../..");
-const V = "?v=8";
+const V = "?v=9";
 
 const bazi = await import(`../engine/baziCore.js${V}`);
 const solar = await import(`../engine/solarTime.js${V}`);
@@ -196,7 +196,7 @@ function th(fn, includes, msg) {
   ok(badS.length === 0, "多部首字笔画应修正：" + badS.join("，"));
 }
 
-/* 9. 体积、gzip 与 ?v=7 一致性 */
+/* 9. 体积、gzip 与 ?v=9 一致性 */
 {
   const DIRS = [path.join(APP, "vendor"), path.join(APP, "data"), path.join(APP, "engine")];
   const FILES = ["index.html", "style.css", "app.js"];
@@ -229,17 +229,17 @@ function th(fn, includes, msg) {
   for (const f of all) {
     if (/\.(md|txt)$/.test(f)) continue;
     const txt = fs.readFileSync(f, "utf8");
-    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "8") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
-    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=8")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=8`);
+    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "9") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
+    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=9")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=9`);
   }
-  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=8：" + badV.slice(0, 5).join("；"));
+  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=9：" + badV.slice(0, 5).join("；"));
 
   const main = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  ok(main.includes("assets/apps/fortune/index.html?v=8"), "主站 PROJECTS 应引用 fortune/index.html?v=8");
+  ok(main.includes("assets/apps/fortune/index.html?v=9"), "主站 PROJECTS 应引用 fortune/index.html?v=9");
   ok(main.includes('"紫云阁"'), "主站卡片应改名紫云阁");
   const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
   ok(!/user-scalable=no/.test(html), "viewport 不应包含 user-scalable=no");
-  ok(/<script type="module" src="app\.js\?v=8"><\/script>/.test(html), "页面应只有 app.js?v=8 模块入口");
+  ok(/<script type="module" src="app\.js\?v=9"><\/script>/.test(html), "页面应只有 app.js?v=9 模块入口");
   ok(!/(src|href)="https?:\/\//.test(html), "页面不应外链 CDN");
 }
 
@@ -417,6 +417,30 @@ function th(fn, includes, msg) {
   for (const k of rep.order) {
     ok(rep[k].baziEvidence[0].startsWith("评分拆解："), `${k} 的命盘依据首条应透明列出评分拆解公式`);
   }
+}
+
+/* 16. v9：4 字单姓完整计画 + 边界截断透明标注 */
+{
+  const bz = bt(1990, 5, 15, 8, 0, { refDate: "2026-12-07" });
+  const four = nameCore.analyzeName("李小龙一", bz);
+  const sumStrokes = four.chars.reduce((a, c) => a + c.strokes, 0);
+  eq(four.grids.zong.num, sumStrokes, "4 字单姓「李小龙一」总格应等于 4 字康熙笔画之和");
+  eq(four.grids.di.num, four.chars[1].strokes + four.chars[2].strokes + four.chars[3].strokes, "4 字单姓地格应包含全部名用字笔画");
+  eq(four.grids.wai.num, four.chars[2].strokes + four.chars[3].strokes + 1, "4 字单姓外格应包含第 2、3 名用字 + 1");
+
+  // 确认任一命中 42/92 截断边界的命盘，拆解公式必须注明「截断于 42–92」
+  let sawClamp = false;
+  let clampOk = true;
+  for (const [y, m, d, h, g] of [[1972, 3, 8, 6, "male"], [1985, 11, 2, 23, "female"], [1993, 7, 19, 14, "male"], [1968, 1, 25, 9, "female"], [1990, 5, 15, 8, "male"], [1988, 2, 14, 19, "male"], [1996, 2, 29, 17, "female"], [1958, 12, 3, 11, "male"]]) {
+    const r = life.buildReport(bt(y, m, d, h, 0, { gender: g, refDate: "2026-12-07" }), null);
+    for (const k of r.order) {
+      if (r[k].score === 42 || r[k].score === 92) {
+        sawClamp = true;
+        if (!r[k].baziEvidence[0].includes("截断于 42–92") && !r[k].baziEvidence[0].includes(`= ${r[k].score}`)) clampOk = false;
+      }
+    }
+  }
+  ok(sawClamp && clampOk, "命中 42/92 截断边界的维度应在评分拆解中透明标注截断");
 }
 
 /* 输出 */

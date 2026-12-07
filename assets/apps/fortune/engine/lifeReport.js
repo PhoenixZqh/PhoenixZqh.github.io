@@ -1,9 +1,10 @@
-import { ELEMENTS, GENERATED_BY, CONTROLS, CONTROLLED_BY, GENERATES } from "./baziCore.js?v=8";
+import { ELEMENTS, GENERATED_BY, CONTROLS, CONTROLLED_BY, GENERATES } from "./baziCore.js?v=9";
 const LEVELS = [
   [80, "顺遂有力"], [68, "较为稳健"], [56, "平衡发展"], [48, "略有波折"], [0, "宜稳守调和"]
 ];
 const clamp = (n, lo = 42, hi = 92) => Math.max(lo, Math.min(hi, Math.round(n)));
 const fmtSign = (n) => `${n >= 0 ? "+" : ""}${Math.round(n * 10) / 10}`;
+const fmtEnd = (raw, final) => Math.round(raw) === final ? `= ${final}` : `= ${Math.round(raw * 10) / 10}（截断于 42–92 得 ${final}）`;
 function levelOf(score) {
   return LEVELS.find(([min]) => score >= min)[1];
 }
@@ -353,8 +354,9 @@ export function buildReport(bazi, nameResult) {
   const hClash = -clashCount * 3.2;
   const hStr = extreme ? -6 : strong || weak ? -1.5 : 2;
   const hSeason = (extremeSeason ? -3 : 1) + (tiaoHit ? 7 : -3.5) + (dayHe ? 2.5 : 0);
-  const healthScore = clamp(82 + hDev + hClash + hStr + hSeason + dayunAdj * 0.5 + nameAdj, 42, 92);
-  const healthFormula = `基础 82 + 五行偏离(${fmtSign(hDev)}) + 六冲(${fmtSign(hClash)}) + 强弱(${fmtSign(hStr)}) + 调候合冲(${fmtSign(hSeason)}) + 大运(${fmtSign(dayunAdj * 0.5)}) + 姓名(${fmtSign(nameAdj)}) = ${healthScore}`;
+  const hRaw = 82 + hDev + hClash + hStr + hSeason + dayunAdj * 0.5 + nameAdj;
+  const healthScore = clamp(hRaw, 42, 92);
+  const healthFormula = `基础 82 + 五行偏离(${fmtSign(hDev)}) + 六冲(${fmtSign(hClash)}) + 强弱(${fmtSign(hStr)}) + 调候合冲(${fmtSign(hSeason)}) + 大运(${fmtSign(dayunAdj * 0.5)}) + 姓名(${fmtSign(nameAdj)}) ${fmtEnd(hRaw, healthScore)}`;
   const health = {
   score: healthScore,
   levelLabel: levelOf(healthScore),
@@ -389,8 +391,9 @@ export function buildReport(bazi, nameResult) {
   const wStr = strong ? 5 : weak ? -5 : 2;
   const wClash = -clashCount * 1.6;
   const wTrend = dayunAdj + (bestYear.score - 55) * 0.12;
-  const wealthScore = clamp(64 + wSrc + wPat + wStr + wClash + wTrend + nameAdj, 42, 92);
-  const wealthFormula = `基础 64 + 财星与食伤财源(${fmtSign(wSrc)}) + 格局(${fmtSign(wPat)}) + 承载力(${fmtSign(wStr)}) + 六冲(${fmtSign(wClash)}) + 大运流年(${fmtSign(wTrend)}) + 姓名(${fmtSign(nameAdj)}) = ${wealthScore}`;
+  const wRaw = 64 + wSrc + wPat + wStr + wClash + wTrend + nameAdj;
+  const wealthScore = clamp(wRaw, 42, 92);
+  const wealthFormula = `基础 64 + 财星与食伤财源(${fmtSign(wSrc)}) + 格局(${fmtSign(wPat)}) + 承载力(${fmtSign(wStr)}) + 六冲(${fmtSign(wClash)}) + 大运流年(${fmtSign(wTrend)}) + 姓名(${fmtSign(nameAdj)}) ${fmtEnd(wRaw, wealthScore)}`;
   const earningStyle = counts.食伤 >= counts.财星
   ? "靠专业、表达、作品或副业带来弹性收入"
   : "靠稳定薪资、专业手艺和长期客户积累";
@@ -431,8 +434,9 @@ export function buildReport(bazi, nameResult) {
   const cFocus = (careerFocusPct - 38) * 0.7;
   const cPat = pattern.bias.career * 1.25;
   const cStr = (strong ? 4 : weak ? -4 : 2) + (bazi.special.zhuan ? 3 : 0) - (strength.critical ? 2 : 0);
-  const careerScore = clamp(65 + cFocus + cPat + cStr + dayunAdj + nameAdj, 42, 92);
-  const careerFormula = `基础 65 + 主导做功(${careerKey} ${fmtSign(cFocus)}) + 格局(${fmtSign(cPat)}) + 强弱(${fmtSign(cStr)}) + 大运(${fmtSign(dayunAdj)}) + 姓名(${fmtSign(nameAdj)}) = ${careerScore}`;
+  const cRaw = 65 + cFocus + cPat + cStr + dayunAdj + nameAdj;
+  const careerScore = clamp(cRaw, 42, 92);
+  const careerFormula = `基础 65 + 主导做功(${careerKey} ${fmtSign(cFocus)}) + 格局(${fmtSign(cPat)}) + 强弱(${fmtSign(cStr)}) + 大运(${fmtSign(dayunAdj)}) + 姓名(${fmtSign(nameAdj)}) ${fmtEnd(cRaw, careerScore)}`;
   const career = {
   score: careerScore,
   levelLabel: levelOf(careerScore),
@@ -465,8 +469,9 @@ export function buildReport(bazi, nameResult) {
   const mPat = pattern.bias.marriage * 1.35;
   const mPalace = (dayHe ? 10 : 0) - dayClash * 14;
   const mStr = strong ? -2 : weak ? -2 : 4;
-  const marriageScore = clamp(65 + mSpouse + mPat + mPalace + mStr + dayunAdj * 0.6 + nameAdj, 42, 92);
-  const marriageFormula = `基础 65 + 配偶星清纯度(${fmtSign(mSpouse)}) + 格局(${fmtSign(mPat)}) + 夫妻宫合冲(${fmtSign(mPalace)}) + 强弱(${fmtSign(mStr)}) + 大运(${fmtSign(dayunAdj * 0.6)}) + 姓名(${fmtSign(nameAdj)}) = ${marriageScore}`;
+  const mRaw = 65 + mSpouse + mPat + mPalace + mStr + dayunAdj * 0.6 + nameAdj;
+  const marriageScore = clamp(mRaw, 42, 92);
+  const marriageFormula = `基础 65 + 配偶星清纯度(${fmtSign(mSpouse)}) + 格局(${fmtSign(mPat)}) + 夫妻宫合冲(${fmtSign(mPalace)}) + 强弱(${fmtSign(mStr)}) + 大运(${fmtSign(dayunAdj * 0.6)}) + 姓名(${fmtSign(nameAdj)}) ${fmtEnd(mRaw, marriageScore)}`;
   const selfTrait = strong
   ? `你${dayStem}${dayEl}日主偏强，感情里有主见、行动快，但容易把「我为你好」变成替对方做决定`
   : weak

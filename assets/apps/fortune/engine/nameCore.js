@@ -1,5 +1,5 @@
-import kangxiGroups from "../data/kangxi.js?v=8";
-import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=8";
+import kangxiGroups from "../data/kangxi.js?v=9";
+import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=9";
 
 /* 一简多繁姓氏本字康熙笔画修正表（避免简转繁把姓氏转成同形异义词，如 占→佔、范→範、余→餘） */
 export const SURNAME_KANGXI = {
@@ -79,19 +79,21 @@ export function analyzeName(fullName, bazi, custom = {}) {
   const gIdx = chars.slice(surnameLen);
   const s1 = sIdx[0].strokes;
   const s2 = sIdx.length > 1 ? sIdx[1].strokes : 0;
+  const surSum = sIdx.reduce((a, c) => a + c.strokes, 0);
   const g1 = gIdx[0].strokes;
-  const g2 = gIdx.length > 1 ? gIdx[1].strokes : 0;
+  const givenSum = gIdx.reduce((a, c) => a + c.strokes, 0);
+  const gRest = givenSum - g1;
   let tian, ren, di, wai, zong;
-  if (isCompound && given.length === 1) {
-  tian = s1 + s2; ren = s2 + g1; di = g1 + 1; wai = s1 + 1;
-  } else if (isCompound && given.length >= 2) {
-  tian = s1 + s2; ren = s2 + g1; di = g1 + g2; wai = s1 + g2;
-  } else if (!isCompound && given.length === 1) {
-  tian = s1 + 1; ren = s1 + g1; di = g1 + 1; wai = 2;
+  if (isCompound && gIdx.length === 1) {
+    tian = surSum; ren = s2 + g1; di = g1 + 1; wai = s1 + 1;
+  } else if (isCompound && gIdx.length >= 2) {
+    tian = surSum; ren = s2 + g1; di = givenSum; wai = s1 + gRest;
+  } else if (!isCompound && gIdx.length === 1) {
+    tian = s1 + 1; ren = s1 + g1; di = g1 + 1; wai = 2;
   } else {
-  tian = s1 + 1; ren = s1 + g1; di = g1 + g2; wai = g2 + 1;
+    tian = s1 + 1; ren = s1 + g1; di = givenSum; wai = gRest + 1;
   }
-  zong = s1 + s2 + g1 + g2;
+  zong = surSum + givenSum;
   const grids = {
   tian: { num: tian, element: gridElement(tian), label: "天格" },
   ren: { num: ren, element: gridElement(ren), label: "人格" },

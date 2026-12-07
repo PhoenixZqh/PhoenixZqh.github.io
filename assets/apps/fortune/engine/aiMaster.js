@@ -1,5 +1,5 @@
 /* BYOK AI 大师深度解盘引擎：多服务商预设、大师级提示词、安全 Markdown 渲染、SSE 流式对话（ESM） */
-import { ELEMENTS } from "./baziCore.js?v=8";
+import { ELEMENTS } from "./baziCore.js?v=9";
 
 export const AI_PROVIDERS = [
   {

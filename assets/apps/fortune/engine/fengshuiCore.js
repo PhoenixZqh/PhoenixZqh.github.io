@@ -1,4 +1,4 @@
-import { solarTermTime } from "./solarTime.js?v=8";
+import { solarTermTime } from "./solarTime.js?v=9";
 const PALACE_ORDER = ["乾", "坎", "艮", "震", "巽", "离", "坤", "兑"];
 const PALACE_INFO = {
   乾: { num: 6, direction: "西北", angle: 315, type: "西四命" },

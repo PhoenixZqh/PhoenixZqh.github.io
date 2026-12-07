@@ -1,18 +1,18 @@
-import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=8";
-import { analyzeName } from "./engine/nameCore.js?v=8";
-import { buildReport } from "./engine/lifeReport.js?v=8";
-import { computeYijing } from "./engine/yijingCore.js?v=8";
-import { computeFengshui } from "./engine/fengshuiCore.js?v=8";
+import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=9";
+import { analyzeName } from "./engine/nameCore.js?v=9";
+import { buildReport } from "./engine/lifeReport.js?v=9";
+import { computeYijing } from "./engine/yijingCore.js?v=9";
+import { computeFengshui } from "./engine/fengshuiCore.js?v=9";
 import {
   AI_PROVIDERS, AI_TOPICS, FOLLOWUP_CHIPS, SYSTEM_PROMPT,
   buildChartContext, buildCopyPrompt, renderSafeMarkdown,
   loadAiConfig, saveAiConfig, clearAiConfig, streamAiCompletion
-} from "./engine/aiMaster.js?v=8";
+} from "./engine/aiMaster.js?v=9";
 import {
   isInDST, leapMonthOf, lunarMonthDays, validateLunarInput,
   solarToLunar, lunarToSolar, solarTermTime, minutesToZiBoundary
-} from "./engine/solarTime.js?v=8";
-import cities from "./data/cities.js?v=8";
+} from "./engine/solarTime.js?v=9";
+import cities from "./data/cities.js?v=9";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = (n) => String(n).padStart(2, "0");
@@ -193,15 +193,18 @@ $("history-list").addEventListener("click", (ev) => {
   if (!btn) return;
   const h = loadHistory()[+btn.dataset.h];
   if (!h) return;
+  setMode("solar");
   $("solar-date").value = `${h.y}-${pad(h.m)}-${pad(h.d)}`;
   $("solar-time").value = `${pad(h.h)}:${pad(h.mi)}`;
   $("gender").value = h.gender;
   $("zi-sect").value = String(h.ziSect);
-  $("true-solar").checked = h.trueSolar;
-  $("dst").checked = h.dstEnabled;
+  $("true-solar").checked = Boolean(h.trueSolar);
+  $("city").disabled = !$("true-solar").checked;
+  $("dst").checked = Boolean(h.dstEnabled);
   $("full-name").value = h.name || "";
-  if (h.cityLabel) $("city").value = h.cityLabel;
-  setMode("solar");
+  $("city").value = h.cityLabel || "";
+  setCityNote(resolveCity($("city").value));
+  updateDstNote();
   run();
 });
 /* ---------- 提交 ---------- */
@@ -212,13 +215,17 @@ $("back").addEventListener("click", () => {
   window.scrollTo({ top: 0, behavior: "smooth" });
 });
 $("sample").addEventListener("click", () => {
+  setMode("solar");
   $("solar-date").value = "1990-05-15";
   $("solar-time").value = "08:00";
   $("gender").value = "male";
+  $("zi-sect").value = "1";
+  $("true-solar").checked = true;
+  $("city").disabled = false;
   $("city").value = "北京 · 北京市";
   $("full-name").value = "欧阳明";
   $("dst").checked = true;
-  setMode("solar");
+  setCityNote(resolveCity($("city").value));
   updateDstNote();
   run();
 });
