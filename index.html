@@ -278,21 +278,34 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 .proj.g5 .proj-hint{color:#7c4dff}
 .proj.g1 .proj-hint{color:#d4af37}
 
-/* 媒体查看器 */
-.mviewer{position:fixed;inset:0;z-index:50;background:rgba(253,244,234,.78);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:24px}
+/* 媒体 / 应用查看器 */
+.mviewer{position:fixed;inset:0;z-index:50;background:rgba(253,244,234,.82);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;padding:20px}
 .mviewer.on{display:flex}
-.mv-box{max-width:960px;width:100%;background:linear-gradient(165deg,#ffffff,#fff8f0);border:1px solid rgba(255,160,80,.3);
-  border-radius:22px;padding:18px 20px 16px;position:relative;box-shadow:0 30px 90px rgba(180,100,40,.3)}
-.mv-stage{display:flex;align-items:center;justify-content:center;background:#1b2230;border-radius:14px;overflow:hidden;min-height:300px}
-.mv-stage img,.mv-stage video{max-width:100%;max-height:62vh;display:block}
-.mv-meta{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
-.mv-meta h3{margin:0;font-size:1rem;flex:1}
-.mv-nav{display:flex;gap:8px;align-items:center}
-.mv-count{font-family:var(--mono);font-size:.68rem;color:var(--dim)}
-.mv-btn{border:1px solid var(--line);background:rgba(255,255,255,.9);color:var(--flame);width:34px;height:34px;border-radius:50%;cursor:pointer;font-size:.9rem}
-.mv-btn:hover{border-color:var(--line-hi);background:rgba(255,150,60,.12)}
-.mv-cap{font-family:var(--mono);font-size:.66rem;color:var(--dim)}
-.mv-stage iframe{width:100%;height:min(78vh,640px);border:none;border-radius:14px;background:#fff}
+.mv-box{max-width:min(1160px,94vw);width:100%;background:linear-gradient(165deg,#ffffff,#fff8f0);border:1px solid rgba(255,160,80,.3);
+  border-radius:22px;padding:16px 18px 14px;position:relative;box-shadow:0 30px 90px rgba(180,100,40,.3);
+  display:flex;flex-direction:column;gap:10px;transition:width .2s,max-width .2s,height .2s,border-radius .2s}
+.mv-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;min-height:34px}
+.mv-head h3{margin:0;font-size:1rem;color:var(--text)}
+.mv-cap{font-family:var(--mono);font-size:.68rem;color:var(--dim);margin-right:auto}
+.mv-actions{display:flex;gap:6px;align-items:center}
+.mv-count{font-family:var(--mono);font-size:.68rem;color:var(--dim);margin-right:2px}
+.mv-btn{border:1px solid var(--line);background:rgba(255,255,255,.92);color:var(--flame);min-width:34px;height:34px;padding:0 10px;border-radius:999px;cursor:pointer;font-size:.82rem;font-family:var(--mono);display:inline-flex;align-items:center;justify-content:center;gap:4px;text-decoration:none}
+.mv-btn.icon{width:34px;padding:0;font-size:.95rem}
+.mv-btn:hover{border-color:var(--line-hi);background:rgba(255,150,60,.14)}
+.mv-stage{display:flex;align-items:center;justify-content:center;background:#111622;border-radius:14px;overflow:hidden;min-height:300px}
+.mv-stage img,.mv-stage video{max-width:100%;max-height:76vh;display:block}
+.mv-stage iframe{width:100%;height:100%;border:none;border-radius:14px;background:#0b0e16;display:block}
+/* 应用模式：大窗口（宽达 1400px、高占 92vh）+ 一键全屏 */
+.mviewer.is-app{padding:12px}
+.mviewer.is-app .mv-box{max-width:min(1400px,96vw);height:92vh;padding:10px 14px 14px}
+.mviewer.is-app .mv-stage{flex:1;min-height:0;height:100%}
+.mviewer.is-full{padding:0}
+.mviewer.is-full .mv-box{max-width:100vw;width:100vw;height:100dvh;border-radius:0;border:none;padding:8px 12px 10px}
+@media (max-width:640px){
+  .mviewer.is-app{padding:0}
+  .mviewer.is-app .mv-box{max-width:100vw;width:100vw;height:100dvh;border-radius:0;border:none;padding:8px 10px 10px}
+  .mv-cap{display:none}
+}
 .g1{background:linear-gradient(125deg,#4a90ff 0%,#7db4ff 45%,#ffb02e 100%)}
 .g2{background:linear-gradient(125deg,#ff7a2e 0%,#ffab4a 55%,#ffd98a 100%)}
 .g3{background:linear-gradient(125deg,#2f7bdb 0%,#6f9df1 50%,#ff9d4d 100%)}
@@ -453,20 +466,22 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
   <p>暖焰黎明 × 凤凰金 · <a href="https://github.com/PhoenixZqh" style="color:var(--dim)">GitHub</a></p>
 </div></footer>
 
-<!-- 媒体查看器 -->
+<!-- 媒体 / 应用查看器 -->
 <div class="mviewer" id="mviewer">
   <div class="mv-box" id="mv-box">
-    <button class="reader-close" id="mv-close" aria-label="关闭">✕</button>
-    <div class="mv-stage" id="mv-stage"></div>
-    <div class="mv-meta">
+    <div class="mv-head">
       <h3 id="mv-title"></h3>
       <span class="mv-cap" id="mv-cap"></span>
-      <div class="mv-nav">
+      <div class="mv-actions">
         <span class="mv-count" id="mv-count"></span>
-        <button class="mv-btn" id="mv-prev" aria-label="上一个">‹</button>
-        <button class="mv-btn" id="mv-next" aria-label="下一个">›</button>
+        <button class="mv-btn icon" id="mv-prev" aria-label="上一个">‹</button>
+        <button class="mv-btn icon" id="mv-next" aria-label="下一个">›</button>
+        <a class="mv-btn" id="mv-open" href="#" target="_blank" rel="noopener" style="display:none" title="在新标签页打开">↗ 新页</a>
+        <button class="mv-btn" id="mv-full" type="button" style="display:none" title="切换全屏">⛶ 全屏</button>
+        <button class="mv-btn icon" id="mv-close" type="button" aria-label="关闭">✕</button>
       </div>
     </div>
+    <div class="mv-stage" id="mv-stage"></div>
   </div>
 </div>
 
@@ -590,10 +605,14 @@ var PROJECTS = [
   });
 })();
 
-/* 媒体查看器：点项目卡放大看 GIF/视频，‹› 切换同项目内媒体 */
+/* 媒体 / 应用查看器：点项目卡放大看 GIF/视频 或大窗口打开内嵌应用 */
 (function () {
   var cur = -1, idx = 0;
-  var viewer = $("mviewer"), stage = $("mv-stage");
+  var viewer = $("mviewer"), stage = $("mv-stage"), fullBtn = $("mv-full"), openLink = $("mv-open");
+  function syncFullBtn () {
+    var on = viewer.classList.contains("is-full");
+    fullBtn.textContent = on ? "🗗 还原" : "⛶ 全屏";
+  }
   function render () {
     var pr = PROJECTS[cur], m = pr.media[idx];
     stage.innerHTML = m.type === "mp4"
@@ -604,32 +623,41 @@ var PROJECTS = [
     $("mv-count").textContent = (idx + 1) + " / " + pr.media.length;
     $("mv-prev").style.display = pr.media.length > 1 ? "" : "none";
     $("mv-next").style.display = pr.media.length > 1 ? "" : "none";
+    fullBtn.style.display = "none"; openLink.style.display = "none";
+    viewer.classList.remove("is-app", "is-full");
   }
   function open (pi) { cur = pi; idx = 0; render(); viewer.classList.add("on"); document.body.style.overflow = "hidden"; }
-  function close () { viewer.classList.remove("on"); stage.innerHTML = ""; document.body.style.overflow = ""; }
+  function close () { viewer.classList.remove("on", "is-app", "is-full"); syncFullBtn(); stage.innerHTML = ""; cur = -1; document.body.style.overflow = ""; }
   document.addEventListener("click", function (ev) {
     var card = ev.target.closest("[data-mv]");
     if (card) { open(+card.getAttribute("data-mv")); return; }
     var appCard = ev.target.closest("[data-app]");
     if (appCard) {
+      cur = -1;
       var appUrl = appCard.getAttribute("data-app");
       stage.innerHTML = '<iframe src="' + esc(appUrl) + (appUrl.indexOf("?") > -1 ? "&embed=1" : "?embed=1") + '" title="app" allow="autoplay" loading="lazy"></iframe>';
       $("mv-title").textContent = appCard.getAttribute("data-title");
       $("mv-cap").textContent = "内嵌应用 · 数据保存在本机浏览器";
       $("mv-count").textContent = "";
       $("mv-prev").style.display = "none"; $("mv-next").style.display = "none";
-      viewer.classList.add("on"); document.body.style.overflow = "hidden";
+      openLink.href = appUrl; openLink.style.display = "";
+      fullBtn.style.display = "";
+      viewer.classList.remove("is-full"); syncFullBtn();
+      viewer.classList.add("on", "is-app"); document.body.style.overflow = "hidden";
       return;
     }
+    if (ev.target.closest("#mv-full")) { viewer.classList.toggle("is-full"); syncFullBtn(); return; }
     if (ev.target.closest("#mv-close") || ev.target === viewer) close();
-    if (ev.target.closest("#mv-prev")) { idx = (idx + PROJECTS[cur].media.length - 1) % PROJECTS[cur].media.length; render(); }
-    if (ev.target.closest("#mv-next")) { idx = (idx + 1) % PROJECTS[cur].media.length; render(); }
+    if (ev.target.closest("#mv-prev") && cur >= 0) { idx = (idx + PROJECTS[cur].media.length - 1) % PROJECTS[cur].media.length; render(); }
+    if (ev.target.closest("#mv-next") && cur >= 0) { idx = (idx + 1) % PROJECTS[cur].media.length; render(); }
   });
   document.addEventListener("keydown", function (ev) {
     if (!viewer.classList.contains("on")) return;
     if (ev.key === "Escape") close();
-    if (ev.key === "ArrowLeft" && PROJECTS[cur].media.length > 1) { idx = (idx + PROJECTS[cur].media.length - 1) % PROJECTS[cur].media.length; render(); }
-    if (ev.key === "ArrowRight" && PROJECTS[cur].media.length > 1) { idx = (idx + 1) % PROJECTS[cur].media.length; render(); }
+    if (cur >= 0 && PROJECTS[cur] && PROJECTS[cur].media && PROJECTS[cur].media.length > 1) {
+      if (ev.key === "ArrowLeft") { idx = (idx + PROJECTS[cur].media.length - 1) % PROJECTS[cur].media.length; render(); }
+      if (ev.key === "ArrowRight") { idx = (idx + 1) % PROJECTS[cur].media.length; render(); }
+    }
   });
 })();
 
