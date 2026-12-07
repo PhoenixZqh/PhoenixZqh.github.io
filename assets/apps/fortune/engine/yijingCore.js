@@ -1,4 +1,4 @@
-import { RAW_HEXAGRAMS as RAW } from "../data/hexagrams.js?v=7";
+import { RAW_HEXAGRAMS as RAW } from "../data/hexagrams.js?v=8";
 export const TRIGRAMS = {
   乾: { num: 1, bits: "111", symbol: "☰", nature: "天" },
   兑: { num: 2, bits: "011", symbol: "☱", nature: "泽" },

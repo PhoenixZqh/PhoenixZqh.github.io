@@ -2,10 +2,10 @@ import {
   SolarTime, LunarHour, ChildLimit, Gender,
   DefaultEightCharProvider, LunarSect2EightCharProvider, DefaultChildLimitProvider,
   HeavenStem, EarthBranch, SixtyCycleYear
-} from "../vendor/tyme4ts-1.5.6.min.mjs?v=7";
+} from "../vendor/tyme4ts-1.5.6.min.mjs?v=8";
 import {
   isInDST, shiftMinutes, toTrueSolar, fmt, toSolarTime, solarToLunar, minutesToNearestTerm, minutesToZiBoundary
-} from "./solarTime.js?v=7";
+} from "./solarTime.js?v=8";
 export const ELEMENTS = ["木", "火", "土", "金", "水"];
 export const STEM_ELEMENT = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水" };
 export const BRANCH_ELEMENT = { 寅: "木", 卯: "木", 巳: "火", 午: "火", 辰: "土", 戌: "土", 丑: "土", 未: "土", 申: "金", 酉: "金", 亥: "水", 子: "水" };

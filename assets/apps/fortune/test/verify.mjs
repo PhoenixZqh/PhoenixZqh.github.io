@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, "..");
 const ROOT = path.resolve(APP, "../../..");
-const V = "?v=7";
+const V = "?v=8";
 
 const bazi = await import(`../engine/baziCore.js${V}`);
 const solar = await import(`../engine/solarTime.js${V}`);
@@ -229,17 +229,17 @@ function th(fn, includes, msg) {
   for (const f of all) {
     if (/\.(md|txt)$/.test(f)) continue;
     const txt = fs.readFileSync(f, "utf8");
-    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "7") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
-    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=7")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=7`);
+    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "8") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
+    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=8")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=8`);
   }
-  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=7：" + badV.slice(0, 5).join("；"));
+  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=8：" + badV.slice(0, 5).join("；"));
 
   const main = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  ok(main.includes("assets/apps/fortune/index.html?v=7"), "主站 PROJECTS 应引用 fortune/index.html?v=7");
+  ok(main.includes("assets/apps/fortune/index.html?v=8"), "主站 PROJECTS 应引用 fortune/index.html?v=8");
   ok(main.includes('"紫云阁"'), "主站卡片应改名紫云阁");
   const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
   ok(!/user-scalable=no/.test(html), "viewport 不应包含 user-scalable=no");
-  ok(/<script type="module" src="app\.js\?v=7"><\/script>/.test(html), "页面应只有 app.js?v=7 模块入口");
+  ok(/<script type="module" src="app\.js\?v=8"><\/script>/.test(html), "页面应只有 app.js?v=8 模块入口");
   ok(!/(src|href)="https?:\/\//.test(html), "页面不应外链 CDN");
 }
 
@@ -399,6 +399,24 @@ function th(fn, includes, msg) {
   eq(parsed.reasoning, "先看月令", "SSE 应正确解析 reasoning_content");
   eq(parsed.delta, "**结论**：2024年有变动", "SSE 应正确拼接 content 分片");
   eq(parsed.done, true, "SSE 遇到 [DONE] 应标记结束");
+}
+
+/* 15. v8：一简多繁姓氏本字康熙笔画修正 + 四维评分透明拆解 */
+{
+  const bz = bt(1990, 5, 15, 8, 0, { refDate: "2026-12-07" });
+  const zqh = nameCore.analyzeName("占启航", { favorable: { yong: "土", xi: "金", ji: "水" } });
+  eq(zqh.chars[0].strokes, 5, "姓氏「占」应按本字 5 画（不误转佔 7 画）");
+  eq(zqh.chars[0].source, "姓氏本字", "姓氏「占」来源应标明姓氏本字");
+  eq([zqh.grids.tian.num, zqh.grids.ren.num, zqh.grids.di.num, zqh.grids.wai.num, zqh.grids.zong.num], [6, 16, 21, 11, 26], "占启航修正后五格应为 6/16/21/11/26");
+  const surCases = [["范明", 11], ["余明", 7], ["于明", 3], ["郁明", 13], ["游明", 13], ["后明", 6], ["丰明", 4], ["干明", 3], ["台明", 5]];
+  for (const [nm, st] of surCases) {
+    const r = nameCore.analyzeName(nm, bz);
+    eq(r.chars[0].strokes, st, `姓氏 ${nm[0]} 应按本字 ${st} 画`);
+  }
+  const rep = life.buildReport(bz, zqh);
+  for (const k of rep.order) {
+    ok(rep[k].baziEvidence[0].startsWith("评分拆解："), `${k} 的命盘依据首条应透明列出评分拆解公式`);
+  }
 }
 
 /* 输出 */

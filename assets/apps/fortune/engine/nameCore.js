@@ -1,5 +1,12 @@
-import kangxiGroups from "../data/kangxi.js?v=7";
-import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=7";
+import kangxiGroups from "../data/kangxi.js?v=8";
+import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=8";
+
+/* 一简多繁姓氏本字康熙笔画修正表（避免简转繁把姓氏转成同形异义词，如 占→佔、范→範、余→餘） */
+export const SURNAME_KANGXI = {
+  占: [5, "土"], 范: [11, "木"], 余: [7, "金"], 于: [3, "火"],
+  郁: [13, "火"], 后: [6, "土"], 丰: [4, "火"], 干: [3, "火"],
+  台: [5, "土"], 游: [13, "水"]
+};
 export const COMPOUND_SURNAMES = [
   "欧阳", "太史", "端木", "上官", "司马", "东方", "独孤", "南宫", "万俟", "闻人",
   "夏侯", "诸葛", "尉迟", "公羊", "赫连", "澹台", "皇甫", "宗政", "濮阳", "公冶",
@@ -52,13 +59,24 @@ export function analyzeName(fullName, bazi, custom = {}) {
   if (!name || !given) {
   return { valid: false, message: "请输入完整姓名（姓 + 名，至少 2 个字）" };
   }
-  const chars = [...name].map((ch) => ({ char: ch, ...(kangxiOf(ch, custom) || { strokes: 0, element: "?", source: "未知" }) }));
+  const surnameLen = [...surname].length;
+  const chars = [...name].map((ch, idx) => {
+    const c = custom && custom[ch];
+    if (c && Number.isFinite(+c.strokes) && +c.strokes > 0) {
+      return { char: ch, strokes: Math.round(+c.strokes), element: c.element || gridElement(Math.round(+c.strokes)), source: "手动校准" };
+    }
+    if (idx < surnameLen && SURNAME_KANGXI[ch]) {
+      const [strokes, element] = SURNAME_KANGXI[ch];
+      return { char: ch, strokes, element, source: "姓氏本字" };
+    }
+    return { char: ch, ...(kangxiOf(ch, custom) || { strokes: 0, element: "?", source: "未知" }) };
+  });
   const unknownChars = chars.filter((c) => !c.strokes).map((c) => c.char);
   if (unknownChars.length) {
   return { valid: false, unknownChars, chars, message: "有生僻字未收录，请手动校准笔画与五行。" };
   }
-  const sIdx = [...surname].map((ch) => chars.find((c) => c.char === ch));
-  const gIdx = [...given].map((ch) => chars.find((c) => c.char === ch));
+  const sIdx = chars.slice(0, surnameLen);
+  const gIdx = chars.slice(surnameLen);
   const s1 = sIdx[0].strokes;
   const s2 = sIdx.length > 1 ? sIdx[1].strokes : 0;
   const g1 = gIdx[0].strokes;

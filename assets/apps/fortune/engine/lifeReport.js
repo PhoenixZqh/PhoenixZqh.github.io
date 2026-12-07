@@ -1,8 +1,9 @@
-import { ELEMENTS, GENERATED_BY, CONTROLS, CONTROLLED_BY } from "./baziCore.js?v=7";
+import { ELEMENTS, GENERATED_BY, CONTROLS, CONTROLLED_BY, GENERATES } from "./baziCore.js?v=8";
 const LEVELS = [
-  [80, "结构顺遂"], [65, "较为稳健"], [50, "平衡发展"], [35, "需要调和"], [0, "宜稳中求进"]
+  [80, "顺遂有力"], [68, "较为稳健"], [56, "平衡发展"], [48, "略有波折"], [0, "宜稳守调和"]
 ];
-const clamp = (n, lo = 35, hi = 90) => Math.max(lo, Math.min(hi, Math.round(n)));
+const clamp = (n, lo = 42, hi = 92) => Math.max(lo, Math.min(hi, Math.round(n)));
+const fmtSign = (n) => `${n >= 0 ? "+" : ""}${Math.round(n * 10) / 10}`;
 function levelOf(score) {
   return LEVELS.find(([min]) => score >= min)[1];
 }
@@ -341,13 +342,19 @@ export function buildReport(bazi, nameResult) {
   const y5 = bazi.liunian.slice(0, 5);
   const bestYear = [...y5].sort((a, b) => b.score - a.score)[0];
   const worstYear = [...y5].sort((a, b) => a.score - b.score)[0];
+  const curStep = bazi.currentDayun && bazi.currentDayun.status === "active" ? bazi.dayun[bazi.currentDayun.stepIndex - 1] : null;
+  const dayunAdj = curStep ? (curStep.score - 50) * 0.22 : 0;
+  const outputEl = GENERATES[dayEl];
   const tiaoHit = bazi.favorable.yong === tiao.need;
   const extremeSeason = tiao.season === "夏" || tiao.season === "冬";
   const nameTag = nameScore ? `姓名补益 ${nameScore}` : "未填姓名";
-  const healthScore = clamp(
-  86 - deviation * 0.85 - clashCount * 2.6 - (extreme ? 5 : strong || weak ? 1 : 0) -
-  (extremeSeason ? 4 : 0) + (tiaoHit ? 6 : -4) + (dayHe ? 2 : 0) + nameAdj, 38, 88
-  );
+
+  const hDev = -deviation * 0.8;
+  const hClash = -clashCount * 3.2;
+  const hStr = extreme ? -6 : strong || weak ? -1.5 : 2;
+  const hSeason = (extremeSeason ? -3 : 1) + (tiaoHit ? 7 : -3.5) + (dayHe ? 2.5 : 0);
+  const healthScore = clamp(82 + hDev + hClash + hStr + hSeason + dayunAdj * 0.5 + nameAdj, 42, 92);
+  const healthFormula = `基础 82 + 五行偏离(${fmtSign(hDev)}) + 六冲(${fmtSign(hClash)}) + 强弱(${fmtSign(hStr)}) + 调候合冲(${fmtSign(hSeason)}) + 大运(${fmtSign(dayunAdj * 0.5)}) + 姓名(${fmtSign(nameAdj)}) = ${healthScore}`;
   const health = {
   score: healthScore,
   levelLabel: levelOf(healthScore),
@@ -368,6 +375,7 @@ export function buildReport(bazi, nameResult) {
   tiaoHit ? `喜用神正好补到「${tiao.need}」，多接触${tiao.need}属性环境（如${tiao.need === "水" ? "近水、游泳、深色系" : tiao.need === "火" ? "日照、暖光、运动出汗" : tiao.need === "木" ? "绿植、公园、拉伸" : tiao.need === "金" ? "通风、金属器械、规律有氧" : "登山、徒步、泥土接触"}）。` : `喜用神是「${bazi.favorable.yong}」而非调候所需的「${tiao.need}」，更要主动补${tiao.need}，别只顺着本性走。`
   ]),
   baziEvidence: [
+  `评分拆解：${healthFormula}。`,
   `五行占比：木 ${pct.木.toFixed(1)}% · 火 ${pct.火.toFixed(1)}% · 土 ${pct.土.toFixed(1)}% · 金 ${pct.金.toFixed(1)}% · 水 ${pct.水.toFixed(1)}%`,
   `最旺 ${strongest} ${pct[strongest].toFixed(1)}%，最弱 ${weakest} ${pct[weakest].toFixed(1)}%；失衡度 ${deviation.toFixed(1)}，地支六冲 ${clashCount} 处。`,
   `调候：${tiao.season}季生，判「${tiao.label}」，调候取「${tiao.need}」，${tiaoHit ? "与喜用神一致（得济）" : "与喜用神不一致（需主动补）"}。`
@@ -375,10 +383,14 @@ export function buildReport(bazi, nameResult) {
   nameFactor: nameResult && nameResult.valid ? `姓名补益分 ${nameResult.score}，三才 ${nameResult.sancai.join("·")}` : "未填写姓名，仅按八字分析",
   boundaryNote: "健康部分只是传统五行结构的提醒，不构成医学诊断或治疗建议；不舒服请直接就医。"
   };
-  const wealthScore = clamp(
-  50 + (pct[wealthEl] - 20) * 1.5 + pattern.bias.wealth * 1.15 +
-  (strong ? 6 : weak ? -6 : 2) - clashCount * 1.6 + (bestYear.score - 55) * 0.12 + nameAdj
-  );
+  const wealthPower = pct[wealthEl] + pct[outputEl] * 0.45;
+  const wSrc = (wealthPower - 24) * 0.95;
+  const wPat = pattern.bias.wealth * 1.15;
+  const wStr = strong ? 5 : weak ? -5 : 2;
+  const wClash = -clashCount * 1.6;
+  const wTrend = dayunAdj + (bestYear.score - 55) * 0.12;
+  const wealthScore = clamp(64 + wSrc + wPat + wStr + wClash + wTrend + nameAdj, 42, 92);
+  const wealthFormula = `基础 64 + 财星与食伤财源(${fmtSign(wSrc)}) + 格局(${fmtSign(wPat)}) + 承载力(${fmtSign(wStr)}) + 六冲(${fmtSign(wClash)}) + 大运流年(${fmtSign(wTrend)}) + 姓名(${fmtSign(nameAdj)}) = ${wealthScore}`;
   const earningStyle = counts.食伤 >= counts.财星
   ? "靠专业、表达、作品或副业带来弹性收入"
   : "靠稳定薪资、专业手艺和长期客户积累";
@@ -406,7 +418,8 @@ export function buildReport(bazi, nameResult) {
   `${bestYear.year} 年可主动谈加薪、结算或小步扩张；${worstYear.year} 年先守现金流，别追高。`
   ]),
   baziEvidence: [
-  `日主 ${dayStem}${dayEl}，财星为「${wealthEl}」，占比 ${pct[wealthEl].toFixed(1)}%。`,
+  `评分拆解：${wealthFormula}。`,
+  `日主 ${dayStem}${dayEl}，财星「${wealthEl}」占 ${pct[wealthEl].toFixed(1)}%，食伤财源「${outputEl}」占 ${pct[outputEl].toFixed(1)}%。`,
   `身强弱：${strength.label}（同党 ${strength.score.toFixed(1)}%）；十神计数 财星 ${counts.财星.toFixed(1)} / 食伤 ${counts.食伤.toFixed(1)} / 比劫 ${counts.比劫.toFixed(1)}。`,
   `格局加分：${pattern.label}（${pattern.classic}），财富维度修正 ${pattern.bias.wealth > 0 ? "+" : ""}${pattern.bias.wealth}。`
   ],
@@ -414,10 +427,12 @@ export function buildReport(bazi, nameResult) {
   boundaryNote: "财富部分不构成投资建议，市场结果由宏观环境和个人决策共同决定。"
   };
   const careerKey = dominant(counts, ["官杀", "印星", "食伤", "比劫"]);
-  const careerScore = clamp(
-  50 + (pct[officerEl] + pct[resourceEl] - 40) * 0.95 + pattern.bias.career * 1.1 +
-  (strong ? 4 : weak ? -4 : 2) + (bazi.special.zhuan ? 3 : 0) - (strength.critical ? 3 : 0) + nameAdj
-  );
+  const careerFocusPct = careerKey === "食伤" ? (pct[outputEl] + pct[wealthEl]) : careerKey === "比劫" ? (pct[dayEl] + pct[wealthEl]) : (pct[officerEl] + pct[resourceEl]);
+  const cFocus = (careerFocusPct - 38) * 0.7;
+  const cPat = pattern.bias.career * 1.25;
+  const cStr = (strong ? 4 : weak ? -4 : 2) + (bazi.special.zhuan ? 3 : 0) - (strength.critical ? 2 : 0);
+  const careerScore = clamp(65 + cFocus + cPat + cStr + dayunAdj + nameAdj, 42, 92);
+  const careerFormula = `基础 65 + 主导做功(${careerKey} ${fmtSign(cFocus)}) + 格局(${fmtSign(cPat)}) + 强弱(${fmtSign(cStr)}) + 大运(${fmtSign(dayunAdj)}) + 姓名(${fmtSign(nameAdj)}) = ${careerScore}`;
   const career = {
   score: careerScore,
   levelLabel: levelOf(careerScore),
@@ -437,17 +452,21 @@ export function buildReport(bazi, nameResult) {
   `多接触「${bazi.favorable.yong}」相关的工作环境与协作方式，调候需「${tiao.need}」也要同步补。`
   ]),
   baziEvidence: [
-  `官杀五行「${officerEl}」占 ${pct[officerEl].toFixed(1)}%，印星「${resourceEl}」占 ${pct[resourceEl].toFixed(1)}%。`,
+  `评分拆解：${careerFormula}。`,
+  `官杀五行「${officerEl}」占 ${pct[officerEl].toFixed(1)}%，印星「${resourceEl}」占 ${pct[resourceEl].toFixed(1)}%，主导做功「${careerKey}」相关占比 ${careerFocusPct.toFixed(1)}%。`,
   `十神计数 官杀 ${counts.官杀.toFixed(1)} / 印星 ${counts.印星.toFixed(1)} / 食伤 ${counts.食伤.toFixed(1)} / 比劫 ${counts.比劫.toFixed(1)}。`,
   `格局：${pattern.label}（${pattern.classic}），事业维度修正 ${pattern.bias.career > 0 ? "+" : ""}${pattern.bias.career}。`
   ],
   nameFactor: nameResult && nameResult.valid ? `姓名综合 ${nameResult.score}（${nameResult.level}）` : "未填写姓名",
   boundaryNote: "事业部分只描述结构倾向，不替代行业研究、能力评估和职业咨询。"
   };
-  const marriageScore = clamp(
-  50 + (pct[spouseEl] - 20) * 1.25 + pattern.bias.marriage * 1.35 +
-  (dayHe ? 12 : 0) - dayClash * 15 + (strong ? -2 : weak ? -3 : 4) + nameAdj
-  );
+  const spPct = pct[spouseEl];
+  const mSpouse = spPct >= 10 && spPct <= 30 ? 6 : spPct < 10 ? -(10 - spPct) * 1.0 : -(spPct - 30) * 0.65;
+  const mPat = pattern.bias.marriage * 1.35;
+  const mPalace = (dayHe ? 10 : 0) - dayClash * 14;
+  const mStr = strong ? -2 : weak ? -2 : 4;
+  const marriageScore = clamp(65 + mSpouse + mPat + mPalace + mStr + dayunAdj * 0.6 + nameAdj, 42, 92);
+  const marriageFormula = `基础 65 + 配偶星清纯度(${fmtSign(mSpouse)}) + 格局(${fmtSign(mPat)}) + 夫妻宫合冲(${fmtSign(mPalace)}) + 强弱(${fmtSign(mStr)}) + 大运(${fmtSign(dayunAdj * 0.6)}) + 姓名(${fmtSign(nameAdj)}) = ${marriageScore}`;
   const selfTrait = strong
   ? `你${dayStem}${dayEl}日主偏强，感情里有主见、行动快，但容易把「我为你好」变成替对方做决定`
   : weak
@@ -473,7 +492,8 @@ export function buildReport(bazi, nameResult) {
   "别用命理标签解释对方，关系质量取决于双方持续选择。"
   ]),
   baziEvidence: [
-  `配偶星取「${spouseEl}」，占 ${pct[spouseEl].toFixed(1)}%；日支为「${bazi.pillars[2].branch}」，主气十神 ${dayMainTg}。`,
+  `评分拆解：${marriageFormula}。`,
+  `配偶星取「${spouseEl}」，占 ${pct[spouseEl].toFixed(1)}%（10%–30% 视为清纯适中）；日支为「${bazi.pillars[2].branch}」，主气十神 ${dayMainTg}。`,
   `日支六合 ${dayHe ? "有" : "无"}，日支六冲 ${dayClash} 处，原局六冲合计 ${clashCount} 处。`,
   `格局：${pattern.label}（${pattern.classic}），婚姻维度修正 ${pattern.bias.marriage > 0 ? "+" : ""}${pattern.bias.marriage}。`
   ],

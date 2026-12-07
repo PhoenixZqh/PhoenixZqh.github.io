@@ -1,18 +1,18 @@
-import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=7";
-import { analyzeName } from "./engine/nameCore.js?v=7";
-import { buildReport } from "./engine/lifeReport.js?v=7";
-import { computeYijing } from "./engine/yijingCore.js?v=7";
-import { computeFengshui } from "./engine/fengshuiCore.js?v=7";
+import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=8";
+import { analyzeName } from "./engine/nameCore.js?v=8";
+import { buildReport } from "./engine/lifeReport.js?v=8";
+import { computeYijing } from "./engine/yijingCore.js?v=8";
+import { computeFengshui } from "./engine/fengshuiCore.js?v=8";
 import {
   AI_PROVIDERS, AI_TOPICS, FOLLOWUP_CHIPS, SYSTEM_PROMPT,
   buildChartContext, buildCopyPrompt, renderSafeMarkdown,
   loadAiConfig, saveAiConfig, clearAiConfig, streamAiCompletion
-} from "./engine/aiMaster.js?v=7";
+} from "./engine/aiMaster.js?v=8";
 import {
   isInDST, leapMonthOf, lunarMonthDays, validateLunarInput,
   solarToLunar, lunarToSolar, solarTermTime, minutesToZiBoundary
-} from "./engine/solarTime.js?v=7";
-import cities from "./data/cities.js?v=7";
+} from "./engine/solarTime.js?v=8";
+import cities from "./data/cities.js?v=8";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = (n) => String(n).padStart(2, "0");
