@@ -1,5 +1,5 @@
 /* 时间口径：夏令时、均时差、真太阳时、临界检测（ESM） */
-import { SolarTime, SolarDay, SolarTerm, LunarMonth, LunarYear } from "../vendor/tyme4ts-1.5.6.min.mjs?v=4";
+import { SolarTime, SolarDay, SolarTerm, LunarMonth, LunarYear } from "../vendor/tyme4ts-1.5.6.min.mjs?v=5";
 
 export const TZ = 8;
 

@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, "..");
 const ROOT = path.resolve(APP, "../../..");
-const V = "?v=4";
+const V = "?v=5";
 
 const bazi = await import(`../engine/baziCore.js${V}`);
 const solar = await import(`../engine/solarTime.js${V}`);
@@ -193,7 +193,7 @@ function th(fn, includes, msg) {
   ok(badS.length === 0, "多部首字笔画应修正：" + badS.join("，"));
 }
 
-/* 9. 体积、gzip 与 ?v=4 一致性 */
+/* 9. 体积、gzip 与 ?v=5 一致性 */
 {
   const DIRS = [path.join(APP, "vendor"), path.join(APP, "data"), path.join(APP, "engine")];
   const FILES = ["index.html", "style.css", "app.js"];
@@ -226,18 +226,44 @@ function th(fn, includes, msg) {
   for (const f of all) {
     if (/\.(md|txt)$/.test(f)) continue;
     const txt = fs.readFileSync(f, "utf8");
-    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "4") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
-    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=4")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=4`);
+    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "5") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
+    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=5")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=5`);
   }
-  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=4：" + badV.slice(0, 5).join("；"));
+  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=5：" + badV.slice(0, 5).join("；"));
 
   const main = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  ok(main.includes("assets/apps/fortune/index.html?v=4"), "主站 PROJECTS 应引用 fortune/index.html?v=4");
+  ok(main.includes("assets/apps/fortune/index.html?v=5"), "主站 PROJECTS 应引用 fortune/index.html?v=5");
   ok(main.includes('"紫云阁"'), "主站卡片应改名紫云阁");
   const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
   ok(!/user-scalable=no/.test(html), "viewport 不应包含 user-scalable=no");
-  ok(/<script type="module" src="app\.js\?v=4"><\/script>/.test(html), "页面应只有 app.js?v=4 模块入口");
+  ok(/<script type="module" src="app\.js\?v=5"><\/script>/.test(html), "页面应只有 app.js?v=5 模块入口");
   ok(!/(src|href)="https?:\/\//.test(html), "页面不应外链 CDN");
+}
+
+/* 10. v5 阶段运势预测与大白话四维 */
+{
+  const a = bt(1990, 5, 15, 8, 0, { refDate: "2026-12-07" });
+  const b = bt(1990, 5, 15, 8, 0, { refDate: "2026-12-07" });
+  eq(a.liuyue.length, 12, "流月应返回 12 个月");
+  eq([a.liuyue[0].label, a.liuyue[0].ganzhi], ["2026年12月", "庚子"], "流月首月应为 2026年12月庚子");
+  eq([a.liuyue[1].label, a.liuyue[1].ganzhi], ["2027年1月", "辛丑"], "流月次月应为 2027年1月辛丑");
+  eq(JSON.stringify(a.liuyue), JSON.stringify(b.liuyue), "同一 refDate 的流月结果应完全一致");
+  eq(a.currentDayun.status, "active", "2026 年应处于某步大运中");
+  eq(a.currentDayun.stepIndex, 3, "1990-05-15 出生在 2026 年应处于第 3 步大运");
+  eq(a.liunian[0].isCurrent, true, "流年首年应标记为今年");
+
+  const rep = life.buildReport(a, null);
+  eq(rep.forecast.months12.length, 12, "forecast.months12 应含 12 个月");
+  eq(rep.forecast.years5.length, 5, "forecast.years5 应含 5 年");
+  eq(rep.forecast.dayunNotes.length, 10, "forecast.dayunNotes 应含 10 步大运");
+  ok(Boolean(rep.forecast.overview && rep.forecast.currentStage && rep.forecast.currentStage.text), "forecast 概览与当前阶段应非空");
+  ok(rep.forecast.months12.every((m) => m.theme && m.details.career && m.details.wealth && m.details.love && m.details.health && m.doTip && m.avoidTip), "每月应含主题、四维白话与宜忌");
+  ok(rep.forecast.years5.every((y) => y.theme && y.plainForecast && y.tags.length), "每年应含主题、白话预测与标签");
+  ok(!JSON.stringify(rep).includes("symbolic"), "四维与运势文本不应出现英文词 symbolic");
+  for (const k of rep.order) {
+    const d = rep[k];
+    ok(d.headline && d.plainSummary && d.highlights.length && d.actionableTips.length && d.baziEvidence.length, `${k} 应含大白话字段与命盘依据`);
+  }
 }
 
 /* 输出 */

@@ -1,6 +1,6 @@
 /* 姓名核心：康熙笔画、复姓识别、三才五格、五行补益（ESM） */
-import kangxiGroups from "../data/kangxi.js?v=4";
-import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=4";
+import kangxiGroups from "../data/kangxi.js?v=5";
+import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=5";
 
 export const COMPOUND_SURNAMES = [
   "欧阳", "太史", "端木", "上官", "司马", "东方", "独孤", "南宫", "万俟", "闻人",

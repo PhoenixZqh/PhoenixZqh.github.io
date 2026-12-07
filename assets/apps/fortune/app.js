@@ -1,12 +1,12 @@
 /* 紫云阁 ESM 入口：表单联动、计算调度、SVG 渲染、历史与手动校准 */
-import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=4";
-import { analyzeName } from "./engine/nameCore.js?v=4";
-import { buildReport } from "./engine/lifeReport.js?v=4";
+import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=5";
+import { analyzeName } from "./engine/nameCore.js?v=5";
+import { buildReport } from "./engine/lifeReport.js?v=5";
 import {
   isInDST, leapMonthOf, lunarMonthDays, validateLunarInput,
   solarToLunar, lunarToSolar, solarTermTime, minutesToZiBoundary
-} from "./engine/solarTime.js?v=4";
-import cities from "./data/cities.js?v=4";
+} from "./engine/solarTime.js?v=5";
+import cities from "./data/cities.js?v=5";
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -298,19 +298,31 @@ function renderAll() {
   const { bazi, nameResult, report, city } = current;
   const ci = bazi.calendarInfo;
   const pillars = bazi.pillars;
+  const fc = report.forecast;
+  const cur = bazi.currentDayun;
   const nameTxt = nameResult && nameResult.valid ? `姓名 ${nameResult.name} · ${nameResult.score} 分（${nameResult.level}）` : nameResult ? "姓名待校准" : "未填姓名";
+  const curStep = cur.status === "active" ? bazi.dayun[cur.stepIndex - 1] : null;
+  const stageOneLine = cur.status === "active"
+    ? `当前第 ${cur.stepIndex} 步大运 ${curStep.ganzhi}（${curStep.startAge}–${curStep.endAge} 岁）· ${fc.currentStage.label}`
+    : fc.currentStage.label;
 
   $("summary").innerHTML = `
     <div class="summary-card">
       <div class="line1"><b>${pillars.map((p) => p.ganzhi).join(" · ")}</b><span class="tag good">${esc(bazi.dayMaster.stem)}${esc(bazi.dayMaster.element)}日主 · ${esc(bazi.strength.label)}</span></div>
       <p>${esc(ci.solar.y)}-${pad(ci.solar.m)}-${pad(ci.solar.d)} ${pad(ci.solar.h)}:${pad(ci.solar.mi)} · ${esc(ci.lunar.text)} · ${city ? esc(city.label) : "未选城市（按 120°E）"}</p>
-      <p>用神 <b>${esc(bazi.favorable.yong)}</b> · 喜神 ${esc(bazi.favorable.xi || "—")} · 忌神 ${esc(bazi.favorable.ji)} ｜ ${esc(nameTxt)}</p>
+      <p>${esc(stageOneLine)}</p>
+      <p class="summary-forecast">未来半年：${esc(fc.overview)}</p>
     </div>
     <div class="summary-card">
-      <div class="line1"><b>四维概览</b><span class="tag">传统符号推演</span></div>
-      <p>${report.order.map((k) => `${dimLabel(k)} ${report[k].score}`).join(" · ")}</p>
-      <p>${esc(bazi.childLimit.years)} 年 ${esc(bazi.childLimit.months)} 月后起运（${esc(bazi.childLimit.startDate)}）· 大运 10 步</p>
+      <div class="line1"><b>四维概览</b><span class="tag">大白话解读</span></div>
+      <div class="mini-scores">${report.order.map((k) => `<span><i>${dimLabel(k)}</i><b>${report[k].score}</b></span>`).join("")}</div>
+      <p>用神 <b>${esc(bazi.favorable.yong)}</b> · 喜神 ${esc(bazi.favorable.xi || "—")} · 忌神 ${esc(bazi.favorable.ji)}</p>
+      <p>${esc(nameTxt)} · ${esc(bazi.childLimit.years)} 年 ${esc(bazi.childLimit.months)} 月后起运</p>
     </div>`;
+
+  $("overview-plain").innerHTML = `
+    <p><b>当前定位</b>${esc(fc.currentStage.text)}</p>
+    ${fc.currentStage.remaining ? `<p><b>换运提醒</b>${esc(fc.currentStage.remaining)}</p>` : ""}`;
 
   $("pillars-mini").innerHTML = pillars.map(pillarCard).join("");
 
@@ -367,16 +379,20 @@ function renderAll() {
     const d = report[k];
     return `<article class="dim">
       <div class="dim-head"><h3>${dimLabel(k)}</h3><span class="lv">${esc(d.levelLabel)}</span><span class="score">${d.score}</span></div>
+      <p class="dim-headline">${esc(d.headline)}</p>
+      <p class="dim-summary">${esc(d.plainSummary)}</p>
       <div class="tags">${d.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join("")}</div>
-      ${d.baziEvidence.map((e) => `<p class="ev">${esc(e)}</p>`).join("")}
-      <p>${esc(d.objectiveAnalysis)}</p>
-      <p class="ev">${esc(d.nameFactor)}</p>
-      <ul>${d.actionableTips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
-      <p class="note">${esc(d.boundaryNote)}</p>
+      <ul class="plain-list">${d.highlights.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <ul class="tip-list">${d.actionableTips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>
+      <details class="evidence"><summary>查看命盘依据</summary>
+        ${d.baziEvidence.map((e) => `<p class="ev">${esc(e)}</p>`).join("")}
+        <p class="ev">${esc(d.nameFactor)}</p>
+        <p class="note">${esc(d.boundaryNote)}</p>
+      </details>
     </article>`;
   }).join("");
 
-  renderTrend(bazi);
+  renderForecast(bazi, fc);
   renderName(nameResult, bazi);
 
   $("audit").innerHTML = bazi.auditTrail.map((a) =>
@@ -387,47 +403,114 @@ function dimLabel(k) {
   return { health: "健康", wealth: "财富", career: "事业", marriage: "婚姻" }[k];
 }
 
-function renderTrend(bazi) {
-  const dayun = bazi.dayun;
-  const ln = bazi.liunian;
-  const W = 640, H = 220, PL = 34, PR = 12, PT = 16, PB = 30;
+/* ---------- 阶段运势预测 ---------- */
+function barChart(items, opts) {
+  const W = 640, H = 176, PL = 30, PR = 10, PT = 18, PB = 34;
   const iw = W - PL - PR, ih = H - PT - PB;
-  const x = (i, n) => PL + (n <= 1 ? 0 : (i * iw) / (n - 1));
-  const y = (v) => PT + ih - (v / 100) * ih;
-  const line = (arr, key, color) => arr.map((d, i) => `${i ? "L" : "M"}${x(i, arr.length).toFixed(1)},${y(d[key]).toFixed(1)}`).join(" ");
-  const grid = [0, 25, 50, 75, 100].map((v) =>
-    `<line x1="${PL}" y1="${y(v)}" x2="${W - PR}" y2="${y(v)}" stroke="rgba(255,255,255,.07)"/>
-     <text x="${PL - 6}" y="${y(v) + 3}" fill="#666d7d" font-size="9" text-anchor="end">${v}</text>`).join("");
-  const pts = (arr, key, color) => arr.map((d, i) =>
-    `<circle cx="${x(i, arr.length)}" cy="${y(d[key])}" r="2.6" fill="${color}"/>`).join("");
-  const labels = dayun.map((d, i) => `<text x="${x(i, dayun.length)}" y="${H - 12}" fill="#666d7d" font-size="9" text-anchor="middle">${d.startAge}</text>`).join("");
-  const years = ln.map((d, i) => `<text x="${x(i, ln.length)}" y="${H - 1}" fill="#4d5361" font-size="8" text-anchor="middle">${String(d.year).slice(2)}</text>`).join("");
-  const polylines = `
-    <path d="${line(dayun, "score", "#d4af37")}" fill="none" stroke="#d4af37" stroke-width="2"/>
-    <path d="${line(ln, "score", "#7fb8a4")}" fill="none" stroke="#7fb8a4" stroke-width="2" stroke-dasharray="4 3"/>`;
-  $("trend-chart").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="大运与流年评分趋势">
-    ${grid}${polylines}${pts(dayun, "score", "#d4af37")}${pts(ln, "score", "#7fb8a4")}${labels}${years}
-  </svg>`;
-
-  $("dayun-list").innerHTML = dayun.map((d) =>
-    `<button type="button" class="dayun-item" data-d="${d.index}"><span>${d.startAge}–${d.endAge}</span><b>${esc(d.ganzhi)}</b><span>${d.score}</span></button>`).join("");
-  showDayun(0);
+  const n = items.length || 1;
+  const gap = iw / n;
+  const bw = Math.max(10, Math.min(40, gap * 0.6));
+  const grid = [0, 50, 100].map((v) => {
+    const yy = PT + ih - (v / 100) * ih;
+    return `<line x1="${PL}" y1="${yy.toFixed(1)}" x2="${W - PR}" y2="${yy.toFixed(1)}" stroke="rgba(255,255,255,.07)"/>
+      <text x="${PL - 6}" y="${(yy + 3).toFixed(1)}" fill="#666d7d" font-size="9" text-anchor="end">${v}</text>`;
+  }).join("");
+  const bars = items.map((d, i) => {
+    const v = d[opts.score];
+    const h = Math.max(2, (v / 100) * ih);
+    const x = PL + gap * i + (gap - bw) / 2;
+    const y = PT + ih - h;
+    const cls = d[opts.current] ? "bar-current" : d[opts.peak] ? "bar-peak" : d[opts.dip] ? "bar-dip" : "";
+    return `<rect class="tip-bar ${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="3"/>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${(y - 5).toFixed(1)}" fill="#9aa0ae" font-size="9" text-anchor="middle">${v}</text>
+      <text x="${(x + bw / 2).toFixed(1)}" y="${(PT + ih + 15).toFixed(1)}" fill="#666d7d" font-size="9" text-anchor="middle">${esc(d[opts.label])}</text>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.title || "运势评分")}">${grid}${bars}</svg>`;
 }
+
+function renderForecast(bazi, fc) {
+  $("forecast-overview").textContent = fc.overview;
+  $("forecast-stage").innerHTML = `<div class="stage-card">
+    <span class="stage-badge">${esc(fc.currentStage.label)}</span>
+    <p>${esc(fc.currentStage.text)}</p>
+    ${fc.currentStage.remaining ? `<p class="hint">${esc(fc.currentStage.remaining)}</p>` : ""}
+  </div>`;
+
+  $("month-chart").innerHTML = barChart(fc.months12, { score: "score", label: "shortLabel", current: "isCurrent", peak: "isPeak", dip: "isDip", title: "未来 12 个月运势评分" });
+  $("month-strip").innerHTML = fc.months12.map((m, i) => {
+    const cls = ["month-card", m.isCurrent ? "current" : "", m.isPeak ? "peak" : "", m.isDip ? "dip" : ""].filter(Boolean).join(" ");
+    return `<button type="button" class="${cls}" data-m="${i}">
+      <span class="m-label">${esc(m.shortLabel)}</span>
+      <b>${esc(m.ganzhi)}</b>
+      <span class="m-score">${m.score}</span>
+      <span class="m-level">${esc(m.level)}</span>
+    </button>`;
+  }).join("");
+  const firstCurrent = fc.months12.findIndex((m) => m.isCurrent);
+  showMonth(firstCurrent >= 0 ? firstCurrent : 0);
+
+  $("year-chart").innerHTML = barChart(fc.years5, { score: "score", label: "year", current: "isCurrent", title: "未来 5 年运势评分" });
+  $("year-cards").innerHTML = fc.years5.map((y) => `
+    <article class="year-card${y.isCurrent ? " current" : ""}">
+      <div class="year-head"><b>${y.year} 年</b><span>${esc(y.ganzhi)} · ${y.age} 岁</span><span class="y-score">${y.score}</span></div>
+      <div class="tags">${y.tags.map((t) => `<span class="tag ${t === "今年" ? "good" : /注意|变动/.test(t) ? "warn" : ""}">${esc(t)}</span>`).join("")}</div>
+      <p class="y-theme">${esc(y.theme)}</p>
+      <p>${esc(y.plainForecast)}</p>
+      <p class="ev">${esc(y.level)} · 综合评分 ${y.score}</p>
+    </article>`).join("");
+
+  $("dayun-chart").innerHTML = barChart(bazi.dayun.map((d) => ({ ...d, isCurrent: bazi.currentDayun.status === "active" && bazi.currentDayun.stepIndex === d.index, label: `${d.startAge}` })), { score: "score", label: "label", current: "isCurrent", title: "10 步大运评分" });
+  $("dayun-list").innerHTML = bazi.dayun.map((d) => {
+    const on = bazi.currentDayun.status === "active" && bazi.currentDayun.stepIndex === d.index;
+    return `<button type="button" class="dayun-item${on ? " current" : ""}" data-d="${d.index}"><span>${d.startAge}–${d.endAge}</span><b>${esc(d.ganzhi)}</b><span>${d.score}</span>${on ? '<em>当前</em>' : ""}</button>`;
+  }).join("");
+  const startIdx = bazi.currentDayun.status === "active" ? bazi.currentDayun.stepIndex - 1 : 0;
+  showDayun(startIdx);
+}
+
+function showMonth(idx) {
+  const fc = current.report.forecast;
+  const m = fc.months12[idx];
+  if (!m) return;
+  document.querySelectorAll(".month-card").forEach((el) => el.classList.toggle("on", +el.dataset.m === idx));
+  const rows = [["事业", "career"], ["财运", "wealth"], ["感情", "love"], ["健康", "health"]];
+  $("month-detail").innerHTML = `
+    <div class="md-head"><b>${esc(m.label)}</b><span>${esc(m.ganzhi)} · 评分 ${m.score} · ${esc(m.level)}</span>${m.isPeak ? '<span class="tag good">顺风月</span>' : ""}${m.isDip ? '<span class="tag warn">宜稳守</span>' : ""}</div>
+    <p class="md-theme">${esc(m.theme)}</p>
+    <div class="md-grid">${rows.map(([k, key]) => `<div><span>${k}</span><p>${esc(m.details[key])}</p></div>`).join("")}</div>
+    <p class="md-tip"><b>本月宜</b>${esc(m.doTip)}</p>
+    <p class="md-tip avoid"><b>本月忌</b>${esc(m.avoidTip)}</p>`;
+}
+
+$("month-strip").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-m]");
+  if (btn) showMonth(+btn.dataset.m);
+});
 
 function showDayun(idx) {
   const bazi = current.bazi;
   const d = bazi.dayun[idx];
   if (!d) return;
+  const note = current.report.forecast.dayunNotes[idx];
   document.querySelectorAll(".dayun-item").forEach((el) => el.classList.toggle("on", +el.dataset.d === d.index));
   $("dayun-detail").innerHTML = `<b style="color:var(--gold)">第 ${d.index} 步大运 ${esc(d.ganzhi)}</b>（${d.startAge}–${d.endAge} 岁）· 评分 ${d.score}
-    ｜ 天干 ${esc(d.stemElement)} · 地支 ${esc(d.branchElement)}
-    ｜ 用神 ${esc(bazi.favorable.yong)} / 喜神 ${esc(bazi.favorable.xi || "—")} / 忌神 ${esc(bazi.favorable.ji)}
-    <br><span style="color:var(--dim)">评分规则：基础 50，天干用神 +20 / 喜神 +10 / 忌神 −20，地支本气减半，与原局日支或月支六冲每处 −10。</span>`;
+    ${bazi.currentDayun.status === "active" && bazi.currentDayun.stepIndex === d.index ? '<span class="tag good">当前所在</span>' : ""}
+    <p>${esc(note.text)}</p>`;
 }
 $("dayun-list").addEventListener("click", (ev) => {
   const btn = ev.target.closest("[data-d]");
   if (btn) showDayun(+btn.dataset.d - 1);
 });
+
+document.querySelectorAll(".fc-tab").forEach((btn) => btn.addEventListener("click", () => {
+  const key = btn.dataset.fc;
+  document.querySelectorAll(".fc-tab").forEach((b) => {
+    const on = b === btn;
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-selected", String(on));
+  });
+  document.querySelectorAll(".fc-panel").forEach((p) => { p.hidden = p.id !== "fc-" + key; });
+}));
 
 /* ---------- 姓名 ---------- */
 function renderName(nr, bazi) {
@@ -464,7 +547,9 @@ function renderName(nr, bazi) {
     return;
   }
   const g = nr.grids;
+  const namePlain = `${nr.name} 这个名字综合 ${nr.score} 分（${nr.level}），三才 ${nr.sancai.join("·")}，与八字喜用方向匹配 ${nr.match} 分。${nr.match >= 60 ? "用字方向与你的喜用较合，可以放心使用。" : "匹配度一般，不必为改名焦虑，把生活节奏和选择做好更重要。"}`;
   box.innerHTML = `
+    <p class="name-plain">${esc(namePlain)}</p>
     <div class="name-grid">
       ${[["天格", g.tian], ["人格", g.ren], ["地格", g.di], ["外格", g.wai], ["总格", g.zong]].map(([k, v]) =>
         `<div class="name-cell"><span class="k">${k}</span><span class="v">${v.num}</span><span class="e">${v.element}</span></div>`).join("")}

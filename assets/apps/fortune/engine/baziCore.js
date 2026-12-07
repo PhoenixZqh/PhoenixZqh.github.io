@@ -3,10 +3,10 @@ import {
   SolarTime, LunarHour, ChildLimit, Gender,
   DefaultEightCharProvider, LunarSect2EightCharProvider, DefaultChildLimitProvider,
   HeavenStem, EarthBranch, SixtyCycleYear
-} from "../vendor/tyme4ts-1.5.6.min.mjs?v=4";
+} from "../vendor/tyme4ts-1.5.6.min.mjs?v=5";
 import {
   isInDST, shiftMinutes, toTrueSolar, fmt, toSolarTime, solarToLunar, minutesToNearestTerm, minutesToZiBoundary
-} from "./solarTime.js?v=4";
+} from "./solarTime.js?v=5";
 
 export const ELEMENTS = ["木", "火", "土", "金", "水"];
 export const STEM_ELEMENT = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水" };
@@ -193,6 +193,17 @@ export function scoreCycle(ganzhi, favorable, pillars) {
   return Math.max(0, Math.min(100, Math.round(score)));
 }
 
+function relationFlags(branch, pillars) {
+  const dayBranch = pillars[2].branch;
+  const monthBranch = pillars[1].branch;
+  const pairHit = (list, a, b) => list.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
+  return {
+    clashDay: pairHit(BRANCH_CHONG, branch, dayBranch),
+    clashMonth: pairHit(BRANCH_CHONG, branch, monthBranch),
+    combineDay: pairHit(BRANCH_HE, branch, dayBranch)
+  };
+}
+
 export function computeBazi(input) {
   const { y, m, d, h, mi } = input;
   if (!Number.isInteger(y) || y < 1900 || y > 2100) {
@@ -203,6 +214,10 @@ export function computeBazi(input) {
     dt.getUTCFullYear() !== y || dt.getUTCMonth() !== m - 1 || dt.getUTCDate() !== d) {
     throw new Error("公历日期无效，请检查出生年月日是否正确");
   }
+  const refSource = input.refDate ? new Date(input.refDate) : new Date();
+  const refDate = Number.isNaN(refSource.getTime()) ? new Date() : refSource;
+  const refYear = refDate.getFullYear();
+  const refMonth = refDate.getMonth() + 1;
   const genderKey = input.gender === "female" ? Gender.WOMAN : Gender.MAN;
   const longitude = input.longitude != null ? input.longitude : 120;
   const ziHourSect = input.ziHourSect === 2 ? 2 : 1;
@@ -245,21 +260,61 @@ export function computeBazi(input) {
     let df = cl.getStartDecadeFortune();
     for (let i = 0; i < 10; i++) {
       const gz = df.getSixtyCycle().toString();
+      const stem = gz[0], branch = gz[1];
       dayun.push({
         index: i + 1, startAge: df.getStartAge(), endAge: df.getEndAge(),
-        ganzhi: gz, stemElement: STEM_ELEMENT[gz[0]], branchElement: BRANCH_ELEMENT[gz[1]],
+        ganzhi: gz, stem, branch,
+        stemElement: STEM_ELEMENT[stem], branchElement: BRANCH_ELEMENT[branch],
+        stemTenGod: tenGod(dayStem, stem), branchTenGod: tenGod(dayStem, MAIN_QI[branch]),
+        ...relationFlags(branch, pillars),
         score: scoreCycle(gz, favorable, pillars)
       });
       df = df.next(1);
     }
 
-    const nowYear = new Date().getFullYear();
-    const baseYear = Math.max(nowYear, y);
+    const currentAge = refYear - y + 1;
+    let currentDayun = { age: currentAge, status: "before", stepIndex: null, remainingYears: null, isTransition: false };
+    const hitDayun = dayun.find((d) => currentAge >= d.startAge && currentAge <= d.endAge);
+    if (hitDayun) {
+      const remaining = hitDayun.endAge - currentAge + 1;
+      currentDayun = { age: currentAge, status: "active", stepIndex: hitDayun.index, remainingYears: remaining, isTransition: remaining <= 2 };
+    } else if (currentAge > dayun[dayun.length - 1].endAge) {
+      currentDayun = { age: currentAge, status: "after", stepIndex: null, remainingYears: 0, isTransition: false };
+    }
+
+    const baseYear = Math.max(refYear, y);
     const liunian = [];
     for (let i = 0; i < 10; i++) {
       const year = baseYear + i;
       const gz = SixtyCycleYear.fromYear(year).getSixtyCycle().toString();
-      liunian.push({ year, age: year - y + 1, ganzhi: gz, score: scoreCycle(gz, favorable, pillars) });
+      const stem = gz[0], branch = gz[1];
+      liunian.push({
+        year, age: year - y + 1, ganzhi: gz, stem, branch,
+        stemElement: STEM_ELEMENT[stem], branchElement: BRANCH_ELEMENT[branch],
+        stemTenGod: tenGod(dayStem, stem), branchTenGod: tenGod(dayStem, MAIN_QI[branch]),
+        ...relationFlags(branch, pillars),
+        score: scoreCycle(gz, favorable, pillars),
+        isCurrent: year === refYear
+      });
+    }
+
+    const liuyue = [];
+    for (let i = 0; i < 12; i++) {
+      const seq = refYear * 12 + (refMonth - 1) + i;
+      const yy = Math.floor(seq / 12);
+      const mm = (seq % 12) + 1;
+      const mST = SolarTime.fromYmdHms(yy, mm, 15, 12, 0, 0);
+      const gz = mST.getLunarHour().getEightChar().getMonth().toString();
+      const stem = gz[0], branch = gz[1];
+      liuyue.push({
+        year: yy, month: mm, label: `${yy}年${mm}月`, shortLabel: `${mm}月`,
+        ganzhi: gz, stem, branch,
+        stemElement: STEM_ELEMENT[stem], branchElement: BRANCH_ELEMENT[branch],
+        stemTenGod: tenGod(dayStem, stem), branchTenGod: tenGod(dayStem, MAIN_QI[branch]),
+        ...relationFlags(branch, pillars),
+        score: scoreCycle(gz, favorable, pillars),
+        isCurrent: yy === refYear && mm === refMonth
+      });
     }
 
     const lunar = solarToLunar(dayTime);
@@ -287,6 +342,7 @@ export function computeBazi(input) {
       { title: "喜用神", detail: `${favorable.mode}：用神 ${favorable.yong}，喜神 ${favorable.xi || "—"}，忌神 ${favorable.ji}，闲神 ${favorable.xian.join("、")}。` },
       { title: "起运", detail: `${childLimit.forward ? "顺" : "逆"}排，${childLimit.years} 年 ${childLimit.months} 月 ${childLimit.days} 天后起运（${childLimit.startDate}）。` },
       { title: "大运/流年评分", detail: "基础 50；天干用神 +20 / 喜神 +10 / 忌神 −20；地支本气减半；与原局日支或月支六冲每处 −10，截断 0–100。" },
+      { title: "阶段运势预测", detail: "流月/流年基于 tyme4ts 节气干支，沿用同一套确定性喜用神评分规则（基础 50 + 天干/地支喜忌 + 冲合关系），无随机数。" },
       { title: "特殊格局", detail: special.cong ? "日主极弱且地支无根，结构上呈从格倾向（不翻转喜忌）。" : special.zhuan ? "日主极强且月支本气同党，结构上呈专旺倾向（不翻转喜忌）。" : "未触发从格/专旺结构提示。" }
     ];
 
@@ -301,7 +357,9 @@ export function computeBazi(input) {
       relations,
       childLimit,
       dayun,
+      currentDayun,
       liunian,
+      liuyue,
       calendarInfo,
       auditTrail
     };

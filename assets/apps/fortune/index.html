@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>紫云阁 · 生辰八字与姓名分析</title>
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <div class="wrap">
@@ -93,21 +93,56 @@
     <section id="result" hidden>
       <nav class="anchors" aria-label="结果导航">
         <a href="#sec-overview">总览</a>
-        <a href="#sec-pillars">四柱</a>
-        <a href="#sec-wuxing">五行</a>
         <a href="#sec-dims">四维</a>
-        <a href="#sec-trend">趋势</a>
+        <a href="#sec-forecast">运势预测</a>
         <a href="#sec-name">姓名</a>
+        <a href="#sec-pillars">四柱</a>
         <button type="button" id="back">返回修改</button>
       </nav>
 
       <div class="summary" id="summary"></div>
 
       <section class="panel" id="sec-overview">
-        <h2>总览 <small>天文历法确定值</small></h2>
+        <h2>总览 <small>先看人话，再看盘面</small></h2>
         <div class="pillars" id="pillars-mini"></div>
+        <div class="overview-plain" id="overview-plain"></div>
         <dl class="facts" id="facts"></dl>
         <p class="boundary" id="critical-note" hidden></p>
+      </section>
+
+      <section class="panel" id="sec-dims">
+        <h2>四维分析 <small>大白话版 · 命盘依据可展开</small></h2>
+        <div class="dims" id="dims"></div>
+      </section>
+
+      <section class="panel" id="sec-forecast">
+        <h2>阶段运势预测 <small>流月 · 流年 · 大运，全部本地确定性推算</small></h2>
+        <p class="forecast-overview" id="forecast-overview"></p>
+        <div class="forecast-stage" id="forecast-stage"></div>
+        <div class="fc-tabs" role="tablist" aria-label="运势预测切换">
+          <button type="button" class="fc-tab on" data-fc="months" role="tab" aria-selected="true">未来 12 个月</button>
+          <button type="button" class="fc-tab" data-fc="years" role="tab" aria-selected="false">未来 5 年</button>
+          <button type="button" class="fc-tab" data-fc="dayun" role="tab" aria-selected="false">10 步大运</button>
+        </div>
+        <div class="fc-panel" id="fc-months">
+          <div class="chart" id="month-chart"></div>
+          <div class="month-strip" id="month-strip"></div>
+          <div class="fc-detail" id="month-detail"></div>
+        </div>
+        <div class="fc-panel" id="fc-years" hidden>
+          <div class="chart" id="year-chart"></div>
+          <div class="year-cards" id="year-cards"></div>
+        </div>
+        <div class="fc-panel" id="fc-dayun" hidden>
+          <div class="chart" id="dayun-chart"></div>
+          <div class="dayun-list" id="dayun-list"></div>
+          <div class="dayun-detail" id="dayun-detail"></div>
+        </div>
+      </section>
+
+      <section class="panel" id="sec-name">
+        <h2>姓名分析 <small>康熙笔画 · 三才五格</small></h2>
+        <div id="name-body"></div>
       </section>
 
       <section class="panel" id="sec-pillars">
@@ -123,24 +158,6 @@
         <p class="hint">首期不计合化、不计调候；扶抑法为常见流派之一，并非唯一标准。</p>
       </section>
 
-      <section class="panel" id="sec-dims">
-        <h2>四维分析 <small>传统命理符号推演</small></h2>
-        <div class="dims" id="dims"></div>
-      </section>
-
-      <section class="panel" id="sec-trend">
-        <h2>大运与流年 <small>评分 0–100</small></h2>
-        <div class="trend-legend"><span class="dot dayun"></span>大运 <span class="dot liunian"></span>流年</div>
-        <div class="chart" id="trend-chart"></div>
-        <div class="dayun-list" id="dayun-list"></div>
-        <div class="dayun-detail" id="dayun-detail"></div>
-      </section>
-
-      <section class="panel" id="sec-name">
-        <h2>姓名分析 <small>康熙笔画 · 三才五格</small></h2>
-        <div id="name-body"></div>
-      </section>
-
       <section class="panel" id="sec-audit">
         <h2>展开算法推导依据 <small>auditTrail</small></h2>
         <div id="audit"></div>
@@ -151,6 +168,7 @@
             <li>日柱、时柱、早/晚子时判断用真太阳时；关闭时改用标准北京时间。</li>
             <li>真太阳时 = 北京时间 + 经度偏移 + 均时差，跨日由 SolarTime.next 自动处理。</li>
             <li>五行权重：四天干各 1.0；四地支按藏干合计 1.0，月支 ×2.0；总分 9.0。</li>
+            <li>阶段运势（流月/流年/大运）使用 tyme4ts 节气干支与同一套喜用评分，无随机数。</li>
             <li>本页全部计算在浏览器本地完成，无网络请求。</li>
           </ul>
         </details>
@@ -158,14 +176,14 @@
 
       <section class="panel science">
         <h2>科学边界声明</h2>
-        <p>页面把「天文历法确定值」（节气、干支、真太阳时）与「传统命理符号推演」（五行强弱、十神、五格）明确区分。后者属于文化与传统模型，不是科学预测，不构成医疗、投资、婚姻或职业建议。请把它当作自我观察的一个视角，而非结论。</p>
+        <p>页面把「天文历法确定值」（节气、干支、真太阳时）与「传统命理模型」（五行强弱、十神、五格）明确区分。后者属于文化与传统模型，不是科学预测，不构成医疗、投资、婚姻或职业建议。请把它当作自我观察的一个视角，而非结论。</p>
       </section>
     </section>
   </main>
 
-  <footer class="foot">紫云阁 v4 · 纯前端静态页面 · 数据仅保存在本机</footer>
+  <footer class="foot">紫云阁 v5 · 纯前端静态页面 · 数据仅保存在本机</footer>
   <div class="toast" id="toast" role="status"></div>
 </div>
-<script type="module" src="app.js?v=4"></script>
+<script type="module" src="app.js?v=5"></script>
 </body>
 </html>
