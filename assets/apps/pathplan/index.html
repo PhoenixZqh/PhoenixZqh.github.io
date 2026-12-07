@@ -18,7 +18,7 @@ html,body{margin:0;font-family:var(--sans);color:var(--text);font-size:15px;line
 body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
   background:radial-gradient(600px 400px at 80% -10%, rgba(96,165,250,.10), transparent 50%),
             radial-gradient(500px 350px at -10% 10%, rgba(34,211,238,.08), transparent 50%);}
-.wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:12px 12px 40px}
+.wrap{position:relative;z-index:1;max-width:1600px;margin:0 auto;padding:12px 16px 36px}
 header{display:flex;align-items:center;gap:8px;padding:10px 2px 6px}
 h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px;letter-spacing:.02em}
 .sub{font-family:var(--mono);font-size:.64rem;color:var(--muted);letter-spacing:.14em}
@@ -59,6 +59,19 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
 .explain .intro b{color:var(--cyan)}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0b0e16;color:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 18px;opacity:0;pointer-events:none;transition:.3s;z-index:99;font-size:.8rem;text-align:center;max-width:88%}
 .toast.on{opacity:1;transform:translateX(-50%)}
+.pp-main{display:flex;flex-direction:column;gap:0}
+@media (min-width:900px){
+  .wrap{padding:16px 22px 36px}
+  h1{font-size:1.34rem}
+  .pp-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(340px,1fr);gap:14px;align-items:start}
+  .pp-col{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .pp-col > .grp{margin:0}
+  .legend{font-size:.72rem;gap:12px}
+  .chip{font-size:.78rem;padding:6px 12px}
+  .explain .alg{font-size:1rem}
+  .explain .desc{font-size:.92rem}
+  .explain .intro{font-size:.82rem}
+}
 </style>
 </head>
 <body>
@@ -68,43 +81,46 @@ input[type=range]::-moz-range-thumb{width:16px;height:16px;border:none;border-ra
     <span class="sub">PATH PLANNING</span>
   </header>
 
-  <div class="grp">
-    <h4>算法 <small>图搜索 / 采样 / 局部</small></h4>
-    <div id="algo-groups"></div>
-  </div>
+  <div class="pp-main">
+    <div class="pp-col">
+      <div class="grp" style="padding:10px 12px">
+        <div id="board"><canvas id="cv"></canvas></div>
+        <div class="legend" id="legend"></div>
+      </div>
 
-  <div class="grp">
-    <div class="legend" id="legend"></div>
-  </div>
-
-  <div class="grp" style="padding:10px 12px">
-    <div id="board"><canvas id="cv"></canvas></div>
-  </div>
-
-  <div class="grp">
-    <div class="controls">
-      <button class="btn ghost" id="btn-prev">◀</button>
-      <button class="btn primary" id="btn-play">▶ 播放</button>
-      <button class="btn ghost" id="btn-next">▶</button>
-      <button class="btn ghost" id="btn-reset">↺</button>
-      <button class="btn ghost" id="btn-search">🔍 只看搜索</button>
+      <div class="grp">
+        <div class="controls">
+          <button class="btn ghost" id="btn-prev">◀</button>
+          <button class="btn primary" id="btn-play">▶ 播放</button>
+          <button class="btn ghost" id="btn-next">▶</button>
+          <button class="btn ghost" id="btn-reset">↺</button>
+          <button class="btn ghost" id="btn-search">🔍 只看搜索</button>
+        </div>
+        <div class="range-row"><label>步骤</label><input type="range" id="step-range" min="0" max="0" value="0"></div>
+        <div class="stepinfo" id="stepinfo">第 0 / 0 步</div>
+        <div class="range-row"><label>速度</label><input type="range" id="speed-range" min="60" max="900" value="300"></div>
+      </div>
     </div>
-    <div class="range-row"><label>步骤</label><input type="range" id="step-range" min="0" max="0" value="0"></div>
-    <div class="stepinfo" id="stepinfo">第 0 / 0 步</div>
-    <div class="range-row"><label>速度</label><input type="range" id="speed-range" min="60" max="900" value="300"></div>
-  </div>
 
-  <div class="grp">
-    <div class="explain">
-      <div class="alg" id="ex-alg"></div>
-      <div class="desc" id="ex-desc"></div>
-      <div class="intro" id="ex-intro"></div>
+    <div class="pp-col">
+      <div class="grp">
+        <h4>算法 <small>图搜索 / 采样 / 局部</small></h4>
+        <div id="algo-groups"></div>
+      </div>
+
+      <div class="grp">
+        <div class="explain">
+          <div class="alg" id="ex-alg"></div>
+          <div class="desc" id="ex-desc"></div>
+          <div class="intro" id="ex-intro"></div>
+        </div>
+      </div>
+
+      <div class="grp">
+        <h4>地图 / 障碍 <small>点击画布：空→建筑→树→空</small></h4>
+        <div class="chips" id="map-chips"></div>
+      </div>
     </div>
-  </div>
-
-  <div class="grp">
-    <h4>地图 / 障碍 <small>点击画布：空→建筑→树→空</small></h4>
-    <div class="chips" id="map-chips"></div>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -1026,6 +1042,7 @@ canvas.addEventListener("click",function(ev){
   continueJourney();toast("已添加障碍：小车在当前位置重新规划，继续前进");
 });
 window.addEventListener("resize",resize);
+if(window.ResizeObserver){new ResizeObserver(resize).observe(document.getElementById("board"));}
 
 function toast(msg){var el=document.getElementById("toast");el.textContent=msg;el.classList.add("on");clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove("on");},1500);}
 

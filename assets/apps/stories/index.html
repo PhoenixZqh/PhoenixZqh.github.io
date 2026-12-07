@@ -25,7 +25,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
             radial-gradient(1.2px 1.2px at 85% 60%, rgba(255,255,255,.4), transparent),
             radial-gradient(1px 1px at 25% 85%, rgba(255,255,255,.35), transparent);
   background-size:160px 160px,210px 210px,130px 130px,190px 190px,170px 170px;}
-.wrap{max-width:440px;margin:0 auto;padding:14px 14px 90px}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 18px 90px}
 header{display:flex;align-items:center;gap:8px;padding:10px 2px 4px}
 h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px}
 .sub{font-size:.72rem;color:var(--dim);font-family:var(--mono);letter-spacing:.08em}
@@ -87,6 +87,21 @@ h1{font-size:1.12rem;margin:0;display:flex;align-items:center;gap:6px}
 .citem .ci-arr{color:var(--dim);flex:none;font-size:1.1rem}
 .back{margin:2px 0 8px;background:rgba(184,167,255,.12);color:var(--lav);border:1px solid rgba(184,167,255,.35);font-size:.76rem;padding:7px 12px}
 footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:var(--dim);font-size:.62rem;line-height:1.6;text-align:center;letter-spacing:.03em}
+@media (min-width:760px){
+  .wrap{padding:22px 28px 96px}
+  h1{font-size:1.38rem}
+  .modes{gap:12px;margin:12px 0 10px}
+  .mode{font-size:.88rem;padding:10px 14px}
+  .gen-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:10px 0}
+  .gen-grid > .grp{margin:0}
+  .gen-grid > .grp:last-child:nth-child(odd){grid-column:1 / -1}
+  .clist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .favs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .favs li{margin-bottom:0}
+  .scard{padding:24px 30px 26px}
+  .stitle{font-size:1.36rem}
+  .sbody{font-size:1.05rem;line-height:2.05}
+}
 </style>
 </head>
 <body>
@@ -103,13 +118,15 @@ footer{margin-top:14px;padding-top:10px;border-top:1px solid var(--line);color:v
   </div>
 
   <div id="panel-gen">
-  <div class="grp"><h4>🎭 主角<small>至少一位</small></h4><div class="chips" id="g-chars"></div></div>
-  <div class="grp"><h4>🌙 场景<small>至少一位 · 多选会串成一段冒险</small></h4><div class="chips" id="g-scenes"></div></div>
-  <div class="grp"><h4>🤝 小伙伴<small>可多选</small></h4><div class="chips" id="g-comp"></div></div>
-  <div class="grp"><h4>✨ 神奇道具<small>哆啦A梦口袋风 · 可多选</small></h4><div class="chips" id="g-items"></div></div>
-  <div class="grp"><h4>💡 想讲的道理<small>取第一条</small></h4><div class="chips" id="g-themes"></div></div>
-  <div class="grp"><h4>📏 故事长度<small>约 5～10 分钟</small></h4><div class="chips" id="g-len"></div></div>
-  <div class="grp"><h4>🔊 朗读声音<small>用系统语音模拟 · 各设备略有差异</small></h4><div class="chips" id="g-voice"></div></div>
+  <div class="gen-grid">
+    <div class="grp"><h4>🎭 主角<small>至少一位</small></h4><div class="chips" id="g-chars"></div></div>
+    <div class="grp"><h4>🌙 场景<small>至少一位 · 多选会串成一段冒险</small></h4><div class="chips" id="g-scenes"></div></div>
+    <div class="grp"><h4>🤝 小伙伴<small>可多选</small></h4><div class="chips" id="g-comp"></div></div>
+    <div class="grp"><h4>✨ 神奇道具<small>哆啦A梦口袋风 · 可多选</small></h4><div class="chips" id="g-items"></div></div>
+    <div class="grp"><h4>💡 想讲的道理<small>取第一条</small></h4><div class="chips" id="g-themes"></div></div>
+    <div class="grp"><h4>📏 故事长度<small>约 5～10 分钟</small></h4><div class="chips" id="g-len"></div></div>
+    <div class="grp"><h4>🔊 朗读声音<small>用系统语音模拟 · 各设备略有差异</small></h4><div class="chips" id="g-voice"></div></div>
+  </div>
 
   <div class="cta">
     <button class="btn gen" id="btn-gen">✨ 生成故事</button>
