@@ -9,12 +9,14 @@ import { createRequire } from "node:module";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, "..");
 const ROOT = path.resolve(APP, "../../..");
-const V = "?v=5";
+const V = "?v=6";
 
 const bazi = await import(`../engine/baziCore.js${V}`);
 const solar = await import(`../engine/solarTime.js${V}`);
 const nameCore = await import(`../engine/nameCore.js${V}`);
 const life = await import(`../engine/lifeReport.js${V}`);
+const yijing = await import(`../engine/yijingCore.js${V}`);
+const fengshui = await import(`../engine/fengshuiCore.js${V}`);
 
 let pass = 0;
 const fails = [];
@@ -193,7 +195,7 @@ function th(fn, includes, msg) {
   ok(badS.length === 0, "多部首字笔画应修正：" + badS.join("，"));
 }
 
-/* 9. 体积、gzip 与 ?v=5 一致性 */
+/* 9. 体积、gzip 与 ?v=6 一致性 */
 {
   const DIRS = [path.join(APP, "vendor"), path.join(APP, "data"), path.join(APP, "engine")];
   const FILES = ["index.html", "style.css", "app.js"];
@@ -216,27 +218,27 @@ function th(fn, includes, msg) {
     else if (f.includes("/data/")) sub.data += buf.length;
     else sub.self += buf.length;
   }
-  ok(total <= 420 * 1024, `部署总磁盘应 ≤420KB（实际 ${(total / 1024).toFixed(1)}KB）`);
-  ok(gz <= 150 * 1024, `部署 gzip 应 ≤150KB（实际 ${(gz / 1024).toFixed(1)}KB）`);
+  ok(total <= 440 * 1024, `部署总磁盘应 ≤440KB（实际 ${(total / 1024).toFixed(1)}KB）`);
+  ok(gz <= 155 * 1024, `部署 gzip 应 ≤155KB（实际 ${(gz / 1024).toFixed(1)}KB）`);
   ok(sub.vendor <= 230 * 1024, `vendor 应 ≤230KB（实际 ${(sub.vendor / 1024).toFixed(1)}KB）`);
   ok(sub.data <= 60 * 1024, `data 应 ≤60KB（实际 ${(sub.data / 1024).toFixed(1)}KB）`);
-  ok(sub.self <= 130 * 1024, `自写代码应 ≤130KB（实际 ${(sub.self / 1024).toFixed(1)}KB）`);
+  ok(sub.self <= 155 * 1024, `自写代码应 ≤155KB（实际 ${(sub.self / 1024).toFixed(1)}KB）`);
 
   const badV = [];
   for (const f of all) {
     if (/\.(md|txt)$/.test(f)) continue;
     const txt = fs.readFileSync(f, "utf8");
-    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "5") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
-    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=5")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=5`);
+    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "6") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
+    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=6")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=6`);
   }
-  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=5：" + badV.slice(0, 5).join("；"));
+  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=6：" + badV.slice(0, 5).join("；"));
 
   const main = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  ok(main.includes("assets/apps/fortune/index.html?v=5"), "主站 PROJECTS 应引用 fortune/index.html?v=5");
+  ok(main.includes("assets/apps/fortune/index.html?v=6"), "主站 PROJECTS 应引用 fortune/index.html?v=6");
   ok(main.includes('"紫云阁"'), "主站卡片应改名紫云阁");
   const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
   ok(!/user-scalable=no/.test(html), "viewport 不应包含 user-scalable=no");
-  ok(/<script type="module" src="app\.js\?v=5"><\/script>/.test(html), "页面应只有 app.js?v=5 模块入口");
+  ok(/<script type="module" src="app\.js\?v=6"><\/script>/.test(html), "页面应只有 app.js?v=6 模块入口");
   ok(!/(src|href)="https?:\/\//.test(html), "页面不应外链 CDN");
 }
 
@@ -264,6 +266,108 @@ function th(fn, includes, msg) {
     const d = rep[k];
     ok(d.headline && d.plainSummary && d.highlights.length && d.actionableTips.length && d.baziEvidence.length, `${k} 应含大白话字段与命盘依据`);
   }
+}
+
+/* 11. v6：八宅命卦金标准（《八宅明镜》跨世纪公式） */
+{
+  const G = [
+    [1980, "male", "坤", 2, "西四命"], [1980, "female", "巽", 4, "东四命"],
+    [1990, "male", "坎", 1, "东四命"], [1990, "female", "艮", 8, "西四命"],
+    [1985, "male", "乾", 6, "西四命"], [1985, "female", "离", 9, "东四命"],
+    [2000, "male", "离", 9, "东四命"], [2000, "female", "乾", 6, "西四命"],
+    [2001, "male", "艮", 8, "西四命"], [2001, "female", "兑", 7, "西四命"]
+  ];
+  let bad = [];
+  for (const [y, g, palace, n, type] of G) {
+    const r = fengshui.mingGua(y, g);
+    if (r.palace !== palace || r.n !== n || r.type !== type) bad.push(`${y}${g}期望${palace}${n}${type}实际${r.palace}${r.n}${r.type}`);
+  }
+  ok(bad.length === 0, "八宅命卦 10 组金标准应全部命中：" + bad.join("，"));
+
+  /* 立春前出生按上一年命理年 */
+  eq(fengshui.lifeYearOf({ y: 1990, m: 1, d: 20, h: 12, mi: 0 }), 1989, "1990-01-20（立春前）命理年应为 1989");
+  eq(fengshui.lifeYearOf({ y: 1990, m: 5, d: 15, h: 12, mi: 0 }), 1990, "1990-05-15（立春后）命理年应为 1990");
+  const beforeLc = bt(1990, 1, 20, 12, 0);
+  const fsBefore = fengshui.computeFengshui(beforeLc);
+  eq(fsBefore.gua.palace, fengshui.mingGua(1989, "male").palace, "立春前出生男命命卦应按 1989 计算");
+
+  /* 四吉四凶方位完整且不重复 */
+  const fs = fengshui.computeFengshui(bt(1990, 5, 15, 8, 0));
+  eq(fs.lucky.map((x) => x.star), ["生气", "天医", "延年", "伏位"], "四吉方顺序应为 生气/天医/延年/伏位");
+  eq(fs.unlucky.map((x) => x.star), ["祸害", "六煞", "五鬼", "绝命"], "四凶方顺序应为 祸害/六煞/五鬼/绝命");
+  const dirs = [...fs.lucky, ...fs.unlucky].map((x) => x.direction);
+  ok(new Set(dirs).size === 8, "八宅八方应互不重复（实际 " + new Set(dirs).size + " 个）");
+  ok(["东四命", "西四命"].includes(fs.type), "八宅类型应为东四命或西四命");
+  ok(Boolean(fs.advice.office && fs.advice.sleep && fs.advice.love && fs.advice.avoid && fs.advice.color), "八宅建议应含办公/睡眠/感情/避忌/色彩");
+}
+
+/* 12. v6：周易 64 卦完整性、变卦翻转与确定性 */
+{
+  eq(yijing.HEXAGRAMS.length, 64, "64 卦表应含 64 条");
+  eq(new Set(yijing.HEXAGRAMS.map((h) => h.bits)).size, 64, "64 卦二进制键应全部唯一");
+  eq(new Set(yijing.HEXAGRAMS.map((h) => h.n)).size, 64, "64 卦序号应全部唯一");
+  ok(yijing.HEXAGRAMS.every((h) => h.symbol && h.judgment && h.plain && h.advice && h.bits.length === 6), "每卦应含卦象符号、卦辞、白话与锦囊");
+  eq(yijing.HEXAGRAMS[0].symbol, "䷀", "第 1 卦应为乾 ䷀");
+  eq(yijing.HEXAGRAMS[63].symbol, "䷿", "第 64 卦应为未济 ䷿");
+
+  const b = bt(1990, 5, 15, 8, 0, { refDate: "2026-12-07" });
+  const y1 = yijing.computeYijing(b, "2026-12-07");
+  const y2 = yijing.computeYijing(bt(1990, 5, 15, 8, 0, { refDate: "2026-12-07" }), "2026-12-07");
+  eq(JSON.stringify(y1), JSON.stringify(y2), "同一命盘的周易起卦结果应完全一致");
+  ok(y1.main.ben && y1.main.changed && y1.main.changed.bits !== y1.main.ben.bits, "变卦应与本卦不同（动爻必翻转）");
+  const flipAt = 6 - y1.main.yao;
+  const expectBits = y1.main.ben.bits.slice(0, flipAt) + (y1.main.ben.bits[flipAt] === "1" ? "0" : "1") + y1.main.ben.bits.slice(flipAt + 1);
+  eq(y1.main.changed.bits, expectBits, "变卦二进制应为动爻翻转结果");
+  ok(y1.main.yao >= 1 && y1.main.yao <= 6, "动爻应在 1–6 之间");
+  eq(y1.valueYear.year, 2026, "值年卦年份应为 2026");
+  ok(Boolean(y1.valueYear.ben && y1.valueYear.changed), "值年卦应含本卦与变卦");
+}
+
+/* 13. v6：子平格局与穷通宝鉴调候 */
+{
+  const winter = bt(1985, 12, 20, 6, 0);
+  const summer = bt(1985, 7, 20, 12, 0);
+  eq(winter.tiaohou.season, "冬", "12 月生人调候季节应为冬");
+  ok(winter.tiaohou.label.includes("寒"), "冬季生人调候应标注寒湿（实际 " + winter.tiaohou.label + "）");
+  eq(summer.tiaohou.season, "夏", "7 月生人调候季节应为夏");
+  ok(summer.tiaohou.label.includes("燥") || summer.tiaohou.label.includes("炎"), "夏季生人调候应标注炎燥（实际 " + summer.tiaohou.label + "）");
+
+  const samples = [
+    [1972, 3, 8, 6, 20, "male"], [1985, 11, 2, 23, 40, "female"], [1993, 7, 19, 14, 5, "male"],
+    [1968, 1, 25, 9, 15, "female"], [2001, 9, 30, 20, 50, "male"], [1979, 6, 12, 3, 10, "female"],
+    [1990, 5, 15, 8, 0, "male"], [1996, 2, 29, 17, 30, "female"], [1958, 12, 3, 11, 45, "male"],
+    [1983, 4, 21, 22, 10, "female"], [2004, 8, 7, 5, 55, "male"], [1975, 10, 16, 13, 25, "female"],
+    [1988, 2, 14, 19, 35, "male"], [1999, 12, 25, 7, 5, "female"], [1962, 9, 9, 15, 50, "male"],
+    [2010, 3, 3, 10, 0, "female"], [1977, 5, 28, 1, 15, "male"], [1994, 11, 11, 18, 45, "female"],
+    [1966, 7, 7, 12, 30, "male"], [1986, 4, 4, 4, 20, "female"]
+  ];
+  const built = samples.map(([y, m, d, h, mi, g]) => {
+    const bz = bazi.computeBazi({ y, m, d, h, mi, gender: g, longitude: 120, trueSolar: false, dstEnabled: false, refDate: "2026-12-07" });
+    return { bz, rep: life.buildReport(bz, null), yj: yijing.computeYijing(bz, "2026-12-07"), fs: fengshui.computeFengshui(bz) };
+  });
+  const patternSet = new Set(built.map((x) => x.bz.pattern.label));
+  ok(patternSet.size >= 6, "20 人应命中 ≥6 种不同子平格局（实际 " + patternSet.size + "：" + [...patternSet].join("/") + "）");
+  ok(built.every((x) => x.bz.pattern.key && x.bz.pattern.classic && x.bz.pattern.reason), "每个格局应含 key/典籍出处/判定依据");
+  ok(built.every((x) => x.bz.auditTrail.some((a) => a.title === "子平格局")), "auditTrail 应含子平格局条目");
+  ok(built.every((x) => x.bz.auditTrail.some((a) => a.title === "穷通宝鉴调候")), "auditTrail 应含穷通宝鉴调候条目");
+  ok(built.every((x) => x.bz.auditTrail.some((a) => a.title === "日主本性")), "auditTrail 应含日主本性条目");
+
+  /* 20 人差异度硬性防雷同断言 */
+  for (const k of ["health", "wealth", "career", "marriage"]) {
+    const scores = built.map((x) => x.rep[k].score);
+    const spread = Math.max(...scores) - Math.min(...scores);
+    ok(spread >= 25, `${k} 20 人分数极差应 ≥25（实际 ${spread}：${Math.min(...scores)}–${Math.max(...scores)}）`);
+    const heads = new Set(built.map((x) => x.rep[k].headline));
+    ok(heads.size >= 8, `${k} 唯一标题应 ≥8 种（实际 ${heads.size}）`);
+    const tips = new Set(built.map((x) => JSON.stringify(x.rep[k].actionableTips)));
+    ok(tips.size >= 10, `${k} 唯一建议组应 ≥10 种（实际 ${tips.size}）`);
+  }
+  ok(new Set(built.map((x) => x.yj.main.ben.name)).size >= 12, "20 人本命卦唯一数应 ≥12 种（实际 " + new Set(built.map((x) => x.yj.main.ben.name)).size + "）");
+  const fsTypes = new Set(built.map((x) => x.fs.type));
+  ok(fsTypes.has("东四命") && fsTypes.has("西四命"), "20 人八宅应同时覆盖东四命与西四命（实际 " + [...fsTypes].join("/") + "）");
+
+  ok(!JSON.stringify(built.map((x) => x.rep)).includes("symbolic"), "v6 文本不应出现英文词 symbolic");
+  ok(built.every((x) => x.rep.patternBadges && x.rep.patternBadges.length >= 3), "四维应带格局徽章（≥3 个标签）");
 }
 
 /* 输出 */

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>紫云阁 · 生辰八字与姓名分析</title>
-<link rel="stylesheet" href="style.css?v=5">
+<link rel="stylesheet" href="style.css?v=6">
 </head>
 <body>
 <div class="wrap">
@@ -95,12 +95,16 @@
         <a href="#sec-overview">总览</a>
         <a href="#sec-dims">四维</a>
         <a href="#sec-forecast">运势预测</a>
+        <a href="#sec-yijing">易经风水</a>
         <a href="#sec-name">姓名</a>
         <a href="#sec-pillars">四柱</a>
         <button type="button" id="back">返回修改</button>
       </nav>
 
       <div class="summary" id="summary"></div>
+      <div class="copy-bar">
+        <button type="button" class="btn primary" id="copy-chart-top">📋 复制完整命盘（发给 AI 深度追问）</button>
+      </div>
 
       <section class="panel" id="sec-overview">
         <h2>总览 <small>先看人话，再看盘面</small></h2>
@@ -140,6 +144,14 @@
         </div>
       </section>
 
+      <section class="panel" id="sec-yijing">
+        <h2>易经本命卦 &amp; 八宅风水 <small>梅花易数 · 八宅明镜</small></h2>
+        <div class="yijing-grid">
+          <article class="yj-card" id="yj-card"></article>
+          <article class="fs-card" id="fs-card"></article>
+        </div>
+      </section>
+
       <section class="panel" id="sec-name">
         <h2>姓名分析 <small>康熙笔画 · 三才五格</small></h2>
         <div id="name-body"></div>
@@ -155,7 +167,7 @@
         <h2>五行与喜用 <small>扶抑法简化模型</small></h2>
         <div class="bars" id="wuxing-bars"></div>
         <div class="kv-grid" id="strength-box"></div>
-        <p class="hint">首期不计合化、不计调候；扶抑法为常见流派之一，并非唯一标准。</p>
+        <p class="hint">五行占比暂不计合化，已结合《穷通宝鉴》四季调候与 12 经典子平格局；扶抑法为常见流派之一，并非唯一标准。</p>
       </section>
 
       <section class="panel" id="sec-audit">
@@ -169,6 +181,9 @@
             <li>真太阳时 = 北京时间 + 经度偏移 + 均时差，跨日由 SolarTime.next 自动处理。</li>
             <li>五行权重：四天干各 1.0；四地支按藏干合计 1.0，月支 ×2.0；总分 9.0。</li>
             <li>阶段运势（流月/流年/大运）使用 tyme4ts 节气干支与同一套喜用评分，无随机数。</li>
+            <li>子平格局按《渊海子平》《三命通会》《滴天髓》口径判定；调候按《穷通宝鉴》四季寒暖燥湿。</li>
+            <li>本命卦按《梅花易数》先天时间起卦法（年支+农历月+农历日+时支），动爻取余数，变卦由动爻翻转得出。</li>
+            <li>八宅命卦按《八宅明镜》跨世纪统一公式，以立春为界划分命理年；四吉四凶方位取大游年歌。</li>
             <li>本页全部计算在浏览器本地完成，无网络请求。</li>
           </ul>
         </details>
@@ -176,14 +191,18 @@
 
       <section class="panel science">
         <h2>科学边界声明</h2>
-        <p>页面把「天文历法确定值」（节气、干支、真太阳时）与「传统命理模型」（五行强弱、十神、五格）明确区分。后者属于文化与传统模型，不是科学预测，不构成医疗、投资、婚姻或职业建议。请把它当作自我观察的一个视角，而非结论。</p>
+        <p>页面把「天文历法确定值」（节气、干支、真太阳时）与「传统命理模型」（五行强弱、十神、子平格局、周易卦象、八宅方位、五格）明确区分。后者属于文化与传统模型，不是科学预测，不构成医疗、投资、婚姻或职业建议。请把它当作自我观察的一个视角，而非结论。</p>
       </section>
+
+      <div class="copy-bar">
+        <button type="button" class="btn primary" id="copy-chart">📋 复制完整命盘（发给 AI 深度追问）</button>
+      </div>
     </section>
   </main>
 
-  <footer class="foot">紫云阁 v5 · 纯前端静态页面 · 数据仅保存在本机</footer>
+  <footer class="foot">紫云阁 v6 · 纯前端静态页面 · 数据仅保存在本机</footer>
   <div class="toast" id="toast" role="status"></div>
 </div>
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=6"></script>
 </body>
 </html>
