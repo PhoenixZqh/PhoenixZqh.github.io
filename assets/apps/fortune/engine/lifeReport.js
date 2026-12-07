@@ -1,4 +1,4 @@
-import { ELEMENTS, GENERATED_BY, CONTROLS, CONTROLLED_BY } from "./baziCore.js?v=6";
+import { ELEMENTS, GENERATED_BY, CONTROLS, CONTROLLED_BY } from "./baziCore.js?v=7";
 const LEVELS = [
   [80, "结构顺遂"], [65, "较为稳健"], [50, "平衡发展"], [35, "需要调和"], [0, "宜稳中求进"]
 ];

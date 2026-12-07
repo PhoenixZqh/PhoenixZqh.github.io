@@ -9,7 +9,7 @@ import { createRequire } from "node:module";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP = path.resolve(HERE, "..");
 const ROOT = path.resolve(APP, "../../..");
-const V = "?v=6";
+const V = "?v=7";
 
 const bazi = await import(`../engine/baziCore.js${V}`);
 const solar = await import(`../engine/solarTime.js${V}`);
@@ -17,6 +17,7 @@ const nameCore = await import(`../engine/nameCore.js${V}`);
 const life = await import(`../engine/lifeReport.js${V}`);
 const yijing = await import(`../engine/yijingCore.js${V}`);
 const fengshui = await import(`../engine/fengshuiCore.js${V}`);
+const aiMaster = await import(`../engine/aiMaster.js${V}`);
 
 let pass = 0;
 const fails = [];
@@ -195,7 +196,7 @@ function th(fn, includes, msg) {
   ok(badS.length === 0, "多部首字笔画应修正：" + badS.join("，"));
 }
 
-/* 9. 体积、gzip 与 ?v=6 一致性 */
+/* 9. 体积、gzip 与 ?v=7 一致性 */
 {
   const DIRS = [path.join(APP, "vendor"), path.join(APP, "data"), path.join(APP, "engine")];
   const FILES = ["index.html", "style.css", "app.js"];
@@ -218,27 +219,27 @@ function th(fn, includes, msg) {
     else if (f.includes("/data/")) sub.data += buf.length;
     else sub.self += buf.length;
   }
-  ok(total <= 440 * 1024, `部署总磁盘应 ≤440KB（实际 ${(total / 1024).toFixed(1)}KB）`);
-  ok(gz <= 155 * 1024, `部署 gzip 应 ≤155KB（实际 ${(gz / 1024).toFixed(1)}KB）`);
+  ok(total <= 465 * 1024, `部署总磁盘应 ≤465KB（实际 ${(total / 1024).toFixed(1)}KB）`);
+  ok(gz <= 170 * 1024, `部署 gzip 应 ≤170KB（实际 ${(gz / 1024).toFixed(1)}KB）`);
   ok(sub.vendor <= 230 * 1024, `vendor 应 ≤230KB（实际 ${(sub.vendor / 1024).toFixed(1)}KB）`);
   ok(sub.data <= 60 * 1024, `data 应 ≤60KB（实际 ${(sub.data / 1024).toFixed(1)}KB）`);
-  ok(sub.self <= 155 * 1024, `自写代码应 ≤155KB（实际 ${(sub.self / 1024).toFixed(1)}KB）`);
+  ok(sub.self <= 190 * 1024, `自写代码应 ≤190KB（实际 ${(sub.self / 1024).toFixed(1)}KB）`);
 
   const badV = [];
   for (const f of all) {
     if (/\.(md|txt)$/.test(f)) continue;
     const txt = fs.readFileSync(f, "utf8");
-    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "6") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
-    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=6")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=6`);
+    for (const m of txt.matchAll(/\?v=(\d+)/g)) if (m[1] !== "7") badV.push(`${path.basename(f)}: ?v=${m[1]}`);
+    for (const m of txt.matchAll(/from\s+["'](\.[^"']+)["']/g)) if (!m[1].endsWith("?v=7")) badV.push(`${path.basename(f)}: import ${m[1]} 缺 ?v=7`);
   }
-  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=6：" + badV.slice(0, 5).join("；"));
+  ok(badV.length === 0, "fortune 内全部 ?v= 与 import 应为 ?v=7：" + badV.slice(0, 5).join("；"));
 
   const main = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
-  ok(main.includes("assets/apps/fortune/index.html?v=6"), "主站 PROJECTS 应引用 fortune/index.html?v=6");
+  ok(main.includes("assets/apps/fortune/index.html?v=7"), "主站 PROJECTS 应引用 fortune/index.html?v=7");
   ok(main.includes('"紫云阁"'), "主站卡片应改名紫云阁");
   const html = fs.readFileSync(path.join(APP, "index.html"), "utf8");
   ok(!/user-scalable=no/.test(html), "viewport 不应包含 user-scalable=no");
-  ok(/<script type="module" src="app\.js\?v=6"><\/script>/.test(html), "页面应只有 app.js?v=6 模块入口");
+  ok(/<script type="module" src="app\.js\?v=7"><\/script>/.test(html), "页面应只有 app.js?v=7 模块入口");
   ok(!/(src|href)="https?:\/\//.test(html), "页面不应外链 CDN");
 }
 
@@ -368,6 +369,36 @@ function th(fn, includes, msg) {
 
   ok(!JSON.stringify(built.map((x) => x.rep)).includes("symbolic"), "v6 文本不应出现英文词 symbolic");
   ok(built.every((x) => x.rep.patternBadges && x.rep.patternBadges.length >= 3), "四维应带格局徽章（≥3 个标签）");
+}
+
+/* 14. v7：过去 5 年流年回溯与 BYOK AI 大师引擎 */
+{
+  const bz = bt(1990, 5, 15, 8, 0, { refDate: "2026-12-07" });
+  eq(bz.pastLiunian.length, 5, "过去 5 年流年应返回 5 条（2021–2025）");
+  eq(bz.pastLiunian.map((x) => x.year), [2021, 2022, 2023, 2024, 2025], "过去 5 年应按 2021–2025 升序");
+  eq(bz.pastLiunian[3].ganzhi, "甲辰", "2024 年流年干支应为甲辰");
+  const baby = bt(2025, 6, 1, 12, 0, { refDate: "2026-12-07" });
+  eq(baby.pastLiunian.map((x) => x.year), [2025], "2025 年出生者过去流年不应早于出生年");
+
+  const rep = life.buildReport(bz, nameCore.analyzeName("欧阳明", bz));
+  const yj = yijing.computeYijing(bz, "2026-12-07");
+  const fsRes = fengshui.computeFengshui(bz);
+  const ctx = aiMaster.buildChartContext({ bazi: bz, nameResult: nameCore.analyzeName("欧阳明", bz), report: rep, yijing: yj, fengshui: fsRes, city: { label: "北京 · 北京市", lon: 116.41 } });
+  ok(ctx.includes("过去 5 年流年") && ctx.includes("甲辰") && ctx.includes("比劫夺财") && ctx.includes("欧阳明"), "AI 命盘上下文应完整包含四柱、格局、过去5年流年与姓名");
+  const copyP = aiMaster.buildCopyPrompt({ bazi: bz, nameResult: nameCore.analyzeName("欧阳明", bz), report: rep, yijing: yj, fengshui: fsRes, city: null });
+  ok(copyP.includes("前事回溯验证") && copyP.includes("绝对信任输入盘面"), "复制提示词应包含系统铁律与前事回溯指令");
+  ok(aiMaster.AI_PROVIDERS.length >= 6 && aiMaster.AI_TOPICS.length === 4 && aiMaster.FOLLOWUP_CHIPS.length >= 4, "AI 预设服务商/专题/快捷追问应完备");
+
+  // 安全 Markdown 渲染：严格防 XSS
+  const xss = aiMaster.renderSafeMarkdown('## 标题\n- **重点** <img src=x onerror="alert(1)"><script>evil()</script>\n| 年 | 事 |\n|---|---|\n| 2024 | 变动 |');
+  ok(!xss.includes("<img") && !xss.includes("<script>") && xss.includes("&lt;img") && xss.includes("<strong>重点</strong>") && xss.includes("<table>"), "Markdown 渲染必须严格转义 HTML 防 XSS 且支持表格");
+
+  // SSE 流式分片解析
+  const sseRaw = 'data: {"choices":[{"delta":{"reasoning_content":"先看月令"}}]}\n\ndata: {"choices":[{"delta":{"content":"**结论**："}}]}\ndata: {"choices":[{"delta":{"content":"2024年有变动"}}]}\ndata: [DONE]\n';
+  const parsed = aiMaster.parseSseChunk(sseRaw);
+  eq(parsed.reasoning, "先看月令", "SSE 应正确解析 reasoning_content");
+  eq(parsed.delta, "**结论**：2024年有变动", "SSE 应正确拼接 content 分片");
+  eq(parsed.done, true, "SSE 遇到 [DONE] 应标记结束");
 }
 
 /* 输出 */

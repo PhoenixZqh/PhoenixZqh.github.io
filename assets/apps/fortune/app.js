@@ -1,13 +1,18 @@
-import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=6";
-import { analyzeName } from "./engine/nameCore.js?v=6";
-import { buildReport } from "./engine/lifeReport.js?v=6";
-import { computeYijing } from "./engine/yijingCore.js?v=6";
-import { computeFengshui } from "./engine/fengshuiCore.js?v=6";
+import { computeBazi, ELEMENTS } from "./engine/baziCore.js?v=7";
+import { analyzeName } from "./engine/nameCore.js?v=7";
+import { buildReport } from "./engine/lifeReport.js?v=7";
+import { computeYijing } from "./engine/yijingCore.js?v=7";
+import { computeFengshui } from "./engine/fengshuiCore.js?v=7";
+import {
+  AI_PROVIDERS, AI_TOPICS, FOLLOWUP_CHIPS, SYSTEM_PROMPT,
+  buildChartContext, buildCopyPrompt, renderSafeMarkdown,
+  loadAiConfig, saveAiConfig, clearAiConfig, streamAiCompletion
+} from "./engine/aiMaster.js?v=7";
 import {
   isInDST, leapMonthOf, lunarMonthDays, validateLunarInput,
   solarToLunar, lunarToSolar, solarTermTime, minutesToZiBoundary
-} from "./engine/solarTime.js?v=6";
-import cities from "./data/cities.js?v=6";
+} from "./engine/solarTime.js?v=7";
+import cities from "./data/cities.js?v=7";
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const pad = (n) => String(n).padStart(2, "0");
@@ -257,6 +262,7 @@ function run() {
   const fengshui = computeFengshui(bazi);
   current = { bazi, nameResult, report, solar, city, nameText, yijing, fengshui };
   renderAll();
+  resetAiThread();
   $("form-panel").hidden = true;
   $("result").hidden = false;
   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -550,55 +556,9 @@ function renderYijing(yj, fs) {
     <p class="fs-color">${esc(fs.advice.color)}</p>`;
 }
 /* ---------- 复制完整命盘 ---------- */
-function buildChartText() {
-  const { bazi, report, nameResult, yijing, fengshui, city } = current;
-  const ci = bazi.calendarInfo;
-  const L = [];
-  L.push("# 紫云阁命盘（本地确定性推算）", "");
-  L.push(`## 基本信息`);
-  L.push(`- 公历：${ci.solar.y}-${pad(ci.solar.m)}-${pad(ci.solar.d)} ${pad(ci.solar.h)}:${pad(ci.solar.mi)}`);
-  L.push(`- 农历：${ci.lunar.text}`);
-  L.push(`- 性别：${bazi.input.gender === "female" ? "女" : "男"}；出生地：${city ? city.label : "未选（按 120°E）"}`);
-  L.push(`- 真太阳时：${ci.trueSolarTime}（${ci.dayTimeBasis}，校正 ${ci.trueSolarOffsetMin} 分钟）`);
-  L.push(`- 夏令时：${ci.dst.inRange ? (ci.dst.applied ? "区间内，已扣 60 分钟" : "区间内，未校正") : "不在区间"}`);
-  L.push("", "## 四柱", "| 柱位 | 天干 | 地支 | 十神 | 藏干 |", "|---|---|---|---|---|");
-  for (const p of bazi.pillars) L.push(`| ${p.name} | ${p.stem} | ${p.branch} | ${p.tenGod} | ${p.hidden.map((h) => h.stem + "·" + h.tenGod).join("/")} |`);
-  L.push("", `## 五行与格局`);
-  L.push(`- 五行占比：${ELEMENTS.map((e) => e + " " + bazi.wuxing.percent[e].toFixed(1) + "%").join("、")}`);
-  L.push(`- 身强弱：${bazi.strength.label}（同党占比 ${bazi.strength.score.toFixed(2)}%）`);
-  L.push(`- 喜用神：用 ${bazi.favorable.yong}、喜 ${bazi.favorable.xi || "—"}、忌 ${bazi.favorable.ji}`);
-  L.push(`- 子平格局：${bazi.pattern.label}（${bazi.pattern.classic}）—— ${bazi.pattern.reason}`);
-  L.push(`- 调候：${bazi.tiaohou.label}，宜取「${bazi.tiaohou.need}」`);
-  L.push(`- 日主：${bazi.dayMaster.stem}${bazi.dayMaster.element}，取象「${bazi.dayMaster.trait.image}」`);
-  L.push("", "## 四维评分（大白话版）");
-  for (const k of report.order) {
-    const d = report[k];
-    L.push(`### ${dimLabel(k)} ${d.score} 分（${d.levelLabel}）`);
-    L.push(`- 标题：${d.headline}`);
-    L.push(`- 概要：${d.plainSummary}`);
-    for (const t of d.actionableTips) L.push(`- 建议：${t}`);
-  }
-  L.push("", "## 周易本命卦", `- 本命卦：${yijing.main.ben.symbol} ${yijing.main.ben.name}（${yijing.main.ben.upper}上${yijing.main.ben.lower}下），第 ${yijing.main.yao} 爻动，变 ${yijing.main.changed.name}卦`);
-  L.push(`- 卦辞：${yijing.main.ben.judgment}`);
-  L.push(`- 今年值年卦：${yijing.valueYear.year} 年 ${yijing.valueYear.ben.symbol} ${yijing.valueYear.ben.name}，第 ${yijing.valueYear.yao} 爻动`);
-  L.push("", "## 八宅风水", `- ${fengshui.type} · 本命卦 ${fengshui.gua.palace}（命理年 ${fengshui.year}）`);
-  L.push(`- 四吉方：${fengshui.lucky.map((s) => s.star + s.direction).join("、")}`);
-  L.push(`- 四凶方：${fengshui.unlucky.map((s) => s.star + s.direction).join("、")}`);
-  L.push(`- ${fengshui.advice.office}`);
-  L.push(`- ${fengshui.advice.color}`);
-  if (nameResult && nameResult.valid) {
-    L.push("", "## 姓名五格", `- ${nameResult.name}：${nameResult.score} 分（${nameResult.level}），三才 ${nameResult.sancai.join("·")}，喜用补益 ${nameResult.match} 分`);
-  }
-  const cur = bazi.currentDayun;
-  L.push("", "## 大运与流年");
-  L.push(`- 起运：${bazi.childLimit.years} 年 ${bazi.childLimit.months} 月 ${bazi.childLimit.days} 天后（${bazi.childLimit.startDate}）`);
-  L.push(`- 当前：${cur.status === "active" ? `第 ${cur.stepIndex} 步大运 ${bazi.dayun[cur.stepIndex - 1].ganzhi}，剩约 ${cur.remainingYears} 年` : "尚未进入大运"}`);
-  L.push(`- 未来 5 年：${report.forecast.years5.map((y) => `${y.year}(${y.ganzhi})${y.score}分`).join("、")}`);
-  L.push("", "> 以上为传统命理模型的确定性推算，属文化参考，不构成医学、投资或婚姻建议。");
-  return L.join("\n");
-}
 async function copyChart() {
-  const text = buildChartText();
+  if (!current) return;
+  const text = buildCopyPrompt(current);
   try {
     if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
     else {
@@ -606,7 +566,7 @@ async function copyChart() {
       ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
       document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
     }
-    toast("完整命盘已复制，可直接粘贴给 AI 追问");
+    toast("大师级完整命盘提示词已复制，可直接粘贴给 AI 深度追问");
   } catch {
     toast("复制失败，请手动选择文本复制");
   }
@@ -614,6 +574,210 @@ async function copyChart() {
 ["copy-chart", "copy-chart-top"].forEach((id) => {
   const el = $(id);
   if (el) el.addEventListener("click", copyChart);
+});
+
+/* ---------- BYOK AI 大师深度精批与多轮追问 ---------- */
+let aiCfg = loadAiConfig();
+let aiHistory = [];
+let aiAbort = null;
+let aiBusy = false;
+
+function providerById(id) {
+  return AI_PROVIDERS.find((p) => p.id === id) || AI_PROVIDERS[0];
+}
+
+function syncProviderUI(keepCustom) {
+  const p = providerById($("ai-provider").value);
+  $("ai-provider-note").textContent = p.note;
+  const dl = $("ai-model-list");
+  dl.innerHTML = p.models.map((m) => `<option value="${esc(m)}"></option>`).join("");
+  if (!keepCustom) {
+    if (p.endpoint) $("ai-endpoint").value = p.endpoint;
+    if (p.defaultModel) $("ai-model").value = p.defaultModel;
+  }
+}
+
+function updateAiStatus() {
+  const st = $("ai-status");
+  const p = providerById(aiCfg.provider);
+  const ready = Boolean(aiCfg.endpoint && aiCfg.model && (aiCfg.apiKey || aiCfg.provider === "custom"));
+  st.textContent = ready ? `已配置 · ${aiCfg.model}` : "未配置 Key";
+  st.classList.toggle("good", ready);
+  st.title = ready ? `${p.name} (${aiCfg.endpoint})` : "点击右侧配置 API Key";
+}
+
+function initAiPanel() {
+  const sel = $("ai-provider");
+  sel.innerHTML = AI_PROVIDERS.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  sel.value = aiCfg.provider || "deepseek";
+  $("ai-endpoint").value = aiCfg.endpoint || providerById(sel.value).endpoint;
+  $("ai-model").value = aiCfg.model || providerById(sel.value).defaultModel;
+  $("ai-key").value = aiCfg.apiKey || "";
+  $("ai-session-only").checked = Boolean(aiCfg.sessionOnly);
+  syncProviderUI(true);
+  updateAiStatus();
+
+  $("ai-topics").innerHTML = AI_TOPICS.map((t) =>
+    `<button type="button" class="ai-topic-btn" data-topic="${esc(t.id)}"><b>${esc(t.label)}</b><span>${esc(t.desc)}</span></button>`).join("");
+  $("ai-followups").innerHTML = FOLLOWUP_CHIPS.map((q) =>
+    `<button type="button" class="ai-chip" data-q="${esc(q)}">${esc(q)}</button>`).join("");
+}
+
+$("ai-provider").addEventListener("change", () => syncProviderUI(false));
+$("ai-cfg-toggle").addEventListener("click", () => { $("ai-cfg-box").hidden = !$("ai-cfg-box").hidden; });
+$("ai-cfg-save").addEventListener("click", () => {
+  aiCfg = {
+    provider: $("ai-provider").value,
+    endpoint: $("ai-endpoint").value.trim(),
+    model: $("ai-model").value.trim(),
+    apiKey: $("ai-key").value.trim(),
+    sessionOnly: $("ai-session-only").checked
+  };
+  saveAiConfig(aiCfg);
+  updateAiStatus();
+  $("ai-cfg-box").hidden = true;
+  toast("AI 模型配置已保存在本机浏览器");
+});
+$("ai-cfg-clear").addEventListener("click", () => {
+  clearAiConfig();
+  aiCfg = loadAiConfig();
+  $("ai-key").value = "";
+  updateAiStatus();
+  toast("已清除本机保存的 API Key");
+});
+
+function setAiBusy(flag, label) {
+  aiBusy = flag;
+  $("ai-stop").hidden = !flag;
+  $("ai-send").disabled = flag;
+  document.querySelectorAll(".ai-topic-btn").forEach((b) => { b.disabled = flag; });
+  $("ai-run-state").textContent = label || (flag ? "AI 大师推演中…" : "推演完成");
+}
+
+function resetAiThread() {
+  if (aiAbort) { aiAbort.abort(); aiAbort = null; }
+  aiHistory = [];
+  setAiBusy(false, "就绪");
+  $("ai-toolbar").hidden = true;
+  $("ai-thread").innerHTML = '<p class="hint ai-empty">点击上方任一专题（推荐先点「🔮 全盘深度精批」），AI 会先回溯你过去 5 年关键节点供你核验准不准，再深析事业、财运、感情与未来应期。</p>';
+}
+
+function renderAiThread() {
+  const box = $("ai-thread");
+  if (!aiHistory.length) {
+    box.innerHTML = '<p class="hint ai-empty">点击上方任一专题（推荐先点「🔮 全盘深度精批」），AI 会先回溯你过去 5 年关键节点供你核验准不准，再深析事业、财运、感情与未来应期。</p>';
+    $("ai-toolbar").hidden = true;
+    return;
+  }
+  $("ai-toolbar").hidden = false;
+  box.innerHTML = aiHistory.map((m) => {
+    if (m.role === "user") {
+      return `<div class="ai-msg user"><span class="ai-role">你的提问</span><div>${esc(m.display || m.content)}</div></div>`;
+    }
+    if (m.error) {
+      return `<div class="ai-msg error"><span class="ai-role">调用提示</span><div>${esc(m.error)}</div></div>`;
+    }
+    const reasonHtml = m.reasoning ? `<details class="ai-reason"><summary>查看模型思考过程（${m.reasoning.length} 字）</summary><div style="white-space:pre-wrap;margin-top:4px">${esc(m.reasoning)}</div></details>` : "";
+    const bodyHtml = m.content ? renderSafeMarkdown(m.content) : '<p class="hint">正在思考与推演…</p>';
+    return `<div class="ai-msg assistant"><span class="ai-role">紫云阁 AI 命理顾问 · ${esc(aiCfg.model)}</span>${reasonHtml}<div class="ai-md">${bodyHtml}</div></div>`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+async function runAiPrompt(userText, displayText) {
+  if (!current) { toast("请先完成排盘"); return; }
+  if (aiBusy) return;
+  const needKey = aiCfg.provider !== "custom" && !aiCfg.apiKey;
+  if (!aiCfg.endpoint || !aiCfg.model || needKey) {
+    $("ai-cfg-box").hidden = false;
+    toast("请先填写模型 API Key（仅存你本机浏览器）");
+    $("ai-key").focus();
+    return;
+  }
+  const chartCtx = buildChartContext(current);
+  aiHistory.push({ role: "user", content: userText, display: displayText || userText });
+  const assistantMsg = { role: "assistant", content: "", reasoning: "" };
+  aiHistory.push(assistantMsg);
+  renderAiThread();
+
+  const apiMessages = [
+    { role: "system", content: SYSTEM_PROMPT },
+    { role: "user", content: chartCtx },
+    { role: "assistant", content: "已收到完整确定性命盘事实，我将严格基于此盘面结合古籍与流年为你推演，绝不重排干支。" },
+    ...aiHistory.slice(0, -1).filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content }))
+  ];
+
+  aiAbort = new AbortController();
+  setAiBusy(true, "AI 大师正在流式推演…");
+  let lastPaint = 0;
+  try {
+    await streamAiCompletion({
+      endpoint: aiCfg.endpoint,
+      apiKey: aiCfg.apiKey,
+      model: aiCfg.model,
+      messages: apiMessages,
+      signal: aiAbort.signal,
+      onChunk(delta, reasoning) {
+        if (delta) assistantMsg.content += delta;
+        if (reasoning) assistantMsg.reasoning += reasoning;
+        const now = Date.now();
+        if (now - lastPaint > 60) { lastPaint = now; renderAiThread(); }
+      }
+    });
+    if (!assistantMsg.content && !assistantMsg.reasoning) {
+      assistantMsg.error = "模型返回了空内容，请检查模型名称是否正确。";
+    }
+    setAiBusy(false, "推演完成 · 可继续追问");
+  } catch (e) {
+    if (e && e.name === "AbortError") {
+      if (!assistantMsg.content) assistantMsg.content = "（已手动停止生成）";
+      setAiBusy(false, "已停止生成");
+    } else {
+      assistantMsg.error = e && e.message ? e.message : "调用失败";
+      setAiBusy(false, "调用失败");
+    }
+  } finally {
+    aiAbort = null;
+    renderAiThread();
+  }
+}
+
+$("ai-topics").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-topic]");
+  if (!btn) return;
+  const topic = AI_TOPICS.find((t) => t.id === btn.dataset.topic);
+  if (topic) runAiPrompt(topic.userPrompt, `${topic.label}（${topic.desc}）`);
+});
+
+$("ai-followups").addEventListener("click", (ev) => {
+  const btn = ev.target.closest("[data-q]");
+  if (!btn) return;
+  $("ai-input").value = btn.dataset.q;
+  $("ai-input").focus();
+});
+
+function sendFollowup() {
+  const q = $("ai-input").value.trim();
+  if (!q) { toast("请输入想追问的问题"); return; }
+  $("ai-input").value = "";
+  runAiPrompt(q, q);
+}
+$("ai-send").addEventListener("click", sendFollowup);
+$("ai-input").addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); sendFollowup(); } });
+$("ai-stop").addEventListener("click", () => { if (aiAbort) aiAbort.abort(); });
+$("ai-clear").addEventListener("click", () => { resetAiThread(); toast("已清空 AI 对话"); });
+$("ai-copy-md").addEventListener("click", async () => {
+  const text = aiHistory.filter((m) => m.role === "assistant" && m.content).map((m) => m.content).join("\n\n---\n\n");
+  if (!text) { toast("暂无可复制的 AI 报告"); return; }
+  try {
+    if (navigator.clipboard && window.isSecureContext) await navigator.clipboard.writeText(text);
+    else {
+      const ta = document.createElement("textarea");
+      ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+      document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+    }
+    toast("已复制 AI 深度报告（Markdown）");
+  } catch { toast("复制失败"); }
 });
 /* ---------- 姓名 ---------- */
 function renderName(nr, bazi) {
@@ -668,6 +832,7 @@ function renderName(nr, bazi) {
     <p class="hint">康熙笔画优先按显性部首取五行，无显性部首时按笔画尾数取象；五格与三才为传统姓名学模型，仅作结构参考。</p>`;
 }
 /* ---------- 初始化 ---------- */
+initAiPanel();
 setCityNote(resolveCity($("city").value));
 syncLunarDays();
 updateDstNote();

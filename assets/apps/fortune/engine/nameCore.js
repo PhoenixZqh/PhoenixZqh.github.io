@@ -1,5 +1,5 @@
-import kangxiGroups from "../data/kangxi.js?v=6";
-import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=6";
+import kangxiGroups from "../data/kangxi.js?v=7";
+import { ELEMENTS, GENERATES, CONTROLS } from "./baziCore.js?v=7";
 export const COMPOUND_SURNAMES = [
   "欧阳", "太史", "端木", "上官", "司马", "东方", "独孤", "南宫", "万俟", "闻人",
   "夏侯", "诸葛", "尉迟", "公羊", "赫连", "澹台", "皇甫", "宗政", "濮阳", "公冶",

@@ -5,14 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
 <title>紫云阁 · 生辰八字与姓名分析</title>
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="wrap">
   <header class="top">
     <div>
       <h1>紫云阁</h1>
-      <p class="sub">生辰八字 · 姓名结构 · 透明推导</p>
+      <p class="sub">精确排盘 · AI 深度精批 · 周易风水 · 姓名五格</p>
     </div>
     <span class="privacy">本地计算 · 不上传</span>
   </header>
@@ -93,6 +93,7 @@
     <section id="result" hidden>
       <nav class="anchors" aria-label="结果导航">
         <a href="#sec-overview">总览</a>
+        <a href="#sec-ai" class="ai-nav">✨ AI精批</a>
         <a href="#sec-dims">四维</a>
         <a href="#sec-forecast">运势预测</a>
         <a href="#sec-yijing">易经风水</a>
@@ -112,6 +113,70 @@
         <div class="overview-plain" id="overview-plain"></div>
         <dl class="facts" id="facts"></dl>
         <p class="boundary" id="critical-note" hidden></p>
+      </section>
+
+      <section class="panel ai-panel" id="sec-ai">
+        <div class="ai-head">
+          <h2>✨ AI 大师深度精批与追问 <small>本地精准排盘 + 自带模型 Key 直连</small></h2>
+          <div class="ai-head-act">
+            <span class="tag" id="ai-status">未配置 Key</span>
+            <button type="button" class="chip" id="ai-cfg-toggle">⚙️ 配置模型 / Key</button>
+          </div>
+        </div>
+        <p class="hint" style="margin-top:0">先用本地确定性引擎排准八字、过去 5 年流年与易经风水，再由大模型通盘综合推演（支持前事回溯验证与多轮追问）。API Key 仅保存在你本机浏览器，本站无后端、绝不上传收集。</p>
+
+        <div class="ai-cfg" id="ai-cfg-box" hidden>
+          <div class="grid-2">
+            <label class="field">
+              <span>模型服务商</span>
+              <select id="ai-provider"></select>
+            </label>
+            <label class="field">
+              <span>模型名称</span>
+              <input id="ai-model" list="ai-model-list" placeholder="如 deepseek-chat" autocomplete="off">
+              <datalist id="ai-model-list"></datalist>
+            </label>
+          </div>
+          <div class="grid-2">
+            <label class="field">
+              <span>API 接口地址（OpenAI 兼容 / 可填代理）</span>
+              <input id="ai-endpoint" placeholder="https://api.deepseek.com/v1/chat/completions" autocomplete="off">
+            </label>
+            <label class="field">
+              <span>API Key（仅存本机浏览器）</span>
+              <input type="password" id="ai-key" placeholder="sk-..." autocomplete="off">
+            </label>
+          </div>
+          <p class="hint" id="ai-provider-note"></p>
+          <div class="ai-cfg-bar">
+            <label class="check"><input type="checkbox" id="ai-session-only"> 仅本次会话保存（关页即清）</label>
+            <div class="ai-cfg-btns">
+              <button type="button" class="btn primary" id="ai-cfg-save">保存配置</button>
+              <button type="button" class="btn ghost" id="ai-cfg-clear">清除 Key</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="ai-topics" id="ai-topics"></div>
+
+        <div class="ai-toolbar" id="ai-toolbar" hidden>
+          <span class="hint" id="ai-run-state">就绪</span>
+          <div class="ai-tb-btns">
+            <button type="button" class="chip warn-btn" id="ai-stop" hidden>⏹ 停止生成</button>
+            <button type="button" class="chip" id="ai-copy-md">📋 复制 AI 报告</button>
+            <button type="button" class="chip" id="ai-clear">🔄 清空对话</button>
+          </div>
+        </div>
+
+        <div class="ai-thread" id="ai-thread">
+          <p class="hint ai-empty">点击上方任一专题（推荐先点「🔮 全盘深度精批」），AI 会先回溯你过去 5 年关键节点供你核验准不准，再深析事业、财运、感情与未来应期。</p>
+        </div>
+
+        <div class="ai-followups" id="ai-followups"></div>
+        <div class="ai-ask">
+          <input id="ai-input" placeholder="针对报告继续追问，如：我 2027 年适合跳槽吗？前两年其实换了工作……" autocomplete="off">
+          <button type="button" class="btn primary" id="ai-send">追问</button>
+        </div>
       </section>
 
       <section class="panel" id="sec-dims">
@@ -200,9 +265,9 @@
     </section>
   </main>
 
-  <footer class="foot">紫云阁 v6 · 纯前端静态页面 · 数据仅保存在本机</footer>
+  <footer class="foot">紫云阁 v7 · 纯前端静态页面 · 数据与 API Key 仅保存在本机</footer>
   <div class="toast" id="toast" role="status"></div>
 </div>
-<script type="module" src="app.js?v=6"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>

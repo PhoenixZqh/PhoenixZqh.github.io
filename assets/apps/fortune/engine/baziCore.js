@@ -2,10 +2,10 @@ import {
   SolarTime, LunarHour, ChildLimit, Gender,
   DefaultEightCharProvider, LunarSect2EightCharProvider, DefaultChildLimitProvider,
   HeavenStem, EarthBranch, SixtyCycleYear
-} from "../vendor/tyme4ts-1.5.6.min.mjs?v=6";
+} from "../vendor/tyme4ts-1.5.6.min.mjs?v=7";
 import {
   isInDST, shiftMinutes, toTrueSolar, fmt, toSolarTime, solarToLunar, minutesToNearestTerm, minutesToZiBoundary
-} from "./solarTime.js?v=6";
+} from "./solarTime.js?v=7";
 export const ELEMENTS = ["木", "火", "土", "金", "水"];
 export const STEM_ELEMENT = { 甲: "木", 乙: "木", 丙: "火", 丁: "火", 戊: "土", 己: "土", 庚: "金", 辛: "金", 壬: "水", 癸: "水" };
 export const BRANCH_ELEMENT = { 寅: "木", 卯: "木", 巳: "火", 午: "火", 辰: "土", 戌: "土", 丑: "土", 未: "土", 申: "金", 酉: "金", 亥: "水", 子: "水" };
@@ -334,6 +334,21 @@ export function computeBazi(input) {
   isCurrent: year === refYear
   });
   }
+  const pastLiunian = [];
+  for (let i = 5; i >= 1; i--) {
+  const year = refYear - i;
+  if (year < y || year < 1900) continue;
+  const gz = SixtyCycleYear.fromYear(year).getSixtyCycle().toString();
+  const stem = gz[0], branch = gz[1];
+  pastLiunian.push({
+  year, age: year - y + 1, ganzhi: gz, stem, branch,
+  stemElement: STEM_ELEMENT[stem], branchElement: BRANCH_ELEMENT[branch],
+  stemTenGod: tenGod(dayStem, stem), branchTenGod: tenGod(dayStem, MAIN_QI[branch]),
+  ...relationFlags(branch, pillars),
+  score: scoreCycle(gz, favorable, pillars),
+  isCurrent: false
+  });
+  }
   const liuyue = [];
   for (let i = 0; i < 12; i++) {
   const seq = refYear * 12 + (refMonth - 1) + i;
@@ -397,6 +412,7 @@ export function computeBazi(input) {
   childLimit,
   dayun,
   currentDayun,
+  pastLiunian,
   liunian,
   liuyue,
   calendarInfo,
