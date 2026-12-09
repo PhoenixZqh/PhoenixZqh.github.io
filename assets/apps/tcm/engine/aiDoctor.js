@@ -1,4 +1,4 @@
-import { checkRedFlags } from "./triageGuard.js?v=1";
+import { checkRedFlags } from "./triageGuard.js?v=2";
 
 export const AI_CFG_KEY = "xuanjitang_ai_cfg_v1";
 export const AI_FALLBACK_KEY = "ziyunge_ai_cfg_v1";

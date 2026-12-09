@@ -1,4 +1,4 @@
-import { CONSTITUTION_DATA } from "../data/constitutionData.js?v=1";
+import { CONSTITUTION_DATA } from "../data/constitutionData.js?v=2";
 
 const TYPE_IDS = CONSTITUTION_DATA.types.map((t) => t.id);
 const BALANCED = "pinghe";

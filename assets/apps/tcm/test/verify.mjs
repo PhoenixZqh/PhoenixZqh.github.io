@@ -10,6 +10,7 @@ import { FORMULAS } from "../data/formulas.js";
 import { SYNDROME_DATA } from "../data/syndromes.js";
 import { CONSTITUTION_DATA } from "../data/constitutionData.js";
 import { CURRICULUM } from "../data/curriculum.js";
+import { CLINIC_CASES } from "../data/clinicCases.js";
 
 import { getSolarTerm, getShichen, getDailyGuidance } from "../engine/solarEngine.js";
 import { scoreConstitution, generateRadarSvg } from "../engine/constitutionEngine.js";
@@ -17,11 +18,17 @@ import { checkRedFlags, filterUnsafeItems } from "../engine/triageGuard.js";
 import { evaluateConsultation } from "../engine/diagnosisEngine.js";
 import { search, getHerb, getAcupoint, getFormula } from "../engine/knowledgeSearch.js";
 import { createMemoryAdapter, loadState, saveState, exportStateJson, importStateJson, STORAGE_KEY } from "../engine/storage.js";
-import { defaultState } from "../engine/schema.js";
+import { defaultState, sanitizeState } from "../engine/schema.js";
 import {
   AI_CFG_KEY, AI_FALLBACK_KEY, loadAiConfig, saveAiConfig, wrapUntrusted,
   sanitizeMarkdown, detectPrescriptionWarning, buildSystemPrompt, streamDiagnosis,
 } from "../engine/aiDoctor.js";
+import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "../ui/shichenClockSvg.js";
+import { BODY_PARTS, bodyMapSvg, ACUPOINT_POS, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "../ui/bodyMapSvg.js";
+import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, TONGUE_WALL_CASES, tongueWallHtml } from "../ui/tongueCardsSvg.js";
+import { HERB_CATEGORY_META, natureLevel, natureBarSvg, flavorTags, herbCardVisual, formulaHierarchySvg } from "../ui/herbVisuals.js";
+import { WUXING, SHENG, KE, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, calcYinYang, yinyangSvg, yinyangBars } from "../ui/wuxingLab.js";
+import { CLINIC_RANKS, rankForXp, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml } from "../ui/clinicGame.js";
 
 let pass = 0;
 function ok(name, fn) {
@@ -293,6 +300,193 @@ await okAsync("无 Key 不发起请求", async () => {
   assert.equal(called, false);
 });
 
+/* ---------- v2 visual & interactive TCM accuracy ---------- */
+ok("十二时辰子午流注 12 经络零误差", () => {
+  const expected = [
+    ["子时", "胆经"], ["丑时", "肝经"], ["寅时", "肺经"], ["卯时", "大肠经"],
+    ["辰时", "胃经"], ["巳时", "脾经"], ["午时", "心经"], ["未时", "小肠经"],
+    ["申时", "膀胱经"], ["酉时", "肾经"], ["戌时", "心包经"], ["亥时", "三焦经"],
+  ];
+  assert.equal(SHICHEN.length, 12);
+  expected.forEach(([name, mer], i) => {
+    assert.equal(SHICHEN[i].name, name);
+    assert.equal(SHICHEN[i].meridian, mer);
+  });
+  assert.equal(shichenIndexForHour(23), 0);
+  assert.equal(shichenIndexForHour(0), 0);
+  assert.equal(shichenIndexForHour(9), 5);
+  assert.equal(shichenIndexForHour(21), 11);
+});
+ok("十二时辰时钟与节气进度弧 SVG", () => {
+  const clk = shichenClockSvg(5);
+  assert.ok(clk.includes("巳时") && clk.includes("脾经") && clk.includes('data-shichen="5"'));
+  assert.ok(seasonPatternSvg("春").startsWith("<svg"));
+  const arc = termProgressArcSvg(0.5, "大雪→冬至");
+  assert.ok(arc.includes("157.1") && /78\.[56]\s+157\.1/.test(arc));
+});
+ok("十二时辰边界与负数取模保护", () => {
+  assert.ok(shichenClockSvg(-1).includes("亥时"));
+  assert.ok(shichenClockSvg(12).includes("子时"));
+});
+ok("人体导诊图全部 6 部位可独立高亮", () => {
+  for (const p of BODY_PARTS) {
+    const svg = bodyMapSvg(p.id);
+    assert.ok(svg.includes(`data-body="${p.id}"`));
+  }
+});
+ok("后溪等右臂穴位坐标与标签不越界", () => {
+  const svg = acupointBodySvg("si3", "后溪");
+  assert.ok(svg.includes('text-anchor="end"') && svg.includes('x="124"'));
+});
+ok("背面穴位标注背面区", () => {
+  const svg = acupointBodySvg("gv14", "大椎");
+  assert.ok(svg.includes("背面区"));
+});
+ok("本草五味色标只解析四气五味不误判功效词", () => {
+  const tags = flavorTags("甘平");
+  assert.ok(tags.includes("甘味") && !tags.includes("酸味") && !tags.includes("苦味"));
+});
+ok("坐堂小郎中部分答对计分与满分区分", () => {
+  const c = CLINIC_CASES[3];
+  const wrongPick = (c.steps[0].answer + 1) % 3;
+  const partial = gradeClinicCase(c, [wrongPick, c.steps[1].answer, c.steps[2].answer]);
+  assert.equal(partial.ok, false);
+  assert.equal(partial.correct, 2);
+  assert.equal(partial.xp, 20);
+});
+ok("v2 HTML 具备全部交互容器", () => {
+  const html = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "../index.html"), "utf8");
+  for (const id of ["clock-card", "quiz-card", "body-map-panel", "tongue-cards-panel", "herb-cat-pills", "academy-lab"]) {
+    assert.ok(html.includes(`id="${id}"`), `index.html 缺少 #${id}`);
+  }
+});
+ok("人体导诊图 6 部位与症状组一一对应", () => {
+  const groupIds = new Set(SYNDROME_DATA.symptomGroups.map((g) => g.id));
+  assert.equal(BODY_PARTS.length, 6);
+  for (const p of BODY_PARTS) assert.ok(groupIds.has(p.group), `缺症状组 ${p.group}`);
+  const svg = bodyMapSvg("head");
+  assert.ok(svg.includes('data-body="head"') && svg.includes("body-part on"));
+});
+ok("全部 36 穴位均有 5 分区人体定位坐标与 SVG", () => {
+  for (const a of ACUPOINTS) {
+    assert.ok(ACUPOINT_POS[a.id], `穴位 ${a.id} 缺人体定位坐标`);
+    assert.ok(acupointZoneFor(a.id).length > 0);
+    const svg = acupointBodySvg(a.id, a.name);
+    assert.ok(svg.startsWith("<svg") && svg.includes(a.name));
+  }
+});
+ok("全部 18 证候八纲天平条完整", () => {
+  for (const s of SYNDROME_DATA.syndromes) {
+    const html = eightPrinciplesBarsHtml(s.id);
+    assert.ok(html.includes("八纲倾向天平") && html.includes("表") && html.includes("寒") && html.includes("虚"));
+  }
+});
+ok("可视化舌象图卡与 3x3 对照墙", () => {
+  assert.equal(TONGUE_COLORS.length, 5);
+  assert.equal(TONGUE_SHAPES.length, 4);
+  assert.equal(TONGUE_COATS.length, 5);
+  assert.equal(TONGUE_WALL_CASES.length, 9);
+  assert.ok(composeTongueSvg("红", "胖大齿痕", "黄腻").startsWith("<svg"));
+  assert.ok(tongueCardSvg("shape", TONGUE_SHAPES[1], true).includes('aria-pressed="true"'));
+  assert.ok(tongueMnemonic("红", "裂纹", "少苔").includes("阴虚") || tongueMnemonic("红", "裂纹", "少苔").includes("偏热"));
+  assert.ok(tongueWallHtml(2).includes("湿热偏盛舌"));
+});
+ok("全部 60 本草功效分类徽图、四气色条与五味色标", () => {
+  for (const h of HERBS) {
+    assert.ok(HERB_CATEGORY_META[h.category], `未知本草分类 ${h.category}`);
+    const html = herbCardVisual(h);
+    assert.ok(html.includes("nature-bar") && html.includes("flavor-tags"));
+  }
+  assert.equal(natureLevel("辛甘大热"), 4);
+  assert.equal(natureLevel("甘寒"), 0);
+  assert.equal(natureLevel("甘平"), 2);
+  assert.ok(flavorTags("苦酸微寒").includes("苦味") && flavorTags("苦酸微寒").includes("酸味"));
+});
+ok("全部 24 名方君臣佐使图解与科普标注", () => {
+  for (const f of FORMULAS) {
+    const html = formulaHierarchySvg(f);
+    assert.ok(html.includes("君") && html.includes("臣") && html.includes("佐") && html.includes("使") && html.includes("不构成居家处方"));
+  }
+});
+ok("五行五脏与 10 条生克关系严格自洽", () => {
+  const expectedOrgans = { wood: "肝", fire: "心", earth: "脾", metal: "肺", water: "肾" };
+  assert.equal(WUXING.length, 5);
+  for (const w of WUXING) assert.equal(w.organ, expectedOrgans[w.id]);
+  assert.deepEqual(SHENG, [["wood", "fire"], ["fire", "earth"], ["earth", "metal"], ["metal", "water"], ["water", "wood"]]);
+  assert.deepEqual(KE, [["wood", "earth"], ["earth", "water"], ["water", "fire"], ["fire", "metal"], ["metal", "wood"]]);
+  assert.ok(wuxingSvg("wood").includes("生火") && wuxingSvg("wood").includes("克土"));
+  assert.ok(wuxingDetailHtml("earth").includes("生我") && wuxingDetailHtml("earth").includes("生活里的生克案例"));
+});
+ok("阴阳消长滑块天平动态响应", () => {
+  assert.equal(YINYANG_SLIDERS.length, 4);
+  const late = calcYinYang({ late: 5, cold: 0, anxiety: 0, exercise: 0 });
+  const cold = calcYinYang({ late: 0, cold: 5, anxiety: 0, exercise: 0 });
+  assert.ok(late.yin < cold.yin);
+  assert.ok(cold.yang < late.yang);
+  assert.ok(yinyangSvg({ late: 4 }).startsWith("<svg"));
+  assert.ok(yinyangBars({ late: 4 }).includes("阴液在报警"));
+});
+ok("坐堂小郎中 12 关病例引用零断链、无克数处方且选项不固定首项", () => {
+  assert.equal(CLINIC_CASES.length, 12);
+  const herbIds = new Set(HERBS.map((h) => h.id));
+  const acuIds = new Set(ACUPOINTS.map((a) => a.id));
+  const answers = new Set();
+  for (const c of CLINIC_CASES) {
+    assert.equal(c.steps.length, 3, `${c.id} 应为 3 步`);
+    for (const s of c.steps) {
+      assert.ok(s.answer >= 0 && s.answer < s.options.length);
+      answers.add(s.answer);
+      assert.ok(s.explain && s.explain.length >= 8);
+      assert.ok(!/\d+\s*(g|克|钱|两)/.test(s.explain), `${c.id} 含克数`);
+      for (const o of s.options) {
+        if (typeof o === "object" && o.id) {
+          assert.ok(herbIds.has(o.id) || acuIds.has(o.id), `${c.id} 断链引用 ${o.id}`);
+        }
+      }
+    }
+  }
+  assert.ok(answers.has(0) && answers.has(1) && answers.has(2), "选项答案位置应分布均匀");
+});
+ok("坐堂小郎中计分、段位晋升与 3D 翻牌闪卡", () => {
+  assert.equal(CLINIC_RANKS.length, 4);
+  assert.equal(rankForXp(0).name, "药童");
+  assert.equal(rankForXp(80).name, "学徒");
+  assert.equal(rankForXp(240).name, "坐堂郎中");
+  assert.equal(rankForXp(400).name, "悬济名医");
+  const c0 = CLINIC_CASES[0];
+  const full = gradeClinicCase(c0, c0.steps.map((s) => s.answer));
+  assert.equal(full.ok, true);
+  assert.equal(full.xp, 40);
+  assert.ok(clinicHeaderHtml({ xp: 120, solvedCases: [c0.id] }).includes("学徒"));
+  assert.ok(clinicCaseCardHtml(c0, true).includes("已通关"));
+  assert.ok(clinicStepHtml(c0, 0).includes("第一步"));
+  for (const l of CURRICULUM.lessons) {
+    const fc = flashcardHtml(l, new Set([`${l.id}_0`]));
+    assert.ok(fc.includes("flashcard flipped") && fc.includes("白话解释"));
+  }
+});
+ok("v1 老存档平滑升级且保留 gamification 与 constitution.labels", () => {
+  const v1Raw = {
+    version: 1,
+    profiles: [{ id: "p1", name: "老用户", relation: "本人", flags: { pregnant: false, child: false, chronic: false } }],
+    activeProfileId: "p1",
+    constitution: { p1: { scores: { pinghe: 80 }, labels: { pinghe: "是" }, primary: "pinghe", secondary: [], isBalanced: true, mode: "quick", at: 1 } },
+  };
+  const up = sanitizeState(v1Raw);
+  assert.equal(up.profiles[0].name, "老用户");
+  assert.equal(up.constitution.p1.labels.pinghe, "是");
+  assert.equal(up.gamification.xp, 0);
+  assert.equal(up.gamification.rank, "药童");
+
+  const store = createMemoryAdapter();
+  up.gamification = { xp: 160, rank: "学徒", solvedCases: ["late_night_yin"], flippedCards: ["l1_0"] };
+  saveState(up, store);
+  const reloaded = loadState(store).state;
+  assert.equal(reloaded.gamification.xp, 160);
+  assert.deepEqual(reloaded.gamification.solvedCases, ["late_night_yin"]);
+  assert.deepEqual(reloaded.gamification.flippedCards, ["l1_0"]);
+});
+
 /* ---------- isolation & cache busting ---------- */
 const here = dirname(fileURLToPath(import.meta.url));
 const appRoot = join(here, "..");
@@ -312,17 +506,19 @@ ok("无跨应用 import", () => {
     assert.ok(!/apps\/(fortune|school)/.test(t), `${f} 存在跨应用引用`);
   }
 });
-ok("入口与模块统一 ?v=1", () => {
+ok("入口与主站统一 ?v=2", () => {
   const html = readFileSync(join(appRoot, "index.html"), "utf8");
-  assert.ok(html.includes("app.js?v=1"));
-  assert.ok(html.includes("style.css?v=1"));
+  assert.ok(html.includes("app.js?v=2"));
+  assert.ok(html.includes("style.css?v=2"));
+  const home = readFileSync(join(appRoot, "../../../index.html"), "utf8");
+  assert.ok(home.includes("assets/apps/tcm/index.html?v=2"));
 });
-ok("ES module import 全部带 ?v=1", () => {
+ok("ES module import 全部带 ?v=2", () => {
   for (const f of walk(appRoot)) {
     if (!f.endsWith(".js") || f.endsWith("verify.mjs")) continue;
     const t = readFileSync(f, "utf8");
     const specs = [...t.matchAll(/from\s+"(\.[^"]+\.js)(\?[^"]*)?"/g)];
-    for (const m of specs) assert.equal(m[2], "?v=1", `${f} 的 import 缺少 ?v=1：${m[1]}`);
+    for (const m of specs) assert.equal(m[2], "?v=2", `${f} 的 import 缺少 ?v=2：${m[1]}`);
   }
 });
 

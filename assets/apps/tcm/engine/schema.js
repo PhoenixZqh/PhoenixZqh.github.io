@@ -31,6 +31,7 @@ export function defaultState() {
     checkins: {},
     lessonProgress: {},
     wrongBook: [],
+    gamification: { xp: 0, rank: "药童", solvedCases: [], flippedCards: [] },
   };
 }
 
@@ -60,8 +61,15 @@ export function sanitizeState(raw) {
       for (const [tid, val] of Object.entries(rec.scores)) {
         if (typeof val === "number" && Number.isFinite(val)) scores[String(tid).slice(0, 32)] = Math.max(0, Math.min(100, val));
       }
+      const labels = {};
+      if (isPlainObject(rec.labels)) {
+        for (const [tid, lbl] of Object.entries(rec.labels)) {
+          if (typeof lbl === "string") labels[String(tid).slice(0, 32)] = lbl.slice(0, 16);
+        }
+      }
       out.constitution[pid] = {
         scores,
+        labels,
         primary: typeof rec.primary === "string" ? rec.primary.slice(0, 32) : "",
         secondary: Array.isArray(rec.secondary) ? rec.secondary.filter((x) => typeof x === "string").slice(0, 2) : [],
         isBalanced: !!rec.isBalanced,
@@ -83,6 +91,15 @@ export function sanitizeState(raw) {
     }
   }
   if (Array.isArray(s.wrongBook)) out.wrongBook = s.wrongBook.filter((x) => isPlainObject(x)).slice(-200);
+  if (isPlainObject(s.gamification)) {
+    const g = s.gamification;
+    out.gamification = {
+      xp: typeof g.xp === "number" && Number.isFinite(g.xp) ? Math.max(0, Math.min(100000, Math.round(g.xp))) : 0,
+      rank: typeof g.rank === "string" ? g.rank.slice(0, 16) : "药童",
+      solvedCases: Array.isArray(g.solvedCases) ? [...new Set(g.solvedCases.filter((x) => typeof x === "string").map((x) => x.slice(0, 40)))].slice(0, 60) : [],
+      flippedCards: Array.isArray(g.flippedCards) ? [...new Set(g.flippedCards.filter((x) => typeof x === "string").map((x) => x.slice(0, 40)))].slice(0, 200) : [],
+    };
+  }
   return out;
 }
 
