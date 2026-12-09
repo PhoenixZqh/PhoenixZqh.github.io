@@ -1,3 +1,5 @@
+const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
 export const CLINIC_RANKS = [
   { id: "yaotong", name: "药童", min: 0, emoji: "🌱" },
   { id: "xuetu", name: "学徒", min: 80, emoji: "📜" },
@@ -33,9 +35,9 @@ export function clinicHeaderHtml(gamification) {
 }
 
 export function clinicCaseCardHtml(c, solved) {
-  return `<button type="button" class="clinic-case${solved ? " solved" : ""}" data-case="${c.id}">
-    <span class="cc-tag">${c.tag}</span><b>${c.title}</b>
-    <small>${c.story.slice(0, 34)}…</small>
+  return `<button type="button" class="clinic-case${solved ? " solved" : ""}" data-case="${esc(c.id)}">
+    <span class="cc-tag">${esc(c.tag)}</span><b>${esc(c.title)}</b>
+    <small>${esc(c.story.slice(0, 34))}…</small>
     <span class="cc-state">${solved ? "✓ 已通关" : "3 步接诊"}</span>
   </button>`;
 }
@@ -45,11 +47,11 @@ export function clinicStepHtml(c, stepIndex) {
   const label = ["第一步 · 判八纲/证型", "第二步 · 选食疗茶饮", "第三步 · 选安全穴位"][stepIndex];
   const opts = step.options.map((o, i) => {
     const text = typeof o === "string" ? o : o.label;
-    return `<button type="button" class="clinic-opt" data-pick="${i}">${text}</button>`;
+    return `<button type="button" class="clinic-opt" data-pick="${i}">${esc(text)}</button>`;
   }).join("");
   return `<div class="clinic-step" data-step="${stepIndex}">
     <p class="cs-label">${label}</p>
-    <p class="cs-q">${step.q}</p>
+    <p class="cs-q">${esc(step.q)}</p>
     <div class="clinic-opts">${opts}</div>
     <div class="clinic-feedback" hidden></div>
     <div class="quiz-actions"><button type="button" class="primary-btn" id="btn-clinic-next" hidden>下一步</button></div>
@@ -67,14 +69,43 @@ export function gradeClinicCase(c, picks) {
   return { correct, total: c.steps.length, ok: correct === c.steps.length, xp, details };
 }
 
+export function normalizeFlashcards(lesson) {
+  if (Array.isArray(lesson.cards) && lesson.cards.length) {
+    return lesson.cards.map((c) => ({
+      front: String(c.front || ""),
+      back: String(c.back || ""),
+      classic: String(c.classic || ""),
+      tip: String(c.tip || ""),
+    }));
+  }
+  return (lesson.points || []).map((p) => {
+    const str = String(p || "");
+    const split = str.split(/[：:]/);
+    const front = split[0].trim();
+    const back = split.length > 1 ? split.slice(1).join("：").trim() : str;
+    return { front, back, classic: "", tip: "" };
+  });
+}
+
 export function flashcardHtml(lesson, flipped = new Set()) {
-  return `<div class="flashcard-grid">${lesson.points.map((p, i) => {
+  const cards = normalizeFlashcards(lesson);
+  return `<div class="flashcard-grid">${cards.map((c, i) => {
     const id = `${lesson.id}_${i}`;
-    const split = p.split(/[：:]/);
-    const front = split[0].slice(0, 18);
-    const back = split.length > 1 ? split.slice(1).join("：") : p;
-    return `<button type="button" class="flashcard${flipped.has(id) ? " flipped" : ""}" data-card="${id}" aria-pressed="${flipped.has(id) ? "true" : "false"}">
-      <span class="fc-inner"><span class="fc-front"><small>口诀卡 ${i + 1}</small><b>${front}</b><em>点击翻面</em></span><span class="fc-back"><small>白话解释</small><span>${back}</span></span></span>
+    const isFlipped = flipped.has(id);
+    return `<button type="button" class="flashcard${isFlipped ? " flipped" : ""}" data-card="${esc(id)}" aria-pressed="${isFlipped ? "true" : "false"}">
+      <span class="fc-inner">
+        <span class="fc-front">
+          <span class="fc-top"><small>口诀思考卡 ${i + 1} / ${cards.length}</small><span class="fc-flip-tag">点此翻面 ↻</span></span>
+          <b>${esc(c.front)}</b>
+          <em>先在心里想 3 秒，再点卡片看白话详解与典籍出处</em>
+        </span>
+        <span class="fc-back">
+          <span class="fc-top"><small>白话解释</small><span class="fc-flip-tag back">翻回正面 ↺</span></span>
+          <span class="fc-back-body">${esc(c.back)}</span>
+          ${c.tip ? `<span class="fc-tip">${esc(c.tip)}</span>` : ""}
+          ${c.classic ? `<span class="fc-classic">📜 ${esc(c.classic)}</span>` : ""}
+        </span>
+      </span>
     </button>`;
   }).join("")}</div>`;
 }

@@ -1,25 +1,27 @@
-import { SOLAR_TERM_DATA } from "./data/solarTerms.js?v=3";
-import { HERBS } from "./data/materiaMedica.js?v=3";
-import { ACUPOINTS } from "./data/acupoints.js?v=3";
-import { FORMULAS } from "./data/formulas.js?v=3";
-import { SYNDROME_DATA } from "./data/syndromes.js?v=3";
-import { CONSTITUTION_DATA } from "./data/constitutionData.js?v=3";
-import { CURRICULUM } from "./data/curriculum.js?v=3";
-import { CLINIC_CASES } from "./data/clinicCases.js?v=3";
+import { SOLAR_TERM_DATA } from "./data/solarTerms.js?v=4";
+import { HERBS } from "./data/materiaMedica.js?v=4";
+import { ACUPOINTS } from "./data/acupoints.js?v=4";
+import { FORMULAS } from "./data/formulas.js?v=4";
+import { SYNDROME_DATA } from "./data/syndromes.js?v=4";
+import { CONSTITUTION_DATA } from "./data/constitutionData.js?v=4";
+import { CURRICULUM } from "./data/curriculum.js?v=4";
+import { CLINIC_CASES } from "./data/clinicCases.js?v=4";
+import { CLASSIC_BOOKS, getClassicChapter } from "./data/classics.js?v=4";
 
-import { getDailyGuidance, getSolarTerm } from "./engine/solarEngine.js?v=3";
-import { scoreConstitution, generateRadarSvg, getQuestions, constitutionName } from "./engine/constitutionEngine.js?v=3";
-import { checkRedFlags } from "./engine/triageGuard.js?v=3";
-import { evaluateConsultation } from "./engine/diagnosisEngine.js?v=3";
-import { search, getHerb, getAcupoint, getFormula, getSyndrome, getConstitution } from "./engine/knowledgeSearch.js?v=3";
-import { loadState, saveState, exportStateJson, importStateJson } from "./engine/storage.js?v=3";
-import { loadAiConfig, saveAiConfig, streamDiagnosis, buildPromptForCopy, sanitizeMarkdown, detectPrescriptionWarning, AI_CFG_KEY, AI_FALLBACK_KEY } from "./engine/aiDoctor.js?v=3";
-import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "./ui/shichenClockSvg.js?v=3";
-import { BODY_PARTS, bodyMapSvg, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "./ui/bodyMapSvg.js?v=3";
-import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, tongueWallHtml } from "./ui/tongueCardsSvg.js?v=3";
-import { HERB_CATEGORY_META, herbPhotoHtml, herbCardVisual, herbChipHtml, natureBarSvg, flavorTags, formulaHierarchySvg } from "./ui/herbVisuals.js?v=3";
-import { WUXING, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, yinyangSvg, yinyangBars } from "./ui/wuxingLab.js?v=3";
-import { CLINIC_RANKS, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, rankForXp } from "./ui/clinicGame.js?v=3";
+import { getDailyGuidance, getSolarTerm } from "./engine/solarEngine.js?v=4";
+import { scoreConstitution, generateRadarSvg, getQuestions, constitutionName } from "./engine/constitutionEngine.js?v=4";
+import { checkRedFlags } from "./engine/triageGuard.js?v=4";
+import { evaluateConsultation } from "./engine/diagnosisEngine.js?v=4";
+import { search, getHerb, getAcupoint, getFormula, getSyndrome, getConstitution } from "./engine/knowledgeSearch.js?v=4";
+import { loadState, saveState, exportStateJson, importStateJson } from "./engine/storage.js?v=4";
+import { loadAiConfig, saveAiConfig, streamDiagnosis, buildPromptForCopy, sanitizeMarkdown, detectPrescriptionWarning, AI_CFG_KEY, AI_FALLBACK_KEY } from "./engine/aiDoctor.js?v=4";
+import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "./ui/shichenClockSvg.js?v=4";
+import { BODY_PARTS, bodyMapSvg, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "./ui/bodyMapSvg.js?v=4";
+import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, tongueWallHtml } from "./ui/tongueCardsSvg.js?v=4";
+import { HERB_CATEGORY_META, herbPhotoHtml, herbCardVisual, herbChipHtml, natureBarSvg, flavorTags, formulaHierarchySvg } from "./ui/herbVisuals.js?v=4";
+import { WUXING, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, yinyangSvg, yinyangBars } from "./ui/wuxingLab.js?v=4";
+import { CLINIC_RANKS, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, rankForXp } from "./ui/clinicGame.js?v=4";
+import { healthSixLabHtml, classicsShelfHtml, classicReaderHtml } from "./ui/classicsView.js?v=4";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -29,10 +31,11 @@ const todayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() +
 let state = loadState().state;
 function ensureGamification() {
   if (!state.gamification || typeof state.gamification !== "object") {
-    state.gamification = { xp: 0, rank: "药童", solvedCases: [], flippedCards: [] };
+    state.gamification = { xp: 0, rank: "药童", solvedCases: [], flippedCards: [], readClassics: [] };
   }
   if (!Array.isArray(state.gamification.solvedCases)) state.gamification.solvedCases = [];
   if (!Array.isArray(state.gamification.flippedCards)) state.gamification.flippedCards = [];
+  if (!Array.isArray(state.gamification.readClassics)) state.gamification.readClassics = [];
   state.gamification.rank = rankForXp(state.gamification.xp || 0).name;
 }
 ensureGamification();
@@ -600,26 +603,53 @@ function findSymLabel(key) {
 }
 $$("[data-close]").forEach((b) => b.addEventListener("click", () => closeDrawer(b.dataset.close)));
 
-/* ---------- academy (v2 4 interactive labs + clinic game + 3D flashcards) ---------- */
-let activeLabTab = "wuxing";
+/* ---------- academy (v4 5 interactive labs + classics library + 5-stage 20-lesson deep flashcards) ---------- */
+let activeLabTab = "healthsix";
 let activeWuxing = "wood";
 const yinyangValues = { late: 2, cold: 1, anxiety: 2, exercise: 2 };
+const healthSixPicks = {};
 let activeTongueWall = 0;
 let activeClinicCaseId = null;
 let clinicStepIdx = 0;
 let clinicPicks = [];
+let activeBookId = "neijing";
+
+function buildKnowledgeLinksHtml(herbIds = [], acuIds = [], formulaIds = []) {
+  const parts = [];
+  for (const id of herbIds || []) {
+    const h = getHerb(id);
+    if (h) parts.push(herbChipHtml(h));
+  }
+  for (const id of acuIds || []) {
+    const a = getAcupoint(id);
+    if (a) parts.push(`<button type="button" class="link-chip acu-chip" data-open-kind="acupoint" data-open-id="${esc(a.id)}">📍 ${esc(a.name)}（${esc(a.code)}）</button>`);
+  }
+  for (const id of formulaIds || []) {
+    const f = getFormula(id);
+    if (f) parts.push(`<button type="button" class="link-chip formula-chip" data-open-kind="formula" data-open-id="${esc(f.id)}">📜 ${esc(f.name)}</button>`);
+  }
+  return parts.join(" ");
+}
+
+function bindKnowledgeChips(root) {
+  $$(".herb-chip", root).forEach((c) => c.addEventListener("click", () => openDetail("herb", c.dataset.herb)));
+  $$("[data-open-kind]", root).forEach((b) => b.addEventListener("click", () => openDetail(b.dataset.openKind, b.dataset.openId)));
+}
 
 function renderAcademyLab() {
   const box = $("#academy-lab");
   if (!box) return;
   const tabs = [
+    ["healthsix", "🩺 健康六大标准"],
     ["wuxing", "☯ 五行生克罗盘"],
     ["yinyang", "⚖ 阴阳消长天平"],
     ["tonguewall", "👅 舌诊 3×3 墙"],
-    ["clinic", "🩺 坐堂小郎中闯关"],
+    ["clinic", "🏥 坐堂小郎中闯关"],
   ];
   let bodyHtml = "";
-  if (activeLabTab === "wuxing") {
+  if (activeLabTab === "healthsix") {
+    bodyHtml = healthSixLabHtml(healthSixPicks);
+  } else if (activeLabTab === "wuxing") {
     bodyHtml = `
       <div class="lab-split">
         <div class="wx-compass">${wuxingSvg(activeWuxing)}</div>
@@ -656,7 +686,18 @@ function renderAcademyLab() {
     renderAcademyLab();
   }));
 
-  if (activeLabTab === "wuxing") {
+  if (activeLabTab === "healthsix") {
+    $$(".h6-opt", box).forEach((b) => b.addEventListener("click", () => {
+      healthSixPicks[b.dataset.h6] = Number(b.dataset.idx);
+      renderAcademyLab();
+    }));
+    const resetBtn = $("#btn-h6-reset", box);
+    if (resetBtn) resetBtn.addEventListener("click", () => {
+      for (const k of Object.keys(healthSixPicks)) delete healthSixPicks[k];
+      renderAcademyLab();
+    });
+    $$("[data-open-classic]", box).forEach((b) => b.addEventListener("click", () => openClassicChapter(b.dataset.openClassic)));
+  } else if (activeLabTab === "wuxing") {
     $$(".wx-node", box).forEach((g) => {
       const pick = () => { activeWuxing = g.dataset.wx; renderAcademyLab(); };
       g.addEventListener("click", pick);
@@ -678,6 +719,53 @@ function renderAcademyLab() {
   } else if (activeLabTab === "clinic") {
     bindClinicEvents(box);
   }
+}
+
+function renderClassics() {
+  const shelf = $("#academy-classics");
+  if (!shelf) return;
+  const readSet = new Set(state.gamification.readClassics || []);
+  shelf.innerHTML = classicsShelfHtml(activeBookId, readSet);
+  $$(".book-card", shelf).forEach((b) => b.addEventListener("click", () => {
+    activeBookId = b.dataset.book;
+    renderClassics();
+  }));
+  $$(".chapter-card", shelf).forEach((c) => c.addEventListener("click", () => openClassicChapter(c.dataset.chapter)));
+}
+
+function openClassicChapter(chapterId) {
+  const found = getClassicChapter(chapterId);
+  if (!found) return;
+  activeBookId = found.book.id;
+  renderClassics();
+  const reader = $("#classic-reader");
+  const readSet = new Set(state.gamification.readClassics || []);
+  const linksHtml = buildKnowledgeLinksHtml(found.chapter.herbs, found.chapter.acupoints, found.chapter.formulas);
+  reader.hidden = false;
+  reader.innerHTML = classicReaderHtml(found.book, found.chapter, readSet, linksHtml);
+  bindKnowledgeChips(reader);
+  $("#btn-close-classic", reader).addEventListener("click", () => {
+    reader.hidden = true;
+    $("#academy-classics").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#btn-mark-classic", reader).addEventListener("click", () => {
+    const set = new Set(state.gamification.readClassics || []);
+    if (!set.has(found.chapter.id)) {
+      set.add(found.chapter.id);
+      state.gamification.readClassics = [...set];
+      state.gamification.xp = (state.gamification.xp || 0) + 10;
+      state.gamification.rank = rankForXp(state.gamification.xp).name;
+      persist();
+      toast(`已精读「${found.chapter.num}」+10 XP！当前段位：${state.gamification.rank}`);
+      renderClassics();
+      if (activeLabTab === "clinic") renderAcademyLab();
+      openClassicChapter(found.chapter.id);
+    } else {
+      toast("本讲已标记精读");
+    }
+  });
+  $$("[data-open-classic]", reader).forEach((b) => b.addEventListener("click", () => openClassicChapter(b.dataset.openClassic)));
+  reader.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 
 function renderClinicBodyHtml() {
@@ -768,16 +856,21 @@ function bindClinicEvents(box) {
 
 function renderAcademy() {
   renderAcademyLab();
+  renderClassics();
   const stages = CURRICULUM.stages;
-  $("#academy-index").innerHTML = `<div class="card-head"><h3>📖 4 阶 16 课 · 3D 翻牌闪卡课程</h3><span class="badge">点进每课翻牌学口诀</span></div>` +
+  const totalLessons = CURRICULUM.lessons.length;
+  const doneCount = CURRICULUM.lessons.filter((l) => state.lessonProgress[l.id] && state.lessonProgress[l.id].done).length;
+  $("#academy-index").innerHTML = `<div class="card-head"><h3>📖 ${stages.length} 阶 ${totalLessons} 课 · 深度讲义与双面详解翻牌</h3><span class="badge">已掌握 ${doneCount} / ${totalLessons} 课</span></div>` +
     stages.map((st) => `
       <div class="academy-stage"><h4>${esc(st)}</h4><div class="lesson-grid">
         ${CURRICULUM.lessons.filter((l) => l.stage === st).map((l) => {
           const pr = state.lessonProgress[l.id];
+          const cardCount = (l.cards || l.points || []).length;
           return `<div class="lesson-item" data-lesson="${esc(l.id)}">
             <div><b>${esc(l.title)}</b></div>
-            <div class="vh-hint">${esc(l.intro).slice(0, 40)}…</div>
-            <div class="lesson-foot"><span class="badge">${l.points.length} 张翻牌卡</span>${pr && pr.done ? `<span class="done">✓ 已掌握 ${pr.best}%</span>` : ""}</div>
+            ${l.source ? `<div class="lesson-src">${esc(l.source)}</div>` : ""}
+            <div class="vh-hint">${esc(l.intro).slice(0, 44)}…</div>
+            <div class="lesson-foot"><span class="badge">讲义 + ${cardCount} 张双面卡</span>${pr && pr.done ? `<span class="done">✓ 已掌握 ${pr.best}%</span>` : ""}</div>
           </div>`;
         }).join("")}
       </div></div>`).join("");
@@ -786,16 +879,37 @@ function renderAcademy() {
 }
 
 function openLesson(id) {
-  const lesson = CURRICULUM.lessons.find((l) => l.id === id);
+  const idx = CURRICULUM.lessons.findIndex((l) => l.id === id);
+  const lesson = CURRICULUM.lessons[idx];
   if (!lesson) return;
+  const prevLesson = idx > 0 ? CURRICULUM.lessons[idx - 1] : null;
+  const nextLesson = idx < CURRICULUM.lessons.length - 1 ? CURRICULUM.lessons[idx + 1] : null;
   const flipped = new Set(state.gamification.flippedCards || []);
+  const linksHtml = buildKnowledgeLinksHtml(lesson.herbs, lesson.acupoints, lesson.formulas);
   const box = $("#lesson-view");
   box.hidden = false;
   box.innerHTML = `
     <div class="lesson-detail">
-      <div class="card-head"><h3>${esc(lesson.stage)} · ${esc(lesson.title)}</h3><button type="button" class="pill-btn ghost" id="btn-back-academy">返回课程列表</button></div>
+      <div class="card-head">
+        <div>
+          <span class="badge">${esc(lesson.stage)}${lesson.source ? ` · ${esc(lesson.source)}` : ""}</span>
+          <h3>${esc(lesson.title)}</h3>
+        </div>
+        <button type="button" class="pill-btn ghost" id="btn-back-academy">返回课程列表</button>
+      </div>
       <p class="intro">${esc(lesson.intro)}</p>
-      <div class="card-head"><h4>🃏 核心口诀翻牌卡</h4><span class="vh-hint">点击卡片翻转看白话解释</span></div>
+      ${lesson.quote ? `<blockquote class="classic-quote"><p>「${esc(lesson.quote.text)}」</p><footer>—— ${esc(lesson.quote.source)}</footer></blockquote>` : ""}
+      ${Array.isArray(lesson.lecture) && lesson.lecture.length ? `
+        <div class="card-head"><h4>📚 深度白话讲义</h4><span class="vh-hint">结合经典原文与生活对照，3 分钟读透</span></div>
+        <div class="lecture-grid">${lesson.lecture.map((sec) => `<section class="lecture-box"><h5>${esc(sec.title)}</h5><p>${esc(sec.body)}</p></section>`).join("")}</div>` : ""}
+      ${linksHtml ? `<div class="cr-links"><h4>🔗 本课关联本草真容 · 穴位定位 · 名方图解（点击直看）</h4><div class="link-chips">${linksHtml}</div></div>` : ""}
+      <div class="card-head fc-section-head">
+        <div><h4>🃏 核心口诀 3D 双面翻牌卡</h4><span class="vh-hint">点击任意卡片翻转看完整白话解释、典籍出处与生活对照</span></div>
+        <div class="fc-toolbar">
+          <button type="button" class="pill-btn ghost" id="btn-flip-all">全部翻开看解释</button>
+          <button type="button" class="pill-btn ghost" id="btn-unflip-all">全部合上自测</button>
+        </div>
+      </div>
       <div id="lesson-flashcards">${flashcardHtml(lesson, flipped)}</div>
       <h3>🎯 情景测验</h3>
       <div id="lesson-quiz">${lesson.quiz.map((q, qi) => `
@@ -805,17 +919,37 @@ function openLesson(id) {
         </div>`).join("")}</div>
       <div class="quiz-actions"><button type="button" class="primary-btn" id="btn-grade-quiz">提交测验</button></div>
       <div id="quiz-score" class="quiz-explain"></div>
+      <div class="cr-nav lesson-nav">
+        ${prevLesson ? `<button type="button" class="pill-btn ghost" data-jump-lesson="${esc(prevLesson.id)}">← 上一课：${esc(prevLesson.title)}</button>` : "<span></span>"}
+        ${nextLesson ? `<button type="button" class="pill-btn" data-jump-lesson="${esc(nextLesson.id)}">下一课：${esc(nextLesson.title)} →</button>` : ""}
+      </div>
     </div>`;
-  $$("#lesson-flashcards .flashcard", box).forEach((card) => card.addEventListener("click", () => {
-    const cid = card.dataset.card;
-    const isFlipped = card.classList.toggle("flipped");
-    card.setAttribute("aria-pressed", isFlipped ? "true" : "false");
+  bindKnowledgeChips(box);
+  const syncFlippedState = () => {
     const set = new Set(state.gamification.flippedCards || []);
-    if (isFlipped) set.add(cid);
-    else set.delete(cid);
+    $$("#lesson-flashcards .flashcard", box).forEach((card) => {
+      const cid = card.dataset.card;
+      const isFlipped = card.classList.contains("flipped");
+      card.setAttribute("aria-pressed", isFlipped ? "true" : "false");
+      if (isFlipped) set.add(cid);
+      else set.delete(cid);
+    });
     state.gamification.flippedCards = [...set];
     persist();
+  };
+  $$("#lesson-flashcards .flashcard", box).forEach((card) => card.addEventListener("click", () => {
+    card.classList.toggle("flipped");
+    syncFlippedState();
   }));
+  $("#btn-flip-all", box).addEventListener("click", () => {
+    $$("#lesson-flashcards .flashcard", box).forEach((card) => card.classList.add("flipped"));
+    syncFlippedState();
+  });
+  $("#btn-unflip-all", box).addEventListener("click", () => {
+    $$("#lesson-flashcards .flashcard", box).forEach((card) => card.classList.remove("flipped"));
+    syncFlippedState();
+  });
+  $$("[data-jump-lesson]", box).forEach((b) => b.addEventListener("click", () => openLesson(b.dataset.jumpLesson)));
   $("#btn-back-academy").addEventListener("click", () => { box.hidden = true; renderAcademy(); });
   $("#btn-grade-quiz").addEventListener("click", () => gradeLesson(lesson));
   box.scrollIntoView({ behavior: "smooth", block: "start" });

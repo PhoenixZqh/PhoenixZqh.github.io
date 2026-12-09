@@ -1,4 +1,4 @@
-import { sanitizeState, defaultState, stripSecretsForExport } from "./schema.js?v=3";
+import { sanitizeState, defaultState, stripSecretsForExport } from "./schema.js?v=4";
 
 export const STORAGE_KEY = "xuanjitang_state_v1";
 

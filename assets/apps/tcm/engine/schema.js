@@ -31,7 +31,7 @@ export function defaultState() {
     checkins: {},
     lessonProgress: {},
     wrongBook: [],
-    gamification: { xp: 0, rank: "药童", solvedCases: [], flippedCards: [] },
+    gamification: { xp: 0, rank: "药童", solvedCases: [], flippedCards: [], readClassics: [] },
   };
 }
 
@@ -98,6 +98,7 @@ export function sanitizeState(raw) {
       rank: typeof g.rank === "string" ? g.rank.slice(0, 16) : "药童",
       solvedCases: Array.isArray(g.solvedCases) ? [...new Set(g.solvedCases.filter((x) => typeof x === "string").map((x) => x.slice(0, 40)))].slice(0, 60) : [],
       flippedCards: Array.isArray(g.flippedCards) ? [...new Set(g.flippedCards.filter((x) => typeof x === "string").map((x) => x.slice(0, 40)))].slice(0, 200) : [],
+      readClassics: Array.isArray(g.readClassics) ? [...new Set(g.readClassics.filter((x) => typeof x === "string").map((x) => x.slice(0, 40)))].slice(0, 60) : [],
     };
   }
   return out;

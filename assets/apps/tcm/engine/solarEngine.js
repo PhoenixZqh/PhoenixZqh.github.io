@@ -1,4 +1,4 @@
-import { SOLAR_TERM_DATA } from "../data/solarTerms.js?v=3";
+import { SOLAR_TERM_DATA } from "../data/solarTerms.js?v=4";
 
 const { names, table, info, care, shichen } = SOLAR_TERM_DATA;
 const RAD = Math.PI / 180;

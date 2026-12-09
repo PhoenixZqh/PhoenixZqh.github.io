@@ -11,6 +11,7 @@ import { SYNDROME_DATA } from "../data/syndromes.js";
 import { CONSTITUTION_DATA } from "../data/constitutionData.js";
 import { CURRICULUM } from "../data/curriculum.js";
 import { CLINIC_CASES } from "../data/clinicCases.js";
+import { CLASSIC_BOOKS, HEALTH_SIX_STANDARDS, getClassicChapter, evaluateHealthSix } from "../data/classics.js";
 
 import { getSolarTerm, getShichen, getDailyGuidance } from "../engine/solarEngine.js";
 import { scoreConstitution, generateRadarSvg } from "../engine/constitutionEngine.js";
@@ -28,7 +29,8 @@ import { BODY_PARTS, bodyMapSvg, ACUPOINT_POS, acupointBodySvg, acupointZoneFor,
 import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, TONGUE_WALL_CASES, tongueWallHtml } from "../ui/tongueCardsSvg.js";
 import { HERB_CATEGORY_META, herbPhotoUrl, herbPhotoHtml, herbChipHtml, natureLevel, natureBarSvg, flavorTags, herbCardVisual, formulaHierarchySvg } from "../ui/herbVisuals.js";
 import { WUXING, SHENG, KE, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, calcYinYang, yinyangSvg, yinyangBars } from "../ui/wuxingLab.js";
-import { CLINIC_RANKS, rankForXp, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml } from "../ui/clinicGame.js";
+import { CLINIC_RANKS, rankForXp, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, normalizeFlashcards } from "../ui/clinicGame.js";
+import { healthSixLabHtml, classicsShelfHtml, classicReaderHtml } from "../ui/classicsView.js";
 
 let pass = 0;
 function ok(name, fn) {
@@ -55,7 +57,10 @@ ok("60 味本草", () => assert.equal(HERBS.length, 60));
 ok("36 穴位", () => assert.equal(ACUPOINTS.length, 36));
 ok("24 名方", () => assert.equal(FORMULAS.length, 24));
 ok("18 证候", () => assert.equal(SYNDROME_DATA.syndromes.length, 18));
-ok("16 课", () => assert.equal(CURRICULUM.lessons.length, 16));
+ok("5 阶 20 课", () => {
+  assert.equal(CURRICULUM.stages.length, 5);
+  assert.equal(CURRICULUM.lessons.length, 20);
+});
 ok("标准题库 36", () => assert.equal(CONSTITUTION_DATA.standard.length, 36));
 ok("快速题库 18", () => assert.equal(CONSTITUTION_DATA.quick.length, 18));
 ok("每题含 reverse 布尔", () => {
@@ -487,9 +492,67 @@ ok("坐堂小郎中计分、段位晋升与 3D 翻牌闪卡", () => {
   assert.ok(clinicCaseCardHtml(c0, true).includes("已通关"));
   assert.ok(clinicStepHtml(c0, 0).includes("第一步"));
   for (const l of CURRICULUM.lessons) {
+    const cards = normalizeFlashcards(l);
+    assert.equal(cards.length, 4, `${l.id} 应为 4 张翻牌卡`);
+    for (const c of cards) {
+      assert.ok(c.front.length >= 6 && c.back.length >= 25, `${l.id} 翻牌背面解释过短`);
+      assert.notEqual(c.front, c.back, `${l.id} 翻牌正反面不能相同`);
+      assert.ok(c.classic.length >= 4 && c.tip.length >= 6, `${l.id} 翻牌缺少出处或对照`);
+    }
     const fc = flashcardHtml(l, new Set([`${l.id}_0`]));
-    assert.ok(fc.includes("flashcard flipped") && fc.includes("白话解释"));
+    assert.ok(fc.includes("flashcard flipped") && fc.includes("白话解释") && fc.includes("fc-back-body"));
   }
+});
+ok("20 课深度讲义完整且关联本草/穴位/名方零断链", () => {
+  const herbIds = new Set(HERBS.map((h) => h.id));
+  const acuIds = new Set(ACUPOINTS.map((a) => a.id));
+  const formIds = new Set(FORMULAS.map((f) => f.id));
+  for (const l of CURRICULUM.lessons) {
+    assert.ok(l.quote && l.quote.text && l.quote.source, `${l.id} 缺经典原句`);
+    assert.ok(Array.isArray(l.lecture) && l.lecture.length >= 3, `${l.id} 缺深度讲义`);
+    for (const sec of l.lecture) {
+      assert.ok(sec.body.length >= 40, `${l.id} 讲义过短`);
+      assert.ok(!/\d+\s*(g|克|钱|两)/.test(sec.body), `${l.id} 含克数处方`);
+    }
+    for (const id of l.herbs || []) assert.ok(herbIds.has(id), `${l.id} 断链本草 ${id}`);
+    for (const id of l.acupoints || []) assert.ok(acuIds.has(id), `${l.id} 断链穴位 ${id}`);
+    for (const id of l.formulas || []) assert.ok(formIds.has(id), `${l.id} 断链名方 ${id}`);
+  }
+});
+ok("典籍书院 4 书 20 讲完整、零断链、无克数处方且视图可渲染", () => {
+  assert.equal(CLASSIC_BOOKS.length, 4);
+  const herbIds = new Set(HERBS.map((h) => h.id));
+  const acuIds = new Set(ACUPOINTS.map((a) => a.id));
+  const formIds = new Set(FORMULAS.map((f) => f.id));
+  let total = 0;
+  for (const b of CLASSIC_BOOKS) {
+    const shelf = classicsShelfHtml(b.id, new Set([b.chapters[0].id]));
+    assert.ok(shelf.includes(b.title) && shelf.includes("已精读"));
+    for (const ch of b.chapters) {
+      total += 1;
+      assert.ok(getClassicChapter(ch.id)?.chapter.id === ch.id);
+      assert.ok(ch.quote?.text && ch.sections.length === 3 && ch.takeaways.length === 3 && ch.pitfall);
+      for (const sec of ch.sections) assert.ok(!/\d+\s*(g|克|钱|两)/.test(sec.body), `${ch.id} 含克数`);
+      for (const id of ch.herbs || []) assert.ok(herbIds.has(id), `${ch.id} 断链本草 ${id}`);
+      for (const id of ch.acupoints || []) assert.ok(acuIds.has(id), `${ch.id} 断链穴位 ${id}`);
+      for (const id of ch.formulas || []) assert.ok(formIds.has(id), `${ch.id} 断链名方 ${id}`);
+      const rhtml = classicReaderHtml(b, ch, new Set(), "");
+      assert.ok(rhtml.includes(ch.title) && rhtml.includes(ch.quote.text));
+    }
+  }
+  assert.equal(total, 20);
+});
+ok("倪师健康六大标准自查仪评分与分级准确", () => {
+  assert.equal(HEALTH_SIX_STANDARDS.length, 6);
+  const fullGood = evaluateHealthSix({ sleep: 0, appetite: 0, stool: 0, urine: 0, temp: 0, energy: 0 });
+  assert.equal(fullGood.pct, 100);
+  assert.equal(fullGood.alerts.length, 0);
+  const hasAlert = evaluateHealthSix({ sleep: 2, temp: 1 });
+  assert.equal(hasAlert.answered, 2);
+  assert.equal(hasAlert.alerts.length, 1);
+  assert.equal(hasAlert.warns.length, 1);
+  const lab = healthSixLabHtml({ sleep: 1, temp: 1 });
+  assert.ok(lab.includes("头凉脚热") && lab.includes("rj_2"));
 });
 ok("v1 老存档平滑升级且保留 gamification 与 constitution.labels", () => {
   const v1Raw = {
@@ -505,12 +568,13 @@ ok("v1 老存档平滑升级且保留 gamification 与 constitution.labels", () 
   assert.equal(up.gamification.rank, "药童");
 
   const store = createMemoryAdapter();
-  up.gamification = { xp: 160, rank: "学徒", solvedCases: ["late_night_yin"], flippedCards: ["l1_0"] };
+  up.gamification = { xp: 160, rank: "学徒", solvedCases: ["late_night_yin"], flippedCards: ["l1_0"], readClassics: ["nj_1", "rj_2"] };
   saveState(up, store);
   const reloaded = loadState(store).state;
   assert.equal(reloaded.gamification.xp, 160);
   assert.deepEqual(reloaded.gamification.solvedCases, ["late_night_yin"]);
   assert.deepEqual(reloaded.gamification.flippedCards, ["l1_0"]);
+  assert.deepEqual(reloaded.gamification.readClassics, ["nj_1", "rj_2"]);
 });
 
 /* ---------- isolation & cache busting ---------- */
@@ -532,19 +596,19 @@ ok("无跨应用 import", () => {
     assert.ok(!/apps\/(fortune|school)/.test(t), `${f} 存在跨应用引用`);
   }
 });
-ok("入口与主站统一 ?v=3", () => {
+ok("入口与主站统一 ?v=4", () => {
   const html = readFileSync(join(appRoot, "index.html"), "utf8");
-  assert.ok(html.includes("app.js?v=3"));
-  assert.ok(html.includes("style.css?v=3"));
+  assert.ok(html.includes("app.js?v=4"));
+  assert.ok(html.includes("style.css?v=4"));
   const home = readFileSync(join(appRoot, "../../../index.html"), "utf8");
-  assert.ok(home.includes("assets/apps/tcm/index.html?v=3"));
+  assert.ok(home.includes("assets/apps/tcm/index.html?v=4"));
 });
-ok("ES module import 全部带 ?v=3", () => {
+ok("ES module import 全部带 ?v=4", () => {
   for (const f of walk(appRoot)) {
     if (!f.endsWith(".js") || f.endsWith("verify.mjs")) continue;
     const t = readFileSync(f, "utf8");
     const specs = [...t.matchAll(/from\s+"(\.[^"]+\.js)(\?[^"]*)?"/g)];
-    for (const m of specs) assert.equal(m[2], "?v=3", `${f} 的 import 缺少 ?v=3：${m[1]}`);
+    for (const m of specs) assert.equal(m[2], "?v=4", `${f} 的 import 缺少 ?v=4：${m[1]}`);
   }
 });
 

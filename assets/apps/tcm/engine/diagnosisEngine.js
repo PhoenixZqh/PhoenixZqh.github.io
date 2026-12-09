@@ -1,7 +1,7 @@
-import { SYNDROME_DATA } from "../data/syndromes.js?v=3";
-import { HERBS } from "../data/materiaMedica.js?v=3";
-import { ACUPOINTS } from "../data/acupoints.js?v=3";
-import { checkRedFlags, filterUnsafeItems } from "./triageGuard.js?v=3";
+import { SYNDROME_DATA } from "../data/syndromes.js?v=4";
+import { HERBS } from "../data/materiaMedica.js?v=4";
+import { ACUPOINTS } from "../data/acupoints.js?v=4";
+import { checkRedFlags, filterUnsafeItems } from "./triageGuard.js?v=4";
 
 const HERB_MAP = new Map(HERBS.map((h) => [h.id, h]));
 const ACU_MAP = new Map(ACUPOINTS.map((a) => [a.id, a]));
