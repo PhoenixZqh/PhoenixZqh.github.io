@@ -1,4 +1,4 @@
-/* 择校安家罗盘 · Node 全量回归测试（覆盖蓝图 8.1 七大断言组）
+/* 冉冉升学记 · Node 全量回归测试（覆盖蓝图 8.1 七大断言组）
    运行：node assets/apps/school/test/verify.mjs */
 
 import { readFileSync, readdirSync, statSync, existsSync } from "node:fs";
@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 import { join, dirname, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const V = "?v=1";
+const V = "?v=2";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = join(__dirname, "..");
 const REPO_DIR = join(APP_DIR, "..", "..", "..");
@@ -27,7 +27,7 @@ function near(name, actual, expected, tol = 0.15) {
   return check(name, typeof actual === "number" && Math.abs(actual - expected) <= tol, `期望 ≈${expected}（±${tol}），实际 ${actual}`);
 }
 
-/* ---------- 动态导入（带 ?v=1，与浏览器同款） ---------- */
+/* ---------- 动态导入（带 ?v=2，与浏览器同款） ---------- */
 const S = await import("../engine/schema.js" + V);
 const SC = await import("../engine/scoring.js" + V);
 const ST = await import("../engine/storage.js" + V);
@@ -713,23 +713,23 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
       for (const r of refs) {
         if (/^(https?:|data:|#|mailto:)/.test(r)) continue;
         if (/\.html(?:\?|$)/.test(r)) continue;
-        if (!/\?v=1(?:&|$)/.test(r)) versionOffenders.push(`${rel}: ${r}`);
+        if (!/\?v=2(?:&|$)/.test(r)) versionOffenders.push(`${rel}: ${r}`);
       }
     } else if (file.endsWith(".js")) {
       const imports = [...txt.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
       for (const r of imports) {
         if (/^https?:/.test(r)) continue;
-        if (!/\?v=1$/.test(r)) versionOffenders.push(`${rel}: import ${r}`);
+        if (!/\?v=2$/.test(r)) versionOffenders.push(`${rel}: import ${r}`);
       }
     }
   };
   for (const f of budget) scanVersion(f);
-  eq("7.4 全链路 ?v=1 统一", versionOffenders, []);
+  eq("7.4 全链路 ?v=2 统一", versionOffenders, []);
 
   // 主站联动
   const mainHtml = readFileSync(join(REPO_DIR, "index.html"), "utf8");
-  check("7.5 主站 PROJECTS 含 school 卡片", /assets\/apps\/school\/index\.html\?v=1/.test(mainHtml));
-  check("7.6 主站含择校安家罗盘标题", /择校安家罗盘/.test(mainHtml));
+  check("7.5 主站 PROJECTS 含 school 卡片", /assets\/apps\/school\/index\.html\?v=2/.test(mainHtml));
+  check("7.6 主站含冉冉升学记标题", /冉冉升学记/.test(mainHtml));
   check("7.7 主站含 .proj.g6 样式", /\.proj\.g6\{/.test(mainHtml));
   check("7.8 主站含 g6 渐变背景", /\.g6\{background:linear-gradient/.test(mainHtml));
   check("7.9 主站 accent 映射含 g6", /g6:"#10b981"/.test(mainHtml));
@@ -737,7 +737,7 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
 
   // HTML 结构
   const appHtml = readFileSync(join(APP_DIR, "index.html"), "utf8");
-  check("7.11 index.html 只有 module 脚本", (appHtml.match(/<script/g) || []).length === 1 && /<script type="module" src="app\.js\?v=1">/.test(appHtml));
+  check("7.11 index.html 只有 module 脚本", (appHtml.match(/<script/g) || []).length === 1 && /<script type="module" src="app\.js\?v=2">/.test(appHtml));
   check("7.12 viewport 未禁缩放", /name="viewport"[^>]*width=device-width/.test(appHtml) && !/user-scalable=no/.test(appHtml));
   check("7.13 五个主视图齐备", ["view-kindergarten", "view-primary", "view-middle", "view-zones", "view-pk"].every((id) => appHtml.includes(id)));
   check("7.14 兼容 embed=1", /embed/.test(readFileSync(join(APP_DIR, "app.js"), "utf8")) && /body\.embed/.test(readFileSync(join(APP_DIR, "style.css"), "utf8")));
@@ -782,7 +782,7 @@ function walk(dir) {
 }
 
 /* ---------- 汇总 ---------- */
-console.log(`\n择校安家罗盘 verify：${pass} 通过，${fails.length} 失败`);
+console.log(`\n冉冉升学记 verify：${pass} 通过，${fails.length} 失败`);
 if (fails.length) {
   for (const f of fails) console.log(`  ✗ ${f.name}\n      ${f.detail}`);
   process.exit(1);

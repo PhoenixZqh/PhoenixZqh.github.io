@@ -1,13 +1,13 @@
-/* 择校安家罗盘 · 主控：视图路由、表单抽屉、探校打勾、PK、AI 与导入导出（ESM，零依赖） */
+/* 冉冉升学记 · 主控：视图路由、表单抽屉、探校打勾、PK、AI 与导入导出（ESM，零依赖） */
 
-import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=1";
-import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=1";
-import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=1";
-import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=1";
-import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=1";
-import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT } from "./engine/aiAdvisor.js?v=1";
-import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=1";
-import { SAMPLE_STATE } from "./data/sampleData.js?v=1";
+import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=2";
+import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=2";
+import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=2";
+import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=2";
+import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=2";
+import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT } from "./engine/aiAdvisor.js?v=2";
+import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=2";
+import { SAMPLE_STATE } from "./data/sampleData.js?v=2";
 
 /* ---------- 工具 ---------- */
 const $ = (id) => document.getElementById(id);

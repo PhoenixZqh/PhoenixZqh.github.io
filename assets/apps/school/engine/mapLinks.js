@@ -1,4 +1,4 @@
-/* 择校安家罗盘 · 地图 Deep Link：高德双分支 + 百度（含 city 校验）与 URL 白名单（无 DOM 依赖） */
+/* 冉冉升学记 · 地图 Deep Link：高德双分支 + 百度（含 city 校验）与 URL 白名单（无 DOM 依赖） */
 
 const ALLOWED_HOSTS = new Set(["uri.amap.com", "ditu.amap.com", "api.map.baidu.com"]);
 

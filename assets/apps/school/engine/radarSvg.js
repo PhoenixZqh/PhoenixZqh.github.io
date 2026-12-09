@@ -1,4 +1,4 @@
-/* 择校安家罗盘 · 纯字符串 SVG：5 维雷达图与月度成本堆叠条（无 DOM 依赖，可 Node 单测） */
+/* 冉冉升学记 · 纯字符串 SVG：5 维雷达图与月度成本堆叠条（无 DOM 依赖，可 Node 单测） */
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);

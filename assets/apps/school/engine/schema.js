@@ -1,4 +1,4 @@
-/* 择校安家罗盘 · Schema 工厂、清洗校验、孤立引用修复、导出脱敏（无 DOM 依赖，可 Node 单测） */
+/* 冉冉升学记 · Schema 工厂、清洗校验、孤立引用修复、导出脱敏（无 DOM 依赖，可 Node 单测） */
 
 export const SCHEMA_VERSION = 1;
 

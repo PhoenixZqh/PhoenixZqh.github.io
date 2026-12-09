@@ -1,4 +1,4 @@
-/* 择校安家罗盘 · 静态元数据：三学段字段、探校/看房 Checklist、权重视角、升学时间线（无 DOM 依赖） */
+/* 冉冉升学记 · 静态元数据：三学段字段、探校/看房 Checklist、权重视角、升学时间线（无 DOM 依赖） */
 
 export const STAGES = ["kindergarten", "primary", "middle"];
 

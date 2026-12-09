@@ -1,6 +1,6 @@
-/* 择校安家罗盘 · 持久化：可注入 storageAdapter、JSON 导出、增量合并预览与执行（无 DOM 依赖） */
+/* 冉冉升学记 · 持久化：可注入 storageAdapter、JSON 导出、增量合并预览与执行（无 DOM 依赖） */
 
-import { SCHEMA_VERSION, sanitizeState, stripSecretsForExport, SchemaVersionError } from "./schema.js?v=1";
+import { SCHEMA_VERSION, sanitizeState, stripSecretsForExport, SchemaVersionError } from "./schema.js?v=2";
 
 export const STORAGE_KEY = "school_compass_state_v1";
 
