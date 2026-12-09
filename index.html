@@ -231,6 +231,22 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
   background-size:200px 200px,260px 260px,150px 150px,120px 120px}
 .proj.g6 .proj-tags span{border-color:rgba(15,157,118,.5);background:rgba(15,157,118,.12);color:#0b7f5f}
 .proj.g6 .proj-hint{color:#0b7f5f}
+.proj.g7{--proj-accent:#1e5b4c;--proj-accent-rgb:30,91,76;
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(30,91,76,.42), transparent 55%),
+    radial-gradient(110% 80% at 100% 100%, rgba(197,155,78,.4), transparent 52%),
+    repeating-linear-gradient(0deg, rgba(30,91,76,.07) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, rgba(30,91,76,.07) 0 1px, transparent 1px 22px),
+    linear-gradient(150deg,#f8f4ec,#e8e2d4);
+  border-color:rgba(30,91,76,.42)}
+.proj.g7 .proj-particles{background-image:
+  radial-gradient(2.5px 2.5px at 20% 30%, rgba(197,155,78,.85), transparent),
+  radial-gradient(2px 2px at 80% 70%, rgba(30,91,76,.7), transparent),
+  radial-gradient(1.5px 1.5px at 50% 50%, rgba(197,155,78,.6), transparent),
+  radial-gradient(1px 1px at 85% 25%, rgba(220,190,130,.85), transparent);
+  background-size:200px 200px,260px 260px,150px 150px,120px 120px}
+.proj.g7 .proj-tags span{border-color:rgba(30,91,76,.5);background:rgba(30,91,76,.1);color:#1e5b4c}
+.proj.g7 .proj-hint{color:#1e5b4c}
 .proj::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:22px;
   background:conic-gradient(from 45deg, var(--proj-accent,#d4af37), rgba(0,0,0,0));
   opacity:0;transition:opacity .4s;filter:blur(26px);pointer-events:none}
@@ -568,7 +584,10 @@ var PROJECTS = [
     app: "assets/apps/pathplan/index.html?v=12" },
   { title: "冉冉升学记", cat: "择校安家", ico: "🧭", g: "g6", tags: ["择校", "租房", "通勤", "AI生成"],
     desc: "幼·小·初全周期择校与安家决策台：按城市、区域、爸妈通勤、租房与可选预算自动生成片区与幼/小/初候选（支持本机 BYOK AI 或复制提示词去联网 AI 回灌）；含探校 Checklist、高德/百度真实通勤深链接、五维雷达 PK 与组合月账。数据仅存本机。",
-    app: "assets/apps/school/index.html?v=5" }
+    app: "assets/apps/school/index.html?v=5" },
+  { title: "悬济堂", cat: "中医养生", ico: "🌿", g: "g7", tags: ["中医", "问诊", "体质", "本草", "学堂"],
+    desc: "纯前端中医养生与学习馆：24 节气与子午流注顺时卡、九种体质自测雷达图、带急症熔断与人群禁忌过滤的四诊辨证问答（免 Key 可用 + 可选 BYOK AI 追问）、60 本草/36 穴位/24 名方图鉴与 4 阶 16 课中医入门学堂。数据仅存本机。",
+    app: "assets/apps/tcm/index.html?v=1" }
 ];
 
 /* 项目集渲染：分类筛选（分类由数据自动生成） */
@@ -582,7 +601,7 @@ var PROJECTS = [
   grid.innerHTML = PROJECTS.map(function (pr, pi) {
     var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
     var gcls = pr.g ? (" " + pr.g) : "";
-    var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#d4af37",g2:"#ff7a2e",g5:"#7c4dff",g3:"#3b82f6",g6:"#10b981"}[pr.g] || "#d4af37") + ';"' : "";
+    var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#d4af37",g2:"#ff7a2e",g5:"#7c4dff",g3:"#3b82f6",g6:"#10b981",g7:"#1e5b4c"}[pr.g] || "#d4af37") + ';"' : "";
     var particles = pr.g ? '<div class="proj-particles"></div>' : '';
     if (pr.app) {
       return '<div class="proj has-media' + gcls + '" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '" ' + accent + '>' + particles +

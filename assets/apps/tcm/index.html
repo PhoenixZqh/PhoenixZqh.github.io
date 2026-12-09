@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>悬济堂 · 节气顺时 · 九体自测 · 四诊辨证 · 本草学堂</title>
+<meta name="description" content="纯前端中医养生与学习馆：24 节气与子午流注、九种体质自测、带急症熔断与人群禁忌过滤的四诊辨证、本草穴位名方图鉴与 4 阶 16 课中医入门。数据仅存本机。">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="topbar">
+  <div class="tb-inner">
+    <div class="tb-brand">
+      <span class="tb-logo" aria-hidden="true">🌿</span>
+      <div class="tb-title">
+        <h1>悬济堂</h1>
+        <p class="tb-sub">节气顺时 · 九体自测 · 四诊辨证 · 本草学堂</p>
+      </div>
+    </div>
+    <div class="tb-actions">
+      <a class="tb-link" href="../../../index.html" title="返回 Phoenix 主站">← 返回主站</a>
+      <label class="tb-profile">
+        <span>档案</span>
+        <select id="profile-select" aria-label="切换家庭档案"></select>
+      </label>
+      <button type="button" class="tb-btn" id="btn-profile" title="管理家庭档案">👤 档案</button>
+      <button type="button" class="tb-btn" id="btn-sync" title="备份与导入">💾 备份</button>
+      <button type="button" class="tb-btn" id="btn-ai" title="AI 深度追问">🤖 AI 助手</button>
+    </div>
+  </div>
+</header>
+
+<nav class="viewnav" id="viewnav" aria-label="主视图切换">
+  <div class="vn-inner" id="vn-inner"></div>
+</nav>
+
+<main id="main">
+  <section class="view" id="view-today" data-view="today">
+    <div class="view-head"><h2>🌤 今日顺时</h2><span class="vh-hint" id="today-date"></span></div>
+    <div class="grid-2">
+      <article class="card solar-card" id="solar-card"></article>
+      <article class="card guidance-card" id="guidance-card"></article>
+    </div>
+    <article class="card checkin-card">
+      <div class="card-head"><h3>养生打卡</h3><span id="checkin-streak" class="badge"></span></div>
+      <div class="checkin-row" id="checkin-row"></div>
+      <div class="heatmap" id="heatmap" aria-label="近28天打卡热力格"></div>
+    </article>
+  </section>
+
+  <section class="view" id="view-constitution" data-view="constitution" hidden>
+    <div class="view-head"><h2>🧭 九种体质自测</h2><span class="vh-hint">参照《中医体质分类与判定》转化分</span></div>
+    <div class="card">
+      <div class="mode-row">
+        <button type="button" class="pill-btn active" data-mode="quick">快速自测（18题）</button>
+        <button type="button" class="pill-btn" data-mode="standard">标准精测（36题）</button>
+        <button type="button" class="pill-btn ghost" id="btn-reset-quiz">重新开始</button>
+      </div>
+      <div id="quiz-progress" class="quiz-progress"></div>
+      <form id="quiz-form" class="quiz-form"></form>
+      <div class="quiz-actions"><button type="button" class="primary-btn" id="btn-submit-quiz">提交并查看体质</button></div>
+    </div>
+    <div class="card result-card" id="constitution-result" hidden></div>
+  </section>
+
+  <section class="view" id="view-consult" data-view="consult" hidden>
+    <div class="view-head"><h2>🩺 四诊合参 · 智能问诊台</h2><span class="vh-hint">本地规则初筛，免 Key 可用</span></div>
+    <div class="card safety-card">
+      <div class="card-head"><h3>Step 0 · 安全基线</h3></div>
+      <div class="flag-row">
+        <label class="sw"><input type="checkbox" id="flag-pregnant"><span>孕期</span></label>
+        <label class="sw"><input type="checkbox" id="flag-child"><span>12 岁以下儿童</span></label>
+        <label class="sw"><input type="checkbox" id="flag-chronic"><span>慢病服药中</span></label>
+      </div>
+      <label class="field"><span>补充描述（可选）</span><textarea id="consult-freetext" rows="2" placeholder="例如：最近入睡困难，白天乏力，手脚发凉"></textarea></label>
+      <p class="safety-note">急症（胸痛、呼吸困难、偏瘫、呕血黑便、抽搐、意识障碍等）请立即拨打 120，本站不做居家调理。</p>
+    </div>
+    <div class="card">
+      <div class="card-head"><h3>Step 1 · 结构化四诊</h3></div>
+      <div id="symptom-groups" class="symptom-groups"></div>
+      <div class="tongue-block">
+        <h4>望诊 · 舌象图卡</h4>
+        <div class="tongue-tabs">
+          <label class="field"><span>舌色</span><select id="tongue-color"></select></label>
+          <label class="field"><span>舌形</span><select id="tongue-shape"></select></label>
+          <label class="field"><span>舌苔</span><select id="tongue-coat"></select></label>
+        </div>
+        <div class="tongue-preview" id="tongue-preview"></div>
+      </div>
+      <div class="quiz-actions"><button type="button" class="primary-btn" id="btn-diagnose">本地规则辨证</button></div>
+    </div>
+    <div class="card result-card" id="consult-result" hidden></div>
+  </section>
+
+  <section class="view" id="view-materia" data-view="materia" hidden>
+    <div class="view-head"><h2>📚 本草 · 穴位 · 名方图鉴</h2><span class="vh-hint">离线工具书 · 仅供学习</span></div>
+    <div class="card">
+      <div class="filter-row">
+        <input type="search" id="search-input" placeholder="搜索本草 / 穴位 / 名方 / 证候" aria-label="检索">
+        <select id="kind-filter" aria-label="类型"><option value="">全部类型</option><option value="herb">本草</option><option value="acupoint">穴位</option><option value="formula">名方</option><option value="syndrome">证候</option></select>
+      </div>
+      <div id="search-results" class="result-list"></div>
+    </div>
+  </section>
+
+  <section class="view" id="view-academy" data-view="academy" hidden>
+    <div class="view-head"><h2>🎓 中医系统学堂</h2><span class="vh-hint">4 阶 16 课 · 情景测验</span></div>
+    <div class="card" id="academy-index"></div>
+    <div class="card" id="lesson-view" hidden></div>
+  </section>
+</main>
+
+<aside class="drawer" id="ai-drawer" hidden aria-label="AI 深度追问">
+  <div class="drawer-head"><h3>🤖 AI 深度辨证</h3><button type="button" class="icon-btn" data-close="ai-drawer" aria-label="关闭">✕</button></div>
+  <div class="drawer-body">
+    <p class="drawer-note">离线功能已完整可用。配置 BYOK Key 后可多轮追问；未配置时可用「复制标准四诊 Prompt」去外部 AI。</p>
+    <div class="ai-config" id="ai-config"></div>
+    <div class="ai-messages" id="ai-messages"></div>
+    <div class="ai-input-row"><input type="text" id="ai-input" placeholder="继续追问，例如：我更偏气虚还是阳虚？"><button type="button" class="primary-btn" id="btn-ai-send">发送</button></div>
+    <div class="ai-actions"><button type="button" class="pill-btn ghost" id="btn-copy-prompt">复制标准四诊 Prompt</button></div>
+  </div>
+</aside>
+
+<aside class="drawer" id="detail-drawer" hidden aria-label="详情">
+  <div class="drawer-head"><h3 id="detail-title">详情</h3><button type="button" class="icon-btn" data-close="detail-drawer" aria-label="关闭">✕</button></div>
+  <div class="drawer-body" id="detail-body"></div>
+</aside>
+
+<div class="drawer" id="profile-drawer" hidden aria-label="档案管理">
+  <div class="drawer-head"><h3>👤 家庭档案</h3><button type="button" class="icon-btn" data-close="profile-drawer" aria-label="关闭">✕</button></div>
+  <div class="drawer-body" id="profile-body"></div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
