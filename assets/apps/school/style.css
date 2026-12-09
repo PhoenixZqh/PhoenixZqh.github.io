@@ -265,6 +265,19 @@ main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
 .gen-area-pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
 .gen-area{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 9px;font-size:.73rem;color:var(--ink-2)}
 .gen-area.on{background:var(--jade-l);border-color:var(--jade);color:var(--jade-d);font-weight:600}
+/* 周边租房小区 */
+.nb-list{display:flex;flex-direction:column;gap:7px}
+.nb-card{border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;background:#fbfdfc}
+.nb-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.nb-title{display:flex;flex-direction:column;gap:2px;min-width:0}
+.nb-title b{font-size:.82rem;color:var(--ink)}
+.nb-dist{font-size:.72rem;color:var(--jade-d);font-weight:600}
+.nb-links{display:flex;gap:5px;flex-wrap:wrap;flex-shrink:0}
+.nb-link{font-size:.7rem;color:var(--jade-d);background:var(--jade-l);border:1px solid rgba(15,157,118,.28);border-radius:6px;padding:2px 7px;text-decoration:none;white-space:nowrap}
+.nb-link:hover{background:var(--jade);color:#fff}
+.nb-rent{font-size:.74rem;color:var(--ink-2);margin-top:4px}
+.nb-meta{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin-top:4px}
+.nb-note{font-size:.7rem;color:var(--muted)}
 .dr-panel.wide{width:min(680px,100%)}
 .gen-sec{border:1px solid var(--line-2);border-radius:12px;padding:11px 12px;margin-bottom:12px}
 .gen-sec>h4{font-size:.84rem;color:var(--jade-d);margin-bottom:8px}

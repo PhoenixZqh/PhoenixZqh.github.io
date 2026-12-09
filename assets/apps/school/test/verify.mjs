@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 import { join, dirname, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const V = "?v=4";
+const V = "?v=5";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = join(__dirname, "..");
 const REPO_DIR = join(APP_DIR, "..", "..", "..");
@@ -27,7 +27,7 @@ function near(name, actual, expected, tol = 0.15) {
   return check(name, typeof actual === "number" && Math.abs(actual - expected) <= tol, `期望 ≈${expected}（±${tol}），实际 ${actual}`);
 }
 
-/* ---------- 动态导入（带 ?v=4，与浏览器同款） ---------- */
+/* ---------- 动态导入（带 ?v=5，与浏览器同款） ---------- */
 const S = await import("../engine/schema.js" + V);
 const SC = await import("../engine/scoring.js" + V);
 const ST = await import("../engine/storage.js" + V);
@@ -35,6 +35,7 @@ const ML = await import("../engine/mapLinks.js" + V);
 const RS = await import("../engine/radarSvg.js" + V);
 const AI = await import("../engine/aiAdvisor.js" + V);
 const LG = await import("../engine/localGenerator.js" + V);
+const NR = await import("../engine/nearbyRentals.js" + V);
 const T = await import("../data/templates.js" + V);
 /* 局部测试 fixture（不再依赖已删除的 sampleData.js） */
 const FIXTURE = {
@@ -797,22 +798,22 @@ const FIXTURE = {
       for (const r of refs) {
         if (/^(https?:|data:|#|mailto:)/.test(r)) continue;
         if (/\.html(?:\?|$)/.test(r)) continue;
-        if (!/\?v=4(?:&|$)/.test(r)) versionOffenders.push(`${rel}: ${r}`);
+        if (!/\?v=5(?:&|$)/.test(r)) versionOffenders.push(`${rel}: ${r}`);
       }
     } else if (file.endsWith(".js")) {
       const imports = [...txt.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
       for (const r of imports) {
         if (/^https?:/.test(r)) continue;
-        if (!/\?v=4$/.test(r)) versionOffenders.push(`${rel}: import ${r}`);
+        if (!/\?v=5$/.test(r)) versionOffenders.push(`${rel}: import ${r}`);
       }
     }
   };
   for (const f of budget) scanVersion(f);
-  eq("7.4 全链路 ?v=4 统一", versionOffenders, []);
+  eq("7.4 全链路 ?v=5 统一", versionOffenders, []);
 
   // 主站联动
   const mainHtml = readFileSync(join(REPO_DIR, "index.html"), "utf8");
-  check("7.5 主站 PROJECTS 含 school 卡片", /assets\/apps\/school\/index\.html\?v=4/.test(mainHtml));
+  check("7.5 主站 PROJECTS 含 school 卡片", /assets\/apps\/school\/index\.html\?v=5/.test(mainHtml));
   check("7.6 主站含冉冉升学记标题", /冉冉升学记/.test(mainHtml));
   check("7.7 主站含 .proj.g6 样式", /\.proj\.g6\{/.test(mainHtml));
   check("7.8 主站含 g6 渐变背景", /\.g6\{background:linear-gradient/.test(mainHtml));
@@ -821,7 +822,7 @@ const FIXTURE = {
 
   // HTML 结构
   const appHtml = readFileSync(join(APP_DIR, "index.html"), "utf8");
-  check("7.11 index.html 只有 module 脚本", (appHtml.match(/<script/g) || []).length === 1 && /<script type="module" src="app\.js\?v=4">/.test(appHtml));
+  check("7.11 index.html 只有 module 脚本", (appHtml.match(/<script/g) || []).length === 1 && /<script type="module" src="app\.js\?v=5">/.test(appHtml));
   check("7.12 viewport 未禁缩放", /name="viewport"[^>]*width=device-width/.test(appHtml) && !/user-scalable=no/.test(appHtml));
   check("7.13 五个主视图齐备", ["view-kindergarten", "view-primary", "view-middle", "view-zones", "view-pk"].every((id) => appHtml.includes(id)));
   check("7.14 兼容 embed=1", /embed/.test(readFileSync(join(APP_DIR, "app.js"), "utf8")) && /body\.embed/.test(readFileSync(join(APP_DIR, "style.css"), "utf8")));
@@ -928,7 +929,7 @@ const FIXTURE = {
   check("8.6 空状态直接引导填城市", noCityPrompt.ok === false);
 
   const main = readFileSync(join(REPO_DIR, "index.html"), "utf8");
-  check("8.7 主站卡片升级 ?v=4", /assets\/apps\/school\/index\.html\?v=4/.test(main));
+  check("8.7 主站卡片升级 ?v=5", /assets\/apps\/school\/index\.html\?v=5/.test(main));
 }
 
 /* ================= 9. 浙江嘉兴免 Key 本地条件生成 + 保留可选 Key 通道 ================= */
@@ -990,6 +991,33 @@ const FIXTURE = {
   const appJs = readFileSync(join(APP_DIR, "app.js"), "utf8");
   check("9.11 前端同时保留免 Key 主按钮与可选 AI Key 入口",
     appJs.includes('id="gen-local"') && appJs.includes('id="gen-ai"') && appJs.includes('id="gen-open-ai"') && appJs.includes('id="gen-copy"'));
+}
+
+/* ================= 10. 学校详情周边租房小区与距离估算 ================= */
+{
+  const gen = LG.generateLocalCandidates(S.createEmptyState(), { scope: "kindergarten", count: 15 });
+  const qingan = gen.schools.find((s) => /庆安幸福家园/.test(s.name));
+  const qinganZone = gen.zones.find((z) => z.name === qingan.zoneName);
+  const nbQingan = NR.findNearbyRentals(qingan, qinganZone, "浙江嘉兴", 5);
+  check("10.1 庆安幸福家园幼儿园匹配到周边真实小区", nbQingan.ok && nbQingan.items.length >= 3);
+  check("10.1b 最近小区为同小区庆安幸福家园且显示小区内/约150米", nbQingan.items[0].name === "庆安幸福家园" && /小区内|150 米/.test(nbQingan.items[0].distanceText));
+  check("10.1c 按距离严格升序排列", nbQingan.items.every((it, i, arr) => i === 0 || it.roadKm >= arr[i - 1].roadKm));
+  check("10.1d 所有接送路线与查房链接均通过地图白名单", nbQingan.items.every((it) => ML.isAllowedMapUrl(it.routeUrl) && ML.isAllowedMapUrl(it.searchUrl)));
+
+  const sanyou = gen.schools.find((s) => /第三幼儿园/.test(s.name));
+  const sanyouZone = gen.zones.find((z) => z.name === sanyou.zoneName);
+  const nbSanyou = NR.findNearbyRentals(sanyou, sanyouZone, "浙江嘉兴", 5);
+  check("10.2 市三幼（南湖新区园）周边命中龙润壹城/巴黎都市/世茂璀璨时代",
+    nbSanyou.ok && nbSanyou.items.some((x) => x.name === "龙润壹城") && nbSanyou.items.some((x) => x.name === "巴黎都市"));
+
+  const manualNoCoord = S.sanitizeSchool({ stage: "kindergarten", name: "自建秀湖附近园" });
+  const xzZone = gen.zones.find((z) => /秀洲新区/.test(z.name));
+  const nbManual = NR.findNearbyRentals(manualNoCoord, xzZone, "浙江嘉兴", 5);
+  check("10.3 手建无坐标学校按所属嘉兴片区回退推荐小区", nbManual.ok && nbManual.items.length >= 3 && nbManual.anchorKind === "zone");
+
+  const outside = NR.findNearbyRentals(S.sanitizeSchool({ stage: "kindergarten", name: "成都某园" }), null, "成都", 5);
+  check("10.4 非嘉兴学校优雅回退且 HTML 带高德兜底搜周边按钮",
+    outside.ok === false && /高德搜更多周边小区/.test(NR.renderNearbyRentalsHtml(S.sanitizeSchool({ stage: "kindergarten", name: "成都某园" }), null, "成都", (x) => String(x))));
 }
 
 function walk(dir) {

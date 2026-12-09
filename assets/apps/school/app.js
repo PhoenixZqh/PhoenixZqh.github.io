@@ -1,13 +1,14 @@
 /* 冉冉升学记 · 主控：视图路由、表单抽屉、探校打勾、PK、AI 与导入导出（ESM，零依赖） */
 
-import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=4";
-import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=4";
-import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=4";
-import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=4";
-import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=4";
-import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT, buildGenerateCandidatesPrompt, parseCandidateBundle, applyCandidateBundle } from "./engine/aiAdvisor.js?v=4";
-import { hasLocalCatalog, getLocalCatalogMeta, generateLocalCandidates } from "./engine/localGenerator.js?v=4";
-import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=4";
+import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=5";
+import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=5";
+import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=5";
+import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=5";
+import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=5";
+import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT, buildGenerateCandidatesPrompt, parseCandidateBundle, applyCandidateBundle } from "./engine/aiAdvisor.js?v=5";
+import { hasLocalCatalog, getLocalCatalogMeta, generateLocalCandidates } from "./engine/localGenerator.js?v=5";
+import { renderNearbyRentalsHtml } from "./engine/nearbyRentals.js?v=5";
+import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=5";
 
 /* ---------- 工具 ---------- */
 const $ = (id) => document.getElementById(id);
@@ -255,6 +256,7 @@ function renderDetail(stage, r) {
         <dt>当前月账</dt><dd>${r.cost.totalMonthly === null ? "待填" : "<b>" + fmt(r.cost.totalMonthly) + " 元/月</b>（" + (r.cost.completeness === "full" ? "完整" : "部分缺失") + "）"}</dd>
       </dl>
     </div>
+    ${renderNearbyRentalsHtml(s, zone, state.profile.city, esc)}
     <div class="dt-sec"><h4>📊 评分依据</h4><ul class="audit">${audit}</ul></div>
     <div class="dt-sec"><h4>📋 ${esc(meta.label)}关键信息</h4><dl class="kv">${metaRows}</dl></div>
     <div class="dt-sec"><h4>✅ 探校清单 ${doneCount}/${ckItems.length}</h4><div class="ck-list">${ckHtml}</div></div>

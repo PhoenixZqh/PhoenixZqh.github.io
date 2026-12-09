@@ -1,7 +1,7 @@
 /* 冉冉升学记 · 免 Key 本地条件生成引擎（内置浙江嘉兴真实库，无 DOM 依赖，可 Node 单测） */
-import { JIAXING_META, JIAXING_WORKPLACES, JIAXING_ZONES, JIAXING_SCHOOLS, JIAXING_COMBOS } from "../data/jiaxingCatalog.js?v=4";
-import { sanitizeZone, sanitizeSchool, uid } from "./schema.js?v=4";
-import { getActiveWeights, scoreSchool, scoreZone, calcMonthlyCost } from "./scoring.js?v=4";
+import { JIAXING_META, JIAXING_WORKPLACES, JIAXING_ZONES, JIAXING_SCHOOLS, JIAXING_COMBOS } from "../data/jiaxingCatalog.js?v=5";
+import { sanitizeZone, sanitizeSchool, uid } from "./schema.js?v=5";
+import { getActiveWeights, scoreSchool, scoreZone, calcMonthlyCost } from "./scoring.js?v=5";
 
 const norm = (s) => String(s || "").trim().toLowerCase().replace(/\s+/g, "");
 const tokenize = (s) => String(s || "").split(/[\s,，、/|+；;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean);

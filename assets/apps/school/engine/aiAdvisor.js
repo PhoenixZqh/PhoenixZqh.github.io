@@ -1,7 +1,7 @@
 /* 冉冉升学记 · BYOK AI 顾问（独立复刻，严禁 import 紫云阁模块 [S1]）：
    session 优先只读回退紫云阁 Key、防注入数据围栏、SSE 解析、安全 Markdown、决策包复制 */
 
-import { sanitizeZone, sanitizeSchool, sanitizeState, calcEnrollmentYears, uid } from "./schema.js?v=4";
+import { sanitizeZone, sanitizeSchool, sanitizeState, calcEnrollmentYears, uid } from "./schema.js?v=5";
 
 export const AI_PROVIDERS = [
   {
