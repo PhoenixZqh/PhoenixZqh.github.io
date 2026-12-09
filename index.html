@@ -215,6 +215,22 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
   background-size:200px 200px,260px 260px,150px 150px,120px 120px}
 .proj.g3 .proj-tags span{border-color:rgba(59,130,246,.5);background:rgba(59,130,246,.12);color:#2563eb}
 .proj.g3 .proj-hint{color:#2563eb}
+.proj.g6{--proj-accent:#0f9d76;--proj-accent-rgb:15,157,118;
+  background:
+    radial-gradient(120% 90% at 12% 0%, rgba(15,157,118,.42), transparent 55%),
+    radial-gradient(110% 80% at 100% 100%, rgba(255,207,90,.42), transparent 52%),
+    repeating-linear-gradient(0deg, rgba(15,157,118,.07) 0 1px, transparent 1px 22px),
+    repeating-linear-gradient(90deg, rgba(15,157,118,.07) 0 1px, transparent 1px 22px),
+    linear-gradient(150deg,#f0fbf6,#dcf3e9);
+  border-color:rgba(15,157,118,.42)}
+.proj.g6 .proj-particles{background-image:
+  radial-gradient(2.5px 2.5px at 20% 30%, rgba(15,157,118,.8), transparent),
+  radial-gradient(2px 2px at 80% 70%, rgba(255,190,70,.75), transparent),
+  radial-gradient(1.5px 1.5px at 50% 50%, rgba(30,170,130,.6), transparent),
+  radial-gradient(1px 1px at 85% 25%, rgba(120,220,190,.8), transparent);
+  background-size:200px 200px,260px 260px,150px 150px,120px 120px}
+.proj.g6 .proj-tags span{border-color:rgba(15,157,118,.5);background:rgba(15,157,118,.12);color:#0b7f5f}
+.proj.g6 .proj-hint{color:#0b7f5f}
 .proj::before{content:"";position:absolute;inset:-1px;z-index:-1;border-radius:22px;
   background:conic-gradient(from 45deg, var(--proj-accent,#d4af37), rgba(0,0,0,0));
   opacity:0;transition:opacity .4s;filter:blur(26px);pointer-events:none}
@@ -549,7 +565,10 @@ var PROJECTS = [
     app: "assets/apps/fortune/index.html?v=9" },
   { title: "路径规划实验室", cat: "算法可视化", ico: "🗺️", g: "g3", tags: ["RRT*", "A*", "DWA"],
     desc: "14 种路径规划算法逐帧演示：图搜索（BFS/DFS/Dijkstra/贪心/A*/Weighted A*/Theta*/双向）、采样规划（RRT/RRT*/RRT-Connect/Informed RRT*）、局部规划（DWA/TEB）。支持播放、单步、拖拽到任意步，配每步讲解；障碍含建筑、树林、森林，可点击编辑。",
-    app: "assets/apps/pathplan/index.html?v=12" }
+    app: "assets/apps/pathplan/index.html?v=12" },
+  { title: "择校安家罗盘", cat: "择校安家", ico: "🧭", g: "g6", tags: ["择校", "租房", "通勤", "预算"],
+    desc: "幼·小·初全周期择校与安家决策台：片区 × 三学段双层模型，量化爸妈通勤、租房友好、生活便利与可选预算；含探校 Checklist、高德/百度真实通勤深链接、五维雷达 PK 与组合月账，可选 BYOK AI 解析简章。数据仅存本机。",
+    app: "assets/apps/school/index.html?v=1" }
 ];
 
 /* 项目集渲染：分类筛选（分类由数据自动生成） */
@@ -563,7 +582,7 @@ var PROJECTS = [
   grid.innerHTML = PROJECTS.map(function (pr, pi) {
     var tagsHtml = "<div class=\"proj-tags\">" + pr.tags.map(function (t) { return "<span>" + esc(t) + "</span>"; }).join("") + "</div>";
     var gcls = pr.g ? (" " + pr.g) : "";
-    var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#d4af37",g2:"#ff7a2e",g5:"#7c4dff",g3:"#3b82f6"}[pr.g] || "#d4af37") + ';"' : "";
+    var accent = pr.g ? 'style="--proj-accent:' + ({g1:"#d4af37",g2:"#ff7a2e",g5:"#7c4dff",g3:"#3b82f6",g6:"#10b981"}[pr.g] || "#d4af37") + ';"' : "";
     var particles = pr.g ? '<div class="proj-particles"></div>' : '';
     if (pr.app) {
       return '<div class="proj has-media' + gcls + '" data-app="' + esc(pr.app) + '" data-title="' + esc(pr.title) + '" ' + accent + '>' + particles +

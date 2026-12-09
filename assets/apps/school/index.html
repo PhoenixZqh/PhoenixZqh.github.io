@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>择校安家罗盘 · 幼小初全周期择校与租房决策台</title>
+<meta name="description" content="纯前端择校与安家决策台：片区 × 幼小初三学段双层模型，量化通勤、租房、生活与预算，附探校清单、地图深链接与可选 AI 顾问。数据仅存本机。">
+<link rel="stylesheet" href="style.css?v=1">
+</head>
+<body>
+<a class="skip" href="#main">跳到主内容</a>
+
+<header class="topbar">
+  <div class="tb-inner">
+    <div class="tb-brand">
+      <span class="tb-logo" aria-hidden="true">🧭</span>
+      <div class="tb-title">
+        <h1>择校安家罗盘</h1>
+        <p class="tb-sub" id="enroll-hint">幼·小·初全周期择校 × 租房 × 通勤决策台</p>
+      </div>
+    </div>
+    <div class="tb-actions">
+      <a class="tb-link back-home" href="../../../index.html" title="返回 Phoenix 主站">← 返回主站</a>
+      <button type="button" class="tb-btn" id="btn-timeline" title="升学时间线">📅 时间线</button>
+      <button type="button" class="tb-btn" id="btn-ai" title="AI 顾问">🤖 AI 助手</button>
+      <button type="button" class="tb-btn" id="btn-sync" title="备份与同步">💾 备份同步</button>
+    </div>
+  </div>
+</header>
+
+<nav class="viewnav" id="viewnav" aria-label="主视图切换">
+  <div class="vn-inner" id="vn-inner"></div>
+</nav>
+
+<main id="main">
+  <section class="profile-bar" id="profile-bar">
+    <div class="pb-row">
+      <label class="pb-field"><span>宝宝昵称</span><input type="text" id="p-child" placeholder="宝宝" autocomplete="off"></label>
+      <label class="pb-field"><span>出生年月</span><input type="month" id="p-birth" min="1990-01" max="2100-12"></label>
+      <label class="pb-field"><span>城市（用于百度地图）</span><input type="text" id="p-city" placeholder="如 北京" autocomplete="off"></label>
+      <label class="pb-field"><span>爸爸上班地</span><input type="text" id="p-dad" placeholder="如 望京SOHO" autocomplete="off"></label>
+      <label class="pb-field"><span>妈妈上班地</span><input type="text" id="p-mom" placeholder="如 国贸" autocomplete="off"></label>
+    </div>
+    <div class="pb-toggle-row">
+      <button type="button" class="pill-btn" id="toggle-filters" aria-expanded="false">筛选与预算 ▾</button>
+      <span class="pb-hint" id="pb-hint"></span>
+    </div>
+    <div class="pb-panel" id="pb-panel" hidden>
+      <fieldset class="pb-group">
+        <legend>可选预算红线（默认关闭，留空即不限）</legend>
+        <label class="sw"><input type="checkbox" id="b-enabled"><span>启用预算红线</span></label>
+        <div class="pb-grid">
+          <label class="pb-field"><span>月总支出上限（元）</span><input type="number" id="b-total" min="0" step="100" placeholder="留空不限"></label>
+          <label class="pb-field"><span>月租上限（元）</span><input type="number" id="b-rent" min="0" step="100" placeholder="留空不限"></label>
+          <label class="pb-field"><span>月学费上限（元）</span><input type="number" id="b-tuition" min="0" step="100" placeholder="留空不限"></label>
+        </div>
+      </fieldset>
+      <fieldset class="pb-group">
+        <legend>其他红线（未填字段归待核实，不直接淘汰）</legend>
+        <label class="sw"><input type="checkbox" id="r-commute"><span>限制单人通勤</span></label>
+        <label class="pb-field inline"><span>上限（分钟）</span><input type="number" id="r-commute-min" min="0" max="180" step="5"></label>
+        <label class="sw"><input type="checkbox" id="r-nursery"><span>必须收 2 岁+托班（仅幼儿园）</span></label>
+        <label class="sw"><input type="checkbox" id="r-outdoor"><span>必须有独立户外场地（仅幼儿园）</span></label>
+        <label class="sw"><input type="checkbox" id="r-reno"><span>排除近 1 年新装修（仅幼儿园）</span></label>
+        <label class="sw"><input type="checkbox" id="r-rentenroll"><span>必须租房可入学</span></label>
+      </fieldset>
+      <fieldset class="pb-group">
+        <legend>家庭视角权重（影响排序，不影响客观数据）</legend>
+        <div class="persp-row" id="persp-row"></div>
+        <div class="slider-grid" id="slider-grid"></div>
+      </fieldset>
+    </div>
+  </section>
+
+  <section class="view" id="view-kindergarten" data-stage="kindergarten">
+    <div class="view-head">
+      <h2>🍼 幼儿园候选</h2>
+      <div class="vh-actions">
+        <span class="vh-count" id="count-kindergarten"></span>
+        <button type="button" class="btn primary" data-add="kindergarten">＋ 新增幼儿园</button>
+      </div>
+    </div>
+    <div class="split">
+      <div class="rank-list" id="list-kindergarten"></div>
+      <aside class="detail" id="detail-kindergarten"><p class="empty">左侧选择一所幼儿园查看详情与探校清单</p></aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-primary" data-stage="primary" hidden>
+    <div class="view-head">
+      <h2>🎒 小学候选</h2>
+      <div class="vh-actions">
+        <span class="vh-count" id="count-primary"></span>
+        <button type="button" class="btn primary" data-add="primary">＋ 新增小学</button>
+      </div>
+    </div>
+    <div class="split">
+      <div class="rank-list" id="list-primary"></div>
+      <aside class="detail" id="detail-primary"><p class="empty">左侧选择一所小学查看详情</p></aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-middle" data-stage="middle" hidden>
+    <div class="view-head">
+      <h2>📐 初中候选</h2>
+      <div class="vh-actions">
+        <span class="vh-count" id="count-middle"></span>
+        <button type="button" class="btn primary" data-add="middle">＋ 新增初中</button>
+      </div>
+    </div>
+    <div class="split">
+      <div class="rank-list" id="list-middle"></div>
+      <aside class="detail" id="detail-middle"><p class="empty">左侧选择一所初中查看详情</p></aside>
+    </div>
+  </section>
+
+  <section class="view" id="view-zones" hidden>
+    <div class="view-head">
+      <h2>🏘️ 片区安家</h2>
+      <div class="vh-actions">
+        <span class="vh-count" id="count-zones"></span>
+        <button type="button" class="btn primary" data-add="zone">＋ 新增片区</button>
+      </div>
+    </div>
+    <div class="zone-grid" id="list-zones"></div>
+  </section>
+
+  <section class="view" id="view-pk" hidden>
+    <div class="view-head">
+      <h2>⚖️ 横向 PK</h2>
+      <div class="pk-tabs" role="tablist">
+        <button type="button" class="pk-tab on" data-pk="school" role="tab">学校 PK</button>
+        <button type="button" class="pk-tab" data-pk="combo" role="tab">安家组合 PK</button>
+      </div>
+    </div>
+    <div class="pk-body" id="pk-body"></div>
+  </section>
+
+  <section class="view" id="view-more" hidden>
+    <div class="view-head"><h2>⋯ 更多工具</h2></div>
+    <div class="more-grid">
+      <button type="button" class="more-card" id="btn-timeline-2"><b>📅 升学时间线</b><span>按出生年月推算关键年份与 Checklist</span></button>
+      <button type="button" class="more-card" id="btn-ai-2"><b>🤖 AI 助手</b><span>可选 BYOK：解析简章、横向对比、复制决策包</span></button>
+      <button type="button" class="more-card" id="btn-sync-2"><b>💾 备份同步</b><span>导出 JSON、增量合并、清空示例数据</span></button>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p>择校安家罗盘 · 纯前端离线应用，所有数据仅保存在本机浏览器</p>
+  <p class="foot-note">入学年份按 9 月 1 日界推算，各地政策不同仅供参考；地图链接跳转高德/百度官方页面，本应用不采集任何位置数据。</p>
+</footer>
+
+<!-- 抽屉：表单 -->
+<div class="drawer" id="drawer-form" hidden>
+  <div class="dr-mask" data-close="form"></div>
+  <div class="dr-panel" role="dialog" aria-modal="true" aria-labelledby="dr-form-title">
+    <div class="dr-head"><h3 id="dr-form-title">编辑</h3><button type="button" class="dr-x" data-close="form" aria-label="关闭">✕</button></div>
+    <div class="dr-body" id="form-body"></div>
+    <div class="dr-foot"><button type="button" class="btn ghost" data-close="form">取消</button><button type="button" class="btn primary" id="form-save">保存</button></div>
+  </div>
+</div>
+
+<!-- 抽屉：时间线 -->
+<div class="drawer" id="drawer-timeline" hidden>
+  <div class="dr-mask" data-close="timeline"></div>
+  <div class="dr-panel" role="dialog" aria-modal="true" aria-labelledby="dr-tl-title">
+    <div class="dr-head"><h3 id="dr-tl-title">📅 升学时间线</h3><button type="button" class="dr-x" data-close="timeline" aria-label="关闭">✕</button></div>
+    <div class="dr-body" id="timeline-body"></div>
+  </div>
+</div>
+
+<!-- 抽屉：AI -->
+<div class="drawer" id="drawer-ai" hidden>
+  <div class="dr-mask" data-close="ai"></div>
+  <div class="dr-panel" role="dialog" aria-modal="true" aria-labelledby="dr-ai-title">
+    <div class="dr-head"><h3 id="dr-ai-title">🤖 AI 顾问（可选）</h3><button type="button" class="dr-x" data-close="ai" aria-label="关闭">✕</button></div>
+    <div class="dr-body" id="ai-body"></div>
+  </div>
+</div>
+
+<!-- 抽屉：同步 -->
+<div class="drawer" id="drawer-sync" hidden>
+  <div class="dr-mask" data-close="sync"></div>
+  <div class="dr-panel" role="dialog" aria-modal="true" aria-labelledby="dr-sync-title">
+    <div class="dr-head"><h3 id="dr-sync-title">💾 备份与同步</h3><button type="button" class="dr-x" data-close="sync" aria-label="关闭">✕</button></div>
+    <div class="dr-body" id="sync-body"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>
