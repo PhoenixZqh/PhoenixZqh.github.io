@@ -26,7 +26,7 @@ import {
 import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "../ui/shichenClockSvg.js";
 import { BODY_PARTS, bodyMapSvg, ACUPOINT_POS, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "../ui/bodyMapSvg.js";
 import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, TONGUE_WALL_CASES, tongueWallHtml } from "../ui/tongueCardsSvg.js";
-import { HERB_CATEGORY_META, natureLevel, natureBarSvg, flavorTags, herbCardVisual, formulaHierarchySvg } from "../ui/herbVisuals.js";
+import { HERB_CATEGORY_META, herbPhotoUrl, herbPhotoHtml, herbChipHtml, natureLevel, natureBarSvg, flavorTags, herbCardVisual, formulaHierarchySvg } from "../ui/herbVisuals.js";
 import { WUXING, SHENG, KE, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, calcYinYang, yinyangSvg, yinyangBars } from "../ui/wuxingLab.js";
 import { CLINIC_RANKS, rankForXp, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml } from "../ui/clinicGame.js";
 
@@ -391,6 +391,32 @@ ok("可视化舌象图卡与 3x3 对照墙", () => {
   assert.ok(tongueMnemonic("红", "裂纹", "少苔").includes("阴虚") || tongueMnemonic("红", "裂纹", "少苔").includes("偏热"));
   assert.ok(tongueWallHtml(2).includes("湿热偏盛舌"));
 });
+ok("全部 60 本草实拍 WebP 图本地存在且格式有效", () => {
+  const imgDir = join(dirname(fileURLToPath(import.meta.url)), "../img/herbs");
+  for (const h of HERBS) {
+    const p = join(imgDir, `${h.id}.webp`);
+    const buf = readFileSync(p);
+    assert.ok(buf.length > 2000, `${h.id}.webp 过小 (${buf.length}B)`);
+    assert.equal(buf.subarray(0, 4).toString("ascii"), "RIFF", `${h.id}.webp 缺少 RIFF 头`);
+    assert.equal(buf.subarray(8, 12).toString("ascii"), "WEBP", `${h.id}.webp 缺少 WEBP 标识`);
+    const html = herbCardVisual(h);
+    assert.ok(html.includes(herbPhotoUrl(h.id)) && html.includes('loading="lazy"') && html.includes("nature-bar") && html.includes("flavor-tags"));
+    assert.ok(herbPhotoHtml(h).includes(`img/herbs/${h.id}.webp?v=3`));
+    assert.ok(herbChipHtml(h).includes(`data-herb="${h.id}"`));
+  }
+});
+ok("本草归经无拆字错误（大肠/小肠/膀胱完整）", () => {
+  const broken = new Set(["大", "小", "肠", "膀", "胱"]);
+  for (const h of HERBS) {
+    for (const m of h.meridians) assert.ok(!broken.has(m), `${h.id} 归经异常拆字：${m}`);
+  }
+});
+ok("辨证 carePlan 附带安全本草结构化列表", () => {
+  const syn = SYNDROME_DATA.syndromes[0];
+  const r = evaluateConsultation({ symptoms: syn.symptoms.map((s) => s.key) }, {});
+  assert.ok(Array.isArray(r.carePlan.herbs) && r.carePlan.herbs.length > 0);
+  for (const h of r.carePlan.herbs) assert.ok(getHerb(h.id));
+});
 ok("全部 60 本草功效分类徽图、四气色条与五味色标", () => {
   for (const h of HERBS) {
     assert.ok(HERB_CATEGORY_META[h.category], `未知本草分类 ${h.category}`);
@@ -506,19 +532,19 @@ ok("无跨应用 import", () => {
     assert.ok(!/apps\/(fortune|school)/.test(t), `${f} 存在跨应用引用`);
   }
 });
-ok("入口与主站统一 ?v=2", () => {
+ok("入口与主站统一 ?v=3", () => {
   const html = readFileSync(join(appRoot, "index.html"), "utf8");
-  assert.ok(html.includes("app.js?v=2"));
-  assert.ok(html.includes("style.css?v=2"));
+  assert.ok(html.includes("app.js?v=3"));
+  assert.ok(html.includes("style.css?v=3"));
   const home = readFileSync(join(appRoot, "../../../index.html"), "utf8");
-  assert.ok(home.includes("assets/apps/tcm/index.html?v=2"));
+  assert.ok(home.includes("assets/apps/tcm/index.html?v=3"));
 });
-ok("ES module import 全部带 ?v=2", () => {
+ok("ES module import 全部带 ?v=3", () => {
   for (const f of walk(appRoot)) {
     if (!f.endsWith(".js") || f.endsWith("verify.mjs")) continue;
     const t = readFileSync(f, "utf8");
     const specs = [...t.matchAll(/from\s+"(\.[^"]+\.js)(\?[^"]*)?"/g)];
-    for (const m of specs) assert.equal(m[2], "?v=2", `${f} 的 import 缺少 ?v=2：${m[1]}`);
+    for (const m of specs) assert.equal(m[2], "?v=3", `${f} 的 import 缺少 ?v=3：${m[1]}`);
   }
 });
 

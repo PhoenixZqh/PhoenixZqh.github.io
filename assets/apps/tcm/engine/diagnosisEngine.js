@@ -1,7 +1,7 @@
-import { SYNDROME_DATA } from "../data/syndromes.js?v=2";
-import { HERBS } from "../data/materiaMedica.js?v=2";
-import { ACUPOINTS } from "../data/acupoints.js?v=2";
-import { checkRedFlags, filterUnsafeItems } from "./triageGuard.js?v=2";
+import { SYNDROME_DATA } from "../data/syndromes.js?v=3";
+import { HERBS } from "../data/materiaMedica.js?v=3";
+import { ACUPOINTS } from "../data/acupoints.js?v=3";
+import { checkRedFlags, filterUnsafeItems } from "./triageGuard.js?v=3";
 
 const HERB_MAP = new Map(HERBS.map((h) => [h.id, h]));
 const ACU_MAP = new Map(ACUPOINTS.map((a) => [a.id, a]));
@@ -94,6 +94,7 @@ export function evaluateConsultation(intake = {}, profile = {}) {
   const carePlan = {
     foods: herbFilter.safe.map((h) => h.name),
     teas: herbFilter.safe.map((h) => `${h.name}（${h.combos.split("、")[0]}）`),
+    herbs: herbFilter.safe.map((h) => ({ id: h.id, name: h.name, combo: h.combos.split("、")[0] })),
     acupoints: acuFilter.safe.map((a) => ({ id: a.id, name: a.name, code: a.code, method: a.method })),
     lifestyle: syn.care.lifestyle,
     excludedSafety,

@@ -1,4 +1,4 @@
-import { SYNDROME_DATA } from "../data/syndromes.js?v=2";
+import { SYNDROME_DATA } from "../data/syndromes.js?v=3";
 
 const RED_FLAGS = SYNDROME_DATA.redFlags;
 

@@ -1,25 +1,25 @@
-import { SOLAR_TERM_DATA } from "./data/solarTerms.js?v=2";
-import { HERBS } from "./data/materiaMedica.js?v=2";
-import { ACUPOINTS } from "./data/acupoints.js?v=2";
-import { FORMULAS } from "./data/formulas.js?v=2";
-import { SYNDROME_DATA } from "./data/syndromes.js?v=2";
-import { CONSTITUTION_DATA } from "./data/constitutionData.js?v=2";
-import { CURRICULUM } from "./data/curriculum.js?v=2";
-import { CLINIC_CASES } from "./data/clinicCases.js?v=2";
+import { SOLAR_TERM_DATA } from "./data/solarTerms.js?v=3";
+import { HERBS } from "./data/materiaMedica.js?v=3";
+import { ACUPOINTS } from "./data/acupoints.js?v=3";
+import { FORMULAS } from "./data/formulas.js?v=3";
+import { SYNDROME_DATA } from "./data/syndromes.js?v=3";
+import { CONSTITUTION_DATA } from "./data/constitutionData.js?v=3";
+import { CURRICULUM } from "./data/curriculum.js?v=3";
+import { CLINIC_CASES } from "./data/clinicCases.js?v=3";
 
-import { getDailyGuidance, getSolarTerm } from "./engine/solarEngine.js?v=2";
-import { scoreConstitution, generateRadarSvg, getQuestions, constitutionName } from "./engine/constitutionEngine.js?v=2";
-import { checkRedFlags } from "./engine/triageGuard.js?v=2";
-import { evaluateConsultation } from "./engine/diagnosisEngine.js?v=2";
-import { search, getHerb, getAcupoint, getFormula, getSyndrome, getConstitution } from "./engine/knowledgeSearch.js?v=2";
-import { loadState, saveState, exportStateJson, importStateJson } from "./engine/storage.js?v=2";
-import { loadAiConfig, saveAiConfig, streamDiagnosis, buildPromptForCopy, sanitizeMarkdown, detectPrescriptionWarning, AI_CFG_KEY, AI_FALLBACK_KEY } from "./engine/aiDoctor.js?v=2";
-import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "./ui/shichenClockSvg.js?v=2";
-import { BODY_PARTS, bodyMapSvg, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "./ui/bodyMapSvg.js?v=2";
-import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, tongueWallHtml } from "./ui/tongueCardsSvg.js?v=2";
-import { HERB_CATEGORY_META, herbCardVisual, formulaHierarchySvg } from "./ui/herbVisuals.js?v=2";
-import { WUXING, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, yinyangSvg, yinyangBars } from "./ui/wuxingLab.js?v=2";
-import { CLINIC_RANKS, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, rankForXp } from "./ui/clinicGame.js?v=2";
+import { getDailyGuidance, getSolarTerm } from "./engine/solarEngine.js?v=3";
+import { scoreConstitution, generateRadarSvg, getQuestions, constitutionName } from "./engine/constitutionEngine.js?v=3";
+import { checkRedFlags } from "./engine/triageGuard.js?v=3";
+import { evaluateConsultation } from "./engine/diagnosisEngine.js?v=3";
+import { search, getHerb, getAcupoint, getFormula, getSyndrome, getConstitution } from "./engine/knowledgeSearch.js?v=3";
+import { loadState, saveState, exportStateJson, importStateJson } from "./engine/storage.js?v=3";
+import { loadAiConfig, saveAiConfig, streamDiagnosis, buildPromptForCopy, sanitizeMarkdown, detectPrescriptionWarning, AI_CFG_KEY, AI_FALLBACK_KEY } from "./engine/aiDoctor.js?v=3";
+import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "./ui/shichenClockSvg.js?v=3";
+import { BODY_PARTS, bodyMapSvg, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "./ui/bodyMapSvg.js?v=3";
+import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, tongueWallHtml } from "./ui/tongueCardsSvg.js?v=3";
+import { HERB_CATEGORY_META, herbPhotoHtml, herbCardVisual, herbChipHtml, natureBarSvg, flavorTags, formulaHierarchySvg } from "./ui/herbVisuals.js?v=3";
+import { WUXING, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, yinyangSvg, yinyangBars } from "./ui/wuxingLab.js?v=3";
+import { CLINIC_RANKS, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, rankForXp } from "./ui/clinicGame.js?v=3";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -448,6 +448,7 @@ function renderConsultResult(payload, scroll) {
     <ul>
       <li>食疗参考：${(cp.foods || []).map(esc).join("、") || "暂无"}</li>
       <li>代茶饮参考：${(cp.teas || []).map(esc).join("；") || "暂无"}</li>
+      ${cp.herbs && cp.herbs.length ? `<li>推荐本草（点看实拍图）：${cp.herbs.map((h) => herbChipHtml(h)).join(" ")}</li>` : ""}
       <li>起居建议：${esc(cp.lifestyle)}</li>
       <li>推荐穴位：${(cp.acupoints || []).map((a) => `<button type="button" class="acupoint-chip" data-acu="${esc(a.id)}">📍 ${esc(a.name)} · ${esc(a.code)}</button>`).join(" ") || "暂无"}</li>
     </ul>
@@ -456,6 +457,7 @@ function renderConsultResult(payload, scroll) {
     <p class="disclaimer">本结果由本地规则生成，仅供养生参考，不构成诊断或处方，不替代执业医师。</p>
     <div class="quiz-actions"><button type="button" class="primary-btn" id="btn-open-ai">AI 深度追问</button><button type="button" class="pill-btn ghost" id="btn-copy-consult">复制标准四诊 Prompt</button></div>`;
   $$("#consult-result .acupoint-chip").forEach((c) => c.addEventListener("click", () => openDetail("acupoint", c.dataset.acu)));
+  $$("#consult-result .herb-chip").forEach((c) => c.addEventListener("click", () => openDetail("herb", c.dataset.herb)));
   $$("#consult-result [data-open-syn]").forEach((b) => b.addEventListener("click", () => openDetail("syndrome", b.dataset.openSyn)));
   const aiBtn = $("#btn-open-ai");
   if (aiBtn) aiBtn.addEventListener("click", openAi);
@@ -496,9 +498,13 @@ function renderMateria() {
       if (x.kind === "herb") {
         const h = getHerb(x.id);
         return `<div class="result-item herb-card" data-kind="herb" data-id="${esc(x.id)}">
-          <div class="ri-head"><span class="ri-kind">🌿 本草 · ${esc(h.category)}</span><span class="ri-name">${esc(h.name)}</span></div>
-          ${herbCardVisual(h)}
-          <div class="ri-cat">${esc(h.effects)}</div>
+          ${herbPhotoHtml(h)}
+          <div class="herb-card-body">
+            <div class="ri-head"><span class="ri-name">${esc(h.name)}</span><span class="herb-nature-text">${esc(h.nature)}</span></div>
+            ${natureBarSvg(h.nature)}
+            ${flavorTags(h.nature)}
+            <div class="ri-cat">${esc(h.effects)}</div>
+          </div>
         </div>`;
       }
       if (x.kind === "acupoint") {
@@ -538,9 +544,9 @@ function openDetail(kind, id) {
   let html = "";
   if (kind === "herb") {
     const h = getHerb(id); if (!h) return;
-    title = `${h.name} · 本草卡`;
+    title = `${h.name} · 本草真容卡`;
     html = `
-      <div class="detail-visual">${herbCardVisual(h)}</div>
+      <div class="detail-visual">${herbCardVisual(h, { mode: "detail" })}<p class="herb-photo-caption">药材实物参考图（Wikimedia Commons 开源图源，本地加载）</p></div>
       <p class="vh-hint">分类：${esc(h.category)} · 性味：${esc(h.nature)} · 归${h.meridians.map(esc).join("、")}经</p>
       <p><b>功效：</b>${esc(h.effects)}</p>
       <p><b>食疗搭配：</b>${esc(h.combos)}</p>
@@ -562,9 +568,11 @@ function openDetail(kind, id) {
   } else if (kind === "formula") {
     const f = getFormula(id); if (!f) return;
     title = `${f.name} · 君臣佐使`;
+    const matchedHerbs = HERBS.filter((h) => f.composition.includes(h.name));
     html = `
       <p class="vh-hint">${esc(f.source)} · ${esc(f.pathogenesis)}</p>
       ${formulaHierarchySvg(f)}
+      ${matchedHerbs.length ? `<p><b>方中本草真容（点看详情）：</b><br>${matchedHerbs.map(herbChipHtml).join(" ")}</p>` : ""}
       <p><b>功效：</b>${esc(f.actions)}</p>
       <p><b>适用证：</b>${esc(f.pattern)}</p>
       <p><b>常见中成药科普：</b>${esc(f.otc)}</p>
@@ -572,15 +580,18 @@ function openDetail(kind, id) {
   } else if (kind === "syndrome") {
     const s = getSyndrome(id); if (!s) return;
     title = `${s.name} · 证候图解`;
+    const relatedHerbs = (s.care && s.care.teaIds ? s.care.teaIds : []).map(getHerb).filter(Boolean);
     html = `
       <p>${esc(s.summary)}</p>
       ${eightPrinciplesBarsHtml(s.id)}
       <p><b>常见表现：</b>${s.symptoms.map((x) => { const lbl = findSymLabel(x.key); return `${esc(lbl)}(权重${x.weight})`; }).join("、")}</p>
       <p><b>舌象倾向：</b>${s.tongue.colors.map(esc).join("/")} · ${s.tongue.coats.map(esc).join("/")}</p>
+      ${relatedHerbs.length ? `<p><b>常见调理本草：</b><br>${relatedHerbs.map(herbChipHtml).join(" ")}</p>` : ""}
       <p class="safety-note">就医信号：${esc(s.seekDoctor)}</p>`;
   }
   $("#detail-title").textContent = title;
   $("#detail-body").innerHTML = html;
+  $$("#detail-body .herb-chip").forEach((c) => c.addEventListener("click", () => openDetail("herb", c.dataset.herb)));
   openDrawer("detail-drawer");
 }
 function findSymLabel(key) {

@@ -1,8 +1,8 @@
-import { HERBS } from "../data/materiaMedica.js?v=2";
-import { ACUPOINTS } from "../data/acupoints.js?v=2";
-import { FORMULAS } from "../data/formulas.js?v=2";
-import { SYNDROME_DATA } from "../data/syndromes.js?v=2";
-import { CONSTITUTION_DATA } from "../data/constitutionData.js?v=2";
+import { HERBS } from "../data/materiaMedica.js?v=3";
+import { ACUPOINTS } from "../data/acupoints.js?v=3";
+import { FORMULAS } from "../data/formulas.js?v=3";
+import { SYNDROME_DATA } from "../data/syndromes.js?v=3";
+import { CONSTITUTION_DATA } from "../data/constitutionData.js?v=3";
 
 const ITEMS = [
   ...HERBS.map((h) => ({ kind: "herb", id: h.id, name: h.name, category: h.category, text: [h.name, h.alias, h.category, h.nature, h.meridians.join(""), h.effects, h.combos, h.constitutions.join("")].join(" "), raw: h })),

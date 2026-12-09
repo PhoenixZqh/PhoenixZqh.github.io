@@ -54,13 +54,34 @@ export function herbBadgeSvg(category) {
   </svg>`;
 }
 
-export function herbCardVisual(herb) {
-  return `<div class="herb-visual">
-    ${herbBadgeSvg(herb.category)}
+export const HERB_PHOTO_VER = "v=3";
+
+export function herbPhotoUrl(id) {
+  const safeId = String(id || "").replace(/[^a-z0-9_-]/gi, "");
+  return `img/herbs/${safeId}.webp?${HERB_PHOTO_VER}`;
+}
+
+export function herbPhotoHtml(herb, { large = false } = {}) {
+  const meta = HERB_CATEGORY_META[herb.category] || HERB_CATEGORY_META.补气;
+  const alt = `${herb.name}药材实拍图`;
+  return `<div class="herb-photo-box${large ? " herb-photo-lg" : ""}" style="--hc:${meta.color}">
+    <img class="herb-photo" src="${herbPhotoUrl(herb.id)}" alt="${alt}" loading="lazy" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+    <div class="herb-photo-fallback" hidden>${herbBadgeSvg(herb.category)}</div>
+    <span class="herb-cat-tag">🌿 ${herb.category}</span>
+  </div>`;
+}
+
+export function herbChipHtml(herb) {
+  return `<button type="button" class="herb-chip" data-herb="${herb.id}"><img src="${herbPhotoUrl(herb.id)}" alt="${herb.name}" loading="lazy" decoding="async" onerror="this.style.display='none'"><span>${herb.name}</span></button>`;
+}
+
+export function herbCardVisual(herb, { mode = "card" } = {}) {
+  const isDetail = mode === "detail";
+  return `<div class="herb-visual${isDetail ? " herb-visual-detail" : ""}">
+    ${herbPhotoHtml(herb, { large: isDetail })}
     <div class="herb-meta">
       ${natureBarSvg(herb.nature)}
-      ${flavorTags(herb.nature)}
-      <span class="herb-nature-text">${herb.nature}</span>
+      <div class="herb-meta-row">${flavorTags(herb.nature)}<span class="herb-nature-text">${herb.nature}</span></div>
     </div>
   </div>`;
 }
