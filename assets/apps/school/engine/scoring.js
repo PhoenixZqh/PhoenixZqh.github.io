@@ -1,6 +1,6 @@
 /* 冉冉升学记 · 评分引擎：可选预算/红线、5 维评分、片区、组合、敏感度（无 DOM 依赖） */
 
-import { PERSPECTIVES, DIM_KEYS, DIMENSIONS } from "../data/templates.js?v=2";
+import { PERSPECTIVES, DIM_KEYS, DIMENSIONS } from "../data/templates.js?v=3";
 
 const DIM_LABEL = DIMENSIONS.reduce((acc, d) => (acc[d.key] = d.label, acc), {});
 

@@ -1,13 +1,12 @@
 /* 冉冉升学记 · 主控：视图路由、表单抽屉、探校打勾、PK、AI 与导入导出（ESM，零依赖） */
 
-import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=2";
-import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=2";
-import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=2";
-import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=2";
-import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=2";
-import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT } from "./engine/aiAdvisor.js?v=2";
-import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=2";
-import { SAMPLE_STATE } from "./data/sampleData.js?v=2";
+import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=3";
+import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=3";
+import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=3";
+import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=3";
+import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=3";
+import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT, buildGenerateCandidatesPrompt, parseCandidateBundle, applyCandidateBundle } from "./engine/aiAdvisor.js?v=3";
+import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=3";
 
 /* ---------- 工具 ---------- */
 const $ = (id) => document.getElementById(id);
@@ -17,7 +16,7 @@ const fmt = (v) => (isNum(v) ? Math.round(v).toLocaleString("zh-CN") : "—");
 const stageOf = (id) => STAGE_META[id] || STAGE_META.kindergarten;
 
 let state = createEmptyState();
-let ui = { view: "kindergarten", selected: {}, pkTab: "school", pkSel: { school: [], combo: [] }, merge: null, singletonPolicy: "keepLocal", aiBusy: false };
+let ui = { view: "kindergarten", selected: {}, pkTab: "school", pkSel: { school: [], combo: [] }, merge: null, singletonPolicy: "keepLocal", aiBusy: false, genScope: "all", genBundle: null, genSel: null, genBusy: false };
 
 /* ---------- toast ---------- */
 let toastTimer = null;
@@ -39,12 +38,16 @@ function persist() {
 
 function load() {
   const r = loadState();
-  if (!r.ok) { toast(r.error || "读取本机数据失败"); state = sanitizeState(SAMPLE_STATE); return; }
+  if (!r.ok) { toast(r.error || "读取本机数据失败"); state = createEmptyState(); return; }
   if (!r.state) {
-    state = sanitizeState(SAMPLE_STATE);
+    state = createEmptyState();
     persist();
   } else {
     state = r.state;
+    if (r.reason === "legacy-demo-cleared") {
+      persist();
+      toast("已移除旧版示例数据，请填写条件后生成真实候选");
+    }
   }
 }
 
@@ -54,6 +57,7 @@ function renderProfileBar() {
   $("p-child").value = p.childName || "";
   $("p-birth").value = p.birthYm || "";
   $("p-city").value = p.city || "";
+  $("p-area").value = p.targetArea || "";
   $("p-dad").value = p.dadWorkplace || "";
   $("p-mom").value = p.momWorkplace || "";
 
@@ -155,8 +159,16 @@ function renderStage(stage) {
   $(`count-${stage}`).textContent = `${ranked.length} 所 · 通过红线 ${alive} 所`;
 
   if (!ranked.length) {
-    $(`list-${stage}`).innerHTML = `<p class="empty">还没有${esc(meta.label)}，点右上角「＋ 新增${esc(meta.label)}」开始。</p>`;
-    $(`detail-${stage}`).innerHTML = `<p class="empty">添加后可查看评分依据与探校清单</p>`;
+    $(`list-${stage}`).innerHTML = `<div class="empty-guide">
+      <h3>还没有${esc(meta.label)}候选</h3>
+      <p>填好顶部城市与条件，一键生成真实候选片区与学校；也可以先手动新增。</p>
+      <div class="eg-actions">
+        <button type="button" class="btn primary" data-gen-scope="${esc(stage)}">✨ 按条件自动生成候选</button>
+        <button type="button" class="btn" data-add="${esc(stage)}">＋ 手动新增</button>
+        <button type="button" class="btn ghost" data-sync-open="1">💾 导入备份</button>
+      </div>
+    </div>`;
+    $(`detail-${stage}`).innerHTML = `<p class="empty">生成或添加后可查看评分依据与探校清单</p>`;
     return;
   }
 
@@ -170,6 +182,7 @@ function renderStage(stage) {
     if (r.zone) tags.push(`<span class="tag gray">${esc(r.zone.name)}</span>`);
     else tags.push(`<span class="tag gray">未绑定片区</span>`);
     if (r.unvisited) tags.push(`<span class="tag gray">未探校</span>`);
+    if (s.aiGenerated) tags.push(`<span class="tag ai">🤖 AI 候选·待核实</span>`);
     if (r.renormalized) tags.push(`<span class="tag gray">缺省维度已重归一</span>`);
     if (r.eliminated) tags.push(`<span class="tag warn">红线淘汰</span>`);
     const fails = r.eliminated ? `<p class="rc-fails">${r.redlines.fails.map((f) => esc(f.message)).join("；")}</p>` : "";
@@ -228,7 +241,7 @@ function renderDetail(stage, r) {
   $(`detail-${stage}`).innerHTML = `
     <div class="dt-head">
       <div>
-        <h3>${esc(s.name)}</h3>
+        <h3>${esc(s.name)} ${s.aiGenerated ? `<span class="tag ai">🤖 AI 候选·待核实</span>` : ""}</h3>
         <p class="dt-sub">${esc(meta.label)} · ${zone ? esc(zone.name) : "未绑定片区"} · ${esc(s.note || "无备注")}</p>
       </div>
       <div class="dt-score"><b>${r.total === null ? "—" : r.total}</b><span>综合分</span></div>
@@ -275,7 +288,15 @@ function renderZones() {
   $("count-zones").textContent = `${list.length} 个片区`;
 
   if (!list.length) {
-    $("list-zones").innerHTML = `<p class="empty">还没有片区，点右上角「＋ 新增片区」开始。</p>`;
+    $("list-zones").innerHTML = `<div class="empty-guide">
+      <h3>还没有片区</h3>
+      <p>填好顶部城市与目标区域，一键生成真实片区候选；也可以先手动新增。</p>
+      <div class="eg-actions">
+        <button type="button" class="btn primary" data-gen-scope="zones">✨ 按条件自动生成候选</button>
+        <button type="button" class="btn" data-add="zone">＋ 手动新增</button>
+        <button type="button" class="btn ghost" data-sync-open="1">💾 导入备份</button>
+      </div>
+    </div>`;
     return;
   }
 
@@ -295,6 +316,7 @@ function renderZones() {
     const done = ckItems.filter((k) => z.checklist[k.id] === true).length;
 
     const segBadges = [
+      z.aiGenerated ? `<span class="tag ai">🤖 AI 候选·待核实</span>` : "",
       r.kCount ? `<span class="tag">幼 ${r.kCount}</span>` : "",
       r.pCount ? `<span class="tag">小 ${r.pCount}</span>` : "",
       r.mCount ? `<span class="tag">初 ${r.mCount}</span>` : "",
@@ -360,7 +382,14 @@ function renderPk() {
   }).join("");
 
   if (!pool.length) {
-    $("pk-body").innerHTML = `<p class="empty">还没有可 PK 的${isSchool ? "学校" : "安家组合"}。</p>`;
+    $("pk-body").innerHTML = `<div class="empty-guide">
+      <h3>还没有可 PK 的${isSchool ? "学校" : "安家组合"}</h3>
+      <p>填好顶部城市与条件，一键生成真实片区与幼/小/初候选，即可查看五维雷达与月度账本。</p>
+      <div class="eg-actions">
+        <button type="button" class="btn primary" data-gen-scope="all">✨ 按条件自动生成候选</button>
+        ${!isSchool ? `<button type="button" class="btn" data-add="combo">＋ 手动新增组合</button>` : ""}
+      </div>
+    </div>`;
     return;
   }
 
@@ -602,6 +631,7 @@ function saveForm() {
       living: { marketScore: numOf("f-market"), medicalScore: numOf("f-medical"), parkScore: numOf("f-park"), transitScore: numOf("f-transit") },
       poi: { lat: numOf("f-lat"), lng: numOf("f-lng") },
       checklist: id ? (zoneOf(id)?.checklist || {}) : {},
+      aiGenerated: false,
       updatedAt: Date.now()
     };
     const clean = sanitizeZone(raw);
@@ -627,6 +657,7 @@ function saveForm() {
       stageMeta: meta,
       poi: { lat: numOf("f-lat"), lng: numOf("f-lng") },
       checklist: id ? (schoolOf(id)?.checklist || {}) : {},
+      aiGenerated: false,
       updatedAt: Date.now()
     };
     const clean = sanitizeSchool(raw);
@@ -870,6 +901,224 @@ async function copyDecisionPack() {
   }
 }
 
+/* ---------- 条件生成候选 ---------- */
+const GEN_SCOPES = [
+  ["all", "全学段"],
+  ["kindergarten", "🍼 幼儿园"],
+  ["primary", "🎒 小学"],
+  ["middle", "📐 初中"],
+  ["zones", "🏘️ 仅片区"]
+];
+
+function copyText(text, okMsg) {
+  const done = () => toast(okMsg);
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(text).then(done).catch(() => toast("复制失败，请手动选择文本复制"));
+      return;
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.left = "-9999px";
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    document.body.removeChild(ta);
+    done();
+  } catch {
+    toast("复制失败，请手动选择文本复制");
+  }
+}
+
+function renderGen(scope) {
+  if (scope) ui.genScope = scope;
+  const cfg = loadAiConfig();
+  const p = state.profile;
+  const scopeBtns = GEN_SCOPES.map(([id, label]) =>
+    `<button type="button" class="gen-pill${ui.genScope === id ? " on" : ""}" data-gen-range="${id}">${esc(label)}</button>`
+  ).join("");
+  const rl = p.redlines;
+  const rlCount = [rl.maxCommuteEnabled, rl.requireNursery2yo, rl.requireRentEligible, rl.requireOutdoorYard, rl.rejectNewRenovation].filter(Boolean).length;
+  const cond = [
+    p.city ? `城市 ${p.city}` : "城市未填",
+    p.targetArea ? `区域 ${p.targetArea}` : "区域不限",
+    p.dadWorkplace ? `爸爸 ${p.dadWorkplace}` : "",
+    p.momWorkplace ? `妈妈 ${p.momWorkplace}` : "",
+    p.budget.enabled ? "预算已启用" : "预算不限",
+    rlCount ? `${rlCount} 条红线` : "无红线"
+  ].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
+
+  $("gen-body").innerHTML = `
+    <p class="fm-note">先生成候选，再逐条勾选写入本机。AI 推荐只作线索，请以官方简章与实地探校为准。</p>
+    <div class="gen-sec"><h4>① 生成范围</h4><div class="gen-pills">${scopeBtns}</div></div>
+    <div class="gen-sec"><h4>② 补充偏好与数量</h4>
+      <div class="fm-grid">
+        <label class="fm-field"><span>补充偏好</span><input id="gen-prefs" value="${esc(p.extraPrefs || "")}" placeholder="如 公办普惠优先、近地铁、三甲儿科、次新电梯两居好租"></label>
+        <label class="fm-field"><span>每类数量</span><select id="gen-count"><option value="3">3 个</option><option value="5" selected>5 个</option></select></label>
+      </div>
+    </div>
+    <div class="gen-sec"><h4>③ 当前条件</h4><div class="gen-cond">${cond}</div>
+      ${p.city ? "" : `<p class="warn-line">还没有填城市。请先关闭抽屉，在顶部填写城市后再生成。</p><div class="sync-row"><button type="button" class="btn sm" data-gen-focus-city="1">去填城市</button></div>`}
+    </div>
+    <div class="gen-sec"><h4>④ 生成方式</h4>
+      <div class="sync-row">
+        <button type="button" class="btn primary sm" id="gen-ai"${cfg.apiKey && p.city ? "" : " disabled"}>✨ 用本机 AI 一键生成</button>
+        <button type="button" class="btn sm ghost" id="gen-stop" hidden>停止</button>
+        <button type="button" class="btn sm" id="gen-copy"${p.city ? "" : " disabled"}>📋 复制条件提示词（去豆包/Kimi/DeepSeek 联网跑）</button>
+      </div>
+      <p class="fm-note">${cfg.apiKey ? `已检测到本机 AI Key（${cfg.inheritedFrom === "ziyunge" ? "复用紫云阁 " : ""}${esc(maskApiKey(cfg.apiKey))}），可直接生成。` : "本机未配置 Key：可复制提示词到任意联网 AI，再把返回的 JSON 粘回下方。"}</p>
+      <p class="ai-status" id="gen-status"></p>
+    </div>
+    <div class="gen-sec"><h4>⑤ 粘贴外部 AI 返回的 JSON</h4>
+      <label class="fm-field"><span>返回内容</span><textarea id="gen-paste" placeholder='支持 {"zones":[...],"schools":[...],"combos":[...]}，也支持带 JSON 围栏或纯数组'></textarea></label>
+      <div class="sync-row"><button type="button" class="btn sm" id="gen-parse">🔍 解析并勾选导入</button><button type="button" class="btn sm ghost" id="gen-clear">清空</button></div>
+    </div>
+    <div class="gen-sec"><h4>⑥ 候选审核</h4><div id="gen-review"></div></div>`;
+
+  renderGenReview();
+}
+
+function genTypeGroups() {
+  const b = ui.genBundle;
+  if (!b) return [];
+  const groups = [];
+  if (b.zones.length) groups.push({ key: "zone", type: "zone", title: "🏘️ 片区", items: b.zones });
+  for (const st of STAGES) {
+    const items = b.schools.filter((s) => s.stage === st);
+    if (items.length) groups.push({ key: st, type: "school", title: `${stageOf(st).icon} ${stageOf(st).label}`, items });
+  }
+  if (b.combos.length) groups.push({ key: "combo", type: "combo", title: "🧩 安家组合", items: b.combos });
+  return groups;
+}
+
+function genSelectedSet(type) {
+  if (!ui.genSel) ui.genSel = { zone: new Set(), school: new Set(), combo: new Set() };
+  return ui.genSel[type];
+}
+
+function renderGenReview() {
+  const box = $("gen-review");
+  if (!box) return;
+  const b = ui.genBundle;
+  if (!b) { box.innerHTML = `<p class="empty">还没有候选。用上方任一种方式生成或粘贴后再来勾选。</p>`; return; }
+
+  const groups = genTypeGroups();
+  const html = groups.map((g) => {
+    const rows = g.items.map((it) => {
+      const sel = genSelectedSet(g.type).has(it.id);
+      const meta = g.type === "zone"
+        ? `${it.commute.dadMin ?? "?"} / ${it.commute.momMin ?? "?"} 分钟 · 租 ${it.rent.minMonthly ?? "?"}–${it.rent.maxMonthly ?? "?"}`
+        : g.type === "school"
+          ? `${it.zoneName || "未绑定片区"} · 学费 ${it.fees.tuitionMonthly ?? "待核实"} · 星级 ${it.scores.overallScore ?? "?"}`
+          : `${it.zoneName || "未绑定片区"} · 幼 ${it.kindergartenName || "—"} / 小 ${it.primaryName || "—"} / 初 ${it.middleName || "—"}`;
+      return `<label class="gen-item${sel ? " on" : ""}">
+        <input type="checkbox" data-gen-pick="${g.type}:${esc(it.id)}"${sel ? " checked" : ""}>
+        <span class="gi-main"><b>${esc(it.name)}</b><small>${esc(meta)}</small></span>
+        ${it.isDuplicate ? `<span class="tag gray">重复</span>` : ""}
+        <span class="tag ai">AI</span>
+      </label>`;
+    }).join("");
+    return `<div class="gen-group"><div class="gg-head"><h5>${g.title}（${g.items.length}）</h5>
+      <button type="button" class="btn sm ghost" data-gen-all="${g.key}">全选/反选</button></div>${rows}</div>`;
+  }).join("");
+
+  const count = genSelectedSet("zone").size + genSelectedSet("school").size + genSelectedSet("combo").size;
+  box.innerHTML = `${html}
+    <p class="fm-note">重复项默认不勾选；勾选任意项后即可写入，写入后仍可编辑或删除。</p>
+    <div class="sync-row"><button type="button" class="btn primary" id="gen-import"${count ? "" : " disabled"}>确认导入选中项（${count} 条）</button></div>`;
+}
+
+function genAfterParse(res) {
+  if (!res.ok) { toast(res.error); return; }
+  ui.genBundle = { zones: res.zones, schools: res.schools, combos: res.combos };
+  ui.genSel = { zone: new Set(res.zones.filter((z) => !z.isDuplicate).map((z) => z.id)), school: new Set(res.schools.filter((s) => !s.isDuplicate).map((s) => s.id)), combo: new Set(res.combos.map((c) => c.id)) };
+  renderGenReview();
+  toast(`解析到 ${res.stats.zoneCount} 个片区、${res.stats.kCount + res.stats.pCount + res.stats.mCount} 所学校`);
+}
+
+function genParse() {
+  const ta = $("gen-paste");
+  if (!ta || !ta.value.trim()) { toast("请先粘贴 AI 返回的 JSON"); return; }
+  genAfterParse(parseCandidateBundle(ta.value, state));
+}
+
+let genAbort = null;
+async function genAi() {
+  const built = buildGenerateCandidatesPrompt(state, {
+    scope: ui.genScope,
+    count: Number($("gen-count")?.value || 5),
+    extraPrefs: $("gen-prefs")?.value || ""
+  });
+  if (!built.ok) { toast(built.error); return; }
+  const cfg = loadAiConfig();
+  if (!cfg.apiKey) { toast("本机未配置 Key，请使用复制提示词通道"); return; }
+  state.profile.extraPrefs = String($("gen-prefs")?.value || "").trim();
+  persist();
+
+  const status = $("gen-status");
+  const btn = $("gen-ai");
+  const stopBtn = $("gen-stop");
+  ui.genBusy = true;
+  if (btn) btn.disabled = true;
+  if (stopBtn) stopBtn.hidden = false;
+  if (status) status.textContent = "生成中，请稍候…";
+  genAbort = new AbortController();
+  let acc = "";
+  try {
+    const text = await streamAdvice({
+      endpoint: cfg.endpoint,
+      apiKey: cfg.apiKey,
+      model: cfg.model,
+      signal: genAbort.signal,
+      messages: [
+        { role: "system", content: built.systemPrompt },
+        { role: "user", content: built.prompt }
+      ],
+      onChunk: (d) => {
+        acc += d;
+        if (status) status.textContent = `生成中… 已收到 ${acc.length} 字`;
+      }
+    });
+    const ta = $("gen-paste");
+    if (ta) ta.value = text;
+    if (status) status.textContent = "生成完成，请在下方勾选要导入的候选";
+    genAfterParse(parseCandidateBundle(text, state));
+  } catch (e) {
+    if (e && e.name === "AbortError") { if (status) status.textContent = "已停止"; }
+    else { if (status) status.textContent = ""; toast(e.message || "生成失败"); }
+  } finally {
+    ui.genBusy = false;
+    if (btn) btn.disabled = false;
+    if (stopBtn) stopBtn.hidden = true;
+    genAbort = null;
+  }
+}
+
+function genImport() {
+  if (!ui.genBundle) return;
+  const pick = (type, arr) => arr.filter((it) => genSelectedSet(type).has(it.id));
+  const selected = {
+    zones: pick("zone", ui.genBundle.zones),
+    schools: pick("school", ui.genBundle.schools),
+    combos: pick("combo", ui.genBundle.combos)
+  };
+  if (!selected.zones.length && !selected.schools.length && !selected.combos.length) { toast("请至少勾选一项"); return; }
+  const r = applyCandidateBundle(state, selected);
+  if (!r.ok) { toast("导入失败"); return; }
+  state = r.state;
+  state.isDemo = false;
+  persist();
+  const st = selected.schools.map((s) => s.stage);
+  const target = st.includes("kindergarten") ? "kindergarten" : st.includes("primary") ? "primary" : st.includes("middle") ? "middle" : "zones";
+  ui.genBundle = null;
+  ui.genSel = null;
+  closeDrawer("gen");
+  refresh();
+  switchView(target);
+  toast(`已导入：片区 ${r.stats.addedZones} · 学校 ${r.stats.addedSchools} · 组合 ${r.stats.addedCombos}`);
+}
+
 /* ---------- 同步抽屉 ---------- */
 function renderSync() {
   const stateInfo = `片区 ${state.zones.length} · 学校 ${state.schools.length} · 组合 ${state.combos.length} · 时间线已勾 ${state.timeline.completedIds.length} 项`;
@@ -888,11 +1137,9 @@ function renderSync() {
     <div class="ai-sec">
       <h4>清空与重置</h4>
       <div class="sync-row">
-        <button type="button" class="btn sm" id="sy-demo">载入示例数据</button>
-        <button type="button" class="btn sm danger" id="sy-clear">清空示例数据</button>
         <button type="button" class="btn sm danger" id="sy-reset">清空全部数据</button>
       </div>
-      <p class="fm-note">清空示例数据会移除全部示例片区/学校/组合，isDemo 置为 false。</p>
+      <p class="fm-note">仅清空本机全部片区、学校、组合与设置，操作前会二次确认。</p>
     </div>`;
 }
 
@@ -960,6 +1207,43 @@ function bind() {
     const addBtn = t.closest("[data-add]");
     if (addBtn) { openForm(addBtn.getAttribute("data-add")); return; }
 
+    const genBtn = t.closest("[data-gen-scope]");
+    if (genBtn) { ui.genBundle = null; ui.genSel = null; renderGen(genBtn.getAttribute("data-gen-scope")); openDrawer("gen"); return; }
+    if (t.closest("[data-sync-open]")) { renderSync(); openDrawer("sync"); return; }
+    if (t.closest("[data-gen-focus-city]")) { closeDrawer("gen"); $("p-city").focus(); return; }
+
+    const genRange = t.closest("[data-gen-range]");
+    if (genRange) { ui.genBundle = null; ui.genSel = null; renderGen(genRange.getAttribute("data-gen-range")); return; }
+
+    const genAll = t.closest("[data-gen-all]");
+    if (genAll) {
+      const key = genAll.getAttribute("data-gen-all");
+      const group = genTypeGroups().find((g) => g.key === key);
+      if (group) {
+        const set = genSelectedSet(group.type);
+        const allOn = group.items.every((it) => set.has(it.id));
+        for (const it of group.items) { if (allOn) set.delete(it.id); else set.add(it.id); }
+      }
+      renderGenReview();
+      return;
+    }
+
+    if (t.id === "gen-ai") { genAi(); return; }
+    if (t.id === "gen-stop") { if (genAbort) genAbort.abort(); return; }
+    if (t.id === "gen-copy") {
+      const built = buildGenerateCandidatesPrompt(state, {
+        scope: ui.genScope,
+        count: Number($("gen-count")?.value || 5),
+        extraPrefs: $("gen-prefs")?.value || ""
+      });
+      if (!built.ok) { toast(built.error); return; }
+      copyText(built.prompt, "提示词已复制，去豆包/Kimi/DeepSeek 联网跑完粘回下方");
+      return;
+    }
+    if (t.id === "gen-parse") { genParse(); return; }
+    if (t.id === "gen-clear") { const ta = $("gen-paste"); if (ta) ta.value = ""; ui.genBundle = null; ui.genSel = null; renderGenReview(); return; }
+    if (t.id === "gen-import") { genImport(); return; }
+
     const editS = t.closest("[data-edit-school]");
     if (editS) { openForm("school", editS.getAttribute("data-edit-school")); return; }
     const delS = t.closest("[data-del-school]");
@@ -1026,12 +1310,21 @@ function bind() {
   document.addEventListener("change", (ev) => {
     const t = ev.target;
 
+    if (t.matches("[data-gen-pick]")) {
+      const [type, id] = t.getAttribute("data-gen-pick").split(":");
+      const set = genSelectedSet(type);
+      if (t.checked) set.add(id); else set.delete(id);
+      renderGenReview();
+      return;
+    }
+
     if (t.matches("[data-ck]")) {
       const sid = t.getAttribute("data-school");
       const ck = t.getAttribute("data-ck");
       const s = schoolOf(sid);
       if (s) {
         s.checklist[ck] = t.checked;
+        s.aiGenerated = false;
         s.updatedAt = Date.now();
         state.isDemo = false;
         persist();
@@ -1083,10 +1376,15 @@ function bind() {
     }
 
     // 家庭条件条
-    if (t.id === "p-child" || t.id === "p-city" || t.id === "p-dad" || t.id === "p-mom") {
-      const map = { "p-child": "childName", "p-city": "city", "p-dad": "dadWorkplace", "p-mom": "momWorkplace" };
+    if (t.id === "p-child" || t.id === "p-city" || t.id === "p-area" || t.id === "p-dad" || t.id === "p-mom") {
+      const map = { "p-child": "childName", "p-city": "city", "p-area": "targetArea", "p-dad": "dadWorkplace", "p-mom": "momWorkplace" };
       state.profile[map[t.id]] = t.value.trim();
       persist(); refresh();
+      return;
+    }
+    if (t.id === "gen-prefs") {
+      state.profile.extraPrefs = t.value.trim();
+      persist();
       return;
     }
     if (t.id === "p-birth") {
@@ -1205,19 +1503,8 @@ function bind() {
       return;
     }
     if (t.id === "sy-cancel") { ui.merge = null; $("sy-preview").innerHTML = ""; return; }
-    if (t.id === "sy-demo") {
-      state = sanitizeState(SAMPLE_STATE);
-      persist(); refresh(); renderSync();
-      toast("已载入示例数据");
-      return;
-    }
-    if (t.id === "sy-clear") {
-      state = { ...createEmptyState(), isDemo: false };
-      persist(); refresh(); renderSync();
-      toast("已清空示例数据");
-      return;
-    }
     if (t.id === "sy-reset") {
+      if (!confirm("确定清空本机全部片区、学校、组合与设置？此操作不可撤销。")) return;
       state = createEmptyState();
       persist(); refresh(); renderSync();
       toast("已清空全部数据");
@@ -1227,7 +1514,7 @@ function bind() {
 
   document.addEventListener("keydown", (ev) => {
     if (ev.key === "Escape") {
-      for (const id of ["form", "timeline", "ai", "sync"]) closeDrawer(id);
+      for (const id of ["form", "timeline", "ai", "sync", "gen"]) closeDrawer(id);
     }
   });
 }

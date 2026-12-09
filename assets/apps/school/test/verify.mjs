@@ -6,7 +6,7 @@ import { gzipSync } from "node:zlib";
 import { join, dirname, extname } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const V = "?v=2";
+const V = "?v=3";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const APP_DIR = join(__dirname, "..");
 const REPO_DIR = join(APP_DIR, "..", "..", "..");
@@ -27,7 +27,7 @@ function near(name, actual, expected, tol = 0.15) {
   return check(name, typeof actual === "number" && Math.abs(actual - expected) <= tol, `期望 ≈${expected}（±${tol}），实际 ${actual}`);
 }
 
-/* ---------- 动态导入（带 ?v=2，与浏览器同款） ---------- */
+/* ---------- 动态导入（带 ?v=3，与浏览器同款） ---------- */
 const S = await import("../engine/schema.js" + V);
 const SC = await import("../engine/scoring.js" + V);
 const ST = await import("../engine/storage.js" + V);
@@ -35,7 +35,90 @@ const ML = await import("../engine/mapLinks.js" + V);
 const RS = await import("../engine/radarSvg.js" + V);
 const AI = await import("../engine/aiAdvisor.js" + V);
 const T = await import("../data/templates.js" + V);
-const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
+/* 局部测试 fixture（不再依赖已删除的 sampleData.js） */
+const FIXTURE = {
+  schemaVersion: 1,
+  isDemo: true,
+  profile: {
+    childName: "宝宝",
+    birthYm: "2024-06",
+    city: "",
+    dadWorkplace: "",
+    momWorkplace: "",
+    budget: { enabled: false, maxMonthlyTotal: null, maxRentMonthly: null, maxTuitionMonthly: null },
+    redlines: { maxCommuteEnabled: false, maxSingleCommuteMin: 45, requireNursery2yo: false, requireRentEligible: false, requireOutdoorYard: false, rejectNewRenovation: false }
+  },
+  perspectives: { activeId: "balanced", customWeights: { education: 5, commute: 4, rent: 4, living: 4, cost: 3 } },
+  zones: [
+    {
+      id: "z_fx1", name: "梧桐里片区", note: "生活配套成熟",
+      commute: { dadMin: 28, momMin: 35, dropoffMin: 10, peakStability: 4 },
+      rent: { minMonthly: 4500, maxMonthly: 6000, canRentEnroll: true, supplyScore: 4, communityQuality: 3, rentEnrollFriendly: 4 },
+      living: { marketScore: 5, medicalScore: 4, parkScore: 3, transitScore: 4 },
+      checklist: { z_rent: true, z_price: true }, updatedAt: 1700000001000
+    },
+    {
+      id: "z_fx2", name: "青禾新城片区", note: "次新房集中",
+      commute: { dadMin: 42, momMin: 48, dropoffMin: 14, peakStability: 3 },
+      rent: { minMonthly: 7000, maxMonthly: 9500, canRentEnroll: null, supplyScore: 3, communityQuality: 5, rentEnrollFriendly: 2 },
+      living: { marketScore: 4, medicalScore: 3, parkScore: 5, transitScore: 3 },
+      checklist: {}, updatedAt: 1700000002000
+    },
+    {
+      id: "z_fx3", name: "南塘老街片区", note: "通勤最短",
+      commute: { dadMin: 18, momMin: 22, dropoffMin: 6, peakStability: 5 },
+      rent: { minMonthly: 3800, maxMonthly: 5200, canRentEnroll: true, supplyScore: 5, communityQuality: 2, rentEnrollFriendly: 3 },
+      living: { marketScore: 5, medicalScore: 2, parkScore: 3, transitScore: 5 },
+      checklist: {}, updatedAt: 1700000003000
+    }
+  ],
+  schools: [
+    {
+      id: "s_fx_k1", stage: "kindergarten", name: "梧桐里幼儿园", zoneId: "z_fx1", note: "公办一级园",
+      fees: { tuitionMonthly: 1800, mealMonthly: 600, otherMonthly: 200 },
+      scores: { overallScore: 4, teacherScore: 4, facilityScore: 3, safetyScore: 4 },
+      stageMeta: { hasNursery2yo: true, hasOutdoorYard: true, isNewRenovation: false },
+      checklist: { k_tour: true, k_yard: true, k_ratio: true, k_meal: true, k_commute: true }, updatedAt: 1700000011000
+    },
+    {
+      id: "s_fx_k2", stage: "kindergarten", name: "青禾实验幼儿园", zoneId: "z_fx2", note: "民办双语",
+      fees: { tuitionMonthly: 6800, mealMonthly: 900, otherMonthly: 1200 },
+      scores: { overallScore: 5, teacherScore: 4, facilityScore: 5, safetyScore: 4 },
+      stageMeta: { hasNursery2yo: true, hasOutdoorYard: true, isNewRenovation: true },
+      checklist: {}, updatedAt: 1700000012000
+    },
+    {
+      id: "s_fx_k3", stage: "kindergarten", name: "南塘街道幼儿园", zoneId: "z_fx3", note: "街道办园",
+      fees: { tuitionMonthly: 1200, mealMonthly: 500, otherMonthly: 100 },
+      scores: { overallScore: 3, teacherScore: 3, facilityScore: 2, safetyScore: 4 },
+      stageMeta: { hasNursery2yo: false, hasOutdoorYard: false, isNewRenovation: null },
+      checklist: {}, updatedAt: 1700000013000
+    },
+    {
+      id: "s_fx_p1", stage: "primary", name: "梧桐里小学", zoneId: "z_fx1", note: "片区对口",
+      fees: { tuitionMonthly: 0, mealMonthly: 500, otherMonthly: 300 },
+      scores: { overallScore: 4, teacherScore: 4, facilityScore: 3, safetyScore: 5 },
+      stageMeta: { enrollRule: "单校划片" }, checklist: {}, updatedAt: 1700000021000
+    },
+    {
+      id: "s_fx_p2", stage: "primary", name: "青禾外国语小学", zoneId: "z_fx2", note: "民办摇号",
+      fees: { tuitionMonthly: 5800, mealMonthly: 800, otherMonthly: 900 },
+      scores: { overallScore: 5, teacherScore: 5, facilityScore: 5, safetyScore: 4 },
+      stageMeta: { enrollRule: "民办摇号" }, checklist: {}, updatedAt: 1700000022000
+    },
+    {
+      id: "s_fx_m1", stage: "middle", name: "梧桐里中学", zoneId: "z_fx1", note: "对口直升",
+      fees: { tuitionMonthly: 0, mealMonthly: 600, otherMonthly: 400 },
+      scores: { overallScore: 4, teacherScore: 4, facilityScore: 3, safetyScore: 4 },
+      stageMeta: { enrollRule: "对口直升" }, checklist: {}, updatedAt: 1700000031000
+    }
+  ],
+  combos: [
+    { id: "c_fx1", name: "梧桐里 12 年一条线", zoneId: "z_fx1", kindergartenId: "s_fx_k1", primaryId: "s_fx_p1", middleId: "s_fx_m1", note: "同片区", updatedAt: 1700000041000 },
+    { id: "c_fx2", name: "青禾民办路线", zoneId: "z_fx2", kindergartenId: "s_fx_k2", primaryId: "s_fx_p2", middleId: null, note: "预算压力大", updatedAt: 1700000042000 }
+  ],
+  timeline: { completedIds: ["t_tuoban"], customNotes: {} }
+};
 
 /* ================= 1. Schema 与孤立引用 [S4, S10] ================= */
 {
@@ -45,7 +128,7 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
   check("1.3 空状态预算默认关闭", empty.profile.budget.enabled === false && empty.profile.budget.maxMonthlyTotal === null);
   check("1.4 空状态红线默认关闭", empty.profile.redlines.requireNursery2yo === false && empty.profile.redlines.maxCommuteEnabled === false);
 
-  const clean = S.sanitizeState(SAMPLE_STATE);
+  const clean = S.sanitizeState(FIXTURE);
   eq("1.5 示例数据片区数", clean.zones.length, 3);
   eq("1.6 示例数据学校数", clean.schools.length, 6);
   eq("1.7 示例数据组合数", clean.combos.length, 2);
@@ -233,7 +316,7 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
 
 /* ================= 3. 评分、片区、组合与敏感度 [B4, S6, S5] ================= */
 {
-  const clean = S.sanitizeState(SAMPLE_STATE);
+  const clean = S.sanitizeState(FIXTURE);
   const w = SC.getActiveWeights(clean.perspectives);
   eq("3.1 均衡视角权重", w, { education: 5, commute: 4, rent: 4, living: 4, cost: 3 });
 
@@ -310,7 +393,7 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
   check("3.17 绕行扣分生效", cDrop < cNoDrop, `${cDrop} vs ${cNoDrop}`);
 
   // 片区评分
-  const z1 = clean.zones.find((z) => z.id === "z_demo_1");
+  const z1 = clean.zones.find((z) => z.id === "z_fx1");
   const zr = SC.scoreZone(z1, clean.schools, clean.profile, w);
   check("3.18 片区安家分非空", typeof zr.zoneScore === "number" && Number.isFinite(zr.zoneScore));
   eq("3.19 片区三学段齐备", [zr.kCount, zr.pCount, zr.mCount], [1, 1, 1]);
@@ -374,7 +457,7 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
 /* ================= 4. 存储与增量合并 [B3, S5, N2] ================= */
 {
   const mem = ST.createMemoryAdapter();
-  const st = S.sanitizeState(SAMPLE_STATE);
+  const st = S.sanitizeState(FIXTURE);
 
   const emptyLoad = ST.loadState(mem);
   check("4.1 空存储返回 null 状态", emptyLoad.ok === true && emptyLoad.state === null);
@@ -641,7 +724,7 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
   check("6.41 SSE 残留非空", ssePartial.rest.length > 0);
 
   // 决策包
-  const clean = S.sanitizeState(SAMPLE_STATE);
+  const clean = S.sanitizeState(FIXTURE);
   const ctx = AI.buildDecisionContext(clean, [{ name: "示例·梧桐里幼儿园", total: 78.5, dims: { education: 75, commute: 81, rent: 73, living: 80, cost: 86 } }]);
   check("6.42 决策包含宝宝信息", /宝宝/.test(ctx));
   check("6.43 决策包含片区", /梧桐里片区/.test(ctx));
@@ -713,22 +796,22 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
       for (const r of refs) {
         if (/^(https?:|data:|#|mailto:)/.test(r)) continue;
         if (/\.html(?:\?|$)/.test(r)) continue;
-        if (!/\?v=2(?:&|$)/.test(r)) versionOffenders.push(`${rel}: ${r}`);
+        if (!/\?v=3(?:&|$)/.test(r)) versionOffenders.push(`${rel}: ${r}`);
       }
     } else if (file.endsWith(".js")) {
       const imports = [...txt.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
       for (const r of imports) {
         if (/^https?:/.test(r)) continue;
-        if (!/\?v=2$/.test(r)) versionOffenders.push(`${rel}: import ${r}`);
+        if (!/\?v=3$/.test(r)) versionOffenders.push(`${rel}: import ${r}`);
       }
     }
   };
   for (const f of budget) scanVersion(f);
-  eq("7.4 全链路 ?v=2 统一", versionOffenders, []);
+  eq("7.4 全链路 ?v=3 统一", versionOffenders, []);
 
   // 主站联动
   const mainHtml = readFileSync(join(REPO_DIR, "index.html"), "utf8");
-  check("7.5 主站 PROJECTS 含 school 卡片", /assets\/apps\/school\/index\.html\?v=2/.test(mainHtml));
+  check("7.5 主站 PROJECTS 含 school 卡片", /assets\/apps\/school\/index\.html\?v=3/.test(mainHtml));
   check("7.6 主站含冉冉升学记标题", /冉冉升学记/.test(mainHtml));
   check("7.7 主站含 .proj.g6 样式", /\.proj\.g6\{/.test(mainHtml));
   check("7.8 主站含 g6 渐变背景", /\.g6\{background:linear-gradient/.test(mainHtml));
@@ -737,7 +820,7 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
 
   // HTML 结构
   const appHtml = readFileSync(join(APP_DIR, "index.html"), "utf8");
-  check("7.11 index.html 只有 module 脚本", (appHtml.match(/<script/g) || []).length === 1 && /<script type="module" src="app\.js\?v=2">/.test(appHtml));
+  check("7.11 index.html 只有 module 脚本", (appHtml.match(/<script/g) || []).length === 1 && /<script type="module" src="app\.js\?v=3">/.test(appHtml));
   check("7.12 viewport 未禁缩放", /name="viewport"[^>]*width=device-width/.test(appHtml) && !/user-scalable=no/.test(appHtml));
   check("7.13 五个主视图齐备", ["view-kindergarten", "view-primary", "view-middle", "view-zones", "view-pk"].every((id) => appHtml.includes(id)));
   check("7.14 兼容 embed=1", /embed/.test(readFileSync(join(APP_DIR, "app.js"), "utf8")) && /body\.embed/.test(readFileSync(join(APP_DIR, "style.css"), "utf8")));
@@ -766,6 +849,85 @@ const { SAMPLE_STATE } = await import("../data/sampleData.js" + V);
     console.log(`  ${p.file.padEnd(28)} ${String(p.raw).padStart(7)} B  gz ${String(p.gz).padStart(6)} B`);
   }
   console.log(`  合计 raw ${raw} B（${rawKB.toFixed(2)} KB）  gzip ${gz} B（${gzKB.toFixed(2)} KB）\n`);
+}
+
+/* ================= 8. 去示例 + 按条件生成候选 ================= */
+{
+  const appJs = readFileSync(join(APP_DIR, "app.js"), "utf8");
+  const storageJs = readFileSync(join(APP_DIR, "engine/storage.js"), "utf8");
+  check("8.1 sampleData.js 已删除", existsSync(join(APP_DIR, "data/sampleData.js")) === false);
+  check("8.1b app.js/storage.js 无 sampleData 引用", !/sampleData/.test(appJs) && !/sampleData/.test(storageJs));
+
+  const empty = S.createEmptyState();
+  check("8.2 空状态无示例数据", empty.zones.length === 0 && empty.schools.length === 0 && empty.combos.length === 0);
+  eq("8.2b 默认宝宝昵称为冉冉", empty.profile.childName, "冉冉");
+  eq("8.2c isDemo 默认 false", empty.isDemo, false);
+  eq("8.2d 新增 targetArea / extraPrefs 字段", [empty.profile.targetArea, empty.profile.extraPrefs], ["", ""]);
+
+  const legacy = { isDemo: true, zones: [{ id: "z_demo_1" }], schools: [{ id: "s_demo_2" }], combos: [{ id: "c_demo_3" }] };
+  check("8.3 旧版纯示例被识别", S.isPureLegacyDemoState(legacy) === true);
+  check("8.3b 含用户自建 ID 不误判", S.isPureLegacyDemoState({ isDemo: true, zones: [{ id: "z_user_1" }], schools: [], combos: [] }) === false);
+  const memLegacy = ST.createMemoryAdapter({ [ST.STORAGE_KEY]: JSON.stringify(legacy) });
+  const legacyLoad = ST.loadState(memLegacy);
+  check("8.3c loadState 清空旧示例", legacyLoad.ok && legacyLoad.state && legacyLoad.state.zones.length === 0 && legacyLoad.reason === "legacy-demo-cleared");
+  const memReal = ST.createMemoryAdapter({ [ST.STORAGE_KEY]: JSON.stringify({ ...legacy, zones: [{ id: "z_user_1", name: "我自己的片区" }] }) });
+  const realLoad = ST.loadState(memReal);
+  check("8.3d loadState 完整保留用户数据", realLoad.ok && realLoad.state.zones.length === 1 && realLoad.state.zones[0].name === "我自己的片区");
+
+  const base = S.createEmptyState();
+  base.profile = { ...base.profile, city: "北京", targetArea: "海淀", birthYm: "2024-06", dadWorkplace: "望京", momWorkplace: "国贸" };
+  base.zones = [{ ...S.sanitizeZone({ name: "已有片区A" }) }];
+  const noCity = AI.buildGenerateCandidatesPrompt(S.createEmptyState(), { scope: "all" });
+  check("8.4 缺城市返回中文错误", noCity.ok === false && /请先填写所在城市/.test(noCity.error));
+  for (const scope of ["all", "kindergarten", "primary", "middle", "zones"]) {
+    const r = AI.buildGenerateCandidatesPrompt(base, { scope });
+    check(`8.4b scope=${scope} 可生成提示词`, r.ok === true && r.prompt.length > 100);
+  }
+  const off = AI.buildGenerateCandidatesPrompt(base, { scope: "all" });
+  check("8.4c 预算关闭写预算不限", /预算不限/.test(off.prompt));
+  base.profile.budget = { enabled: true, maxMonthlyTotal: 9000, maxRentMonthly: 5000, maxTuitionMonthly: 2000 };
+  const on = AI.buildGenerateCandidatesPrompt(base, { scope: "kindergarten" });
+  check("8.4d 预算开启列子上限", /月租 ≤ 5000/.test(on.prompt) && /月学费 ≤ 2000/.test(on.prompt));
+  check("8.4e 提示词含已有片区防重", /已有片区A/.test(on.prompt));
+  check("8.4f 提示词含严格 JSON 协议", /"zones"/.test(on.prompt) && /"schools"/.test(on.prompt));
+
+  const fixtureState = S.sanitizeState(FIXTURE);
+  const payload = {
+    zones: [{ name: "新片区", note: "待核实", rent: { minMonthly: 4000, maxMonthly: 6000 } }],
+    schools: [
+      { name: "新幼儿园", stage: "kindergarten", zoneName: "新片区", fees: { tuitionMonthly: 1500 }, scores: { overallScore: 4 } },
+      { name: "梧桐里幼儿园", stage: "kindergarten", zoneName: "梧桐里片区" }
+    ],
+    combos: [{ name: "新片区组合", zoneName: "新片区", kindergartenName: "新幼儿园", primaryName: "梧桐里小学", middleName: "梧桐里中学" }]
+  };
+  const parsed = AI.parseCandidateBundle("```json\n" + JSON.stringify(payload) + "\n```", fixtureState);
+  check("8.5 解析 markdown 围栏 JSON", parsed.ok === true && parsed.zones.length === 1 && parsed.schools.length === 2);
+  check("8.5b 候选标记 aiGenerated", parsed.zones[0].aiGenerated === true && parsed.schools[0].aiGenerated === true);
+  check("8.5c 同名学校标记重复", parsed.schools.find((s) => s.name === "梧桐里幼儿园").isDuplicate === true);
+  check("8.5d 非重复项不标记", parsed.schools.find((s) => s.name === "新幼儿园").isDuplicate === false);
+  eq("8.5e 统计数量正确", [parsed.stats.zoneCount, parsed.stats.kCount, parsed.stats.pCount, parsed.stats.mCount, parsed.stats.comboCount], [1, 2, 0, 0, 1]);
+
+  const badParse = AI.parseCandidateBundle("这不是 JSON", fixtureState);
+  check("8.5f 非法 JSON 报错", badParse.ok === false && /未解析出有效/.test(badParse.error));
+
+  const xss = AI.parseCandidateBundle(JSON.stringify({ zones: [{ name: "<img src=x onerror=alert(1)>" }] }), fixtureState);
+  check("8.5g XSS 名称被剥离尖括号", xss.ok && !/[<>]/.test(xss.zones[0].name));
+
+  const applied = AI.applyCandidateBundle(fixtureState, { zones: parsed.zones, schools: parsed.schools, combos: parsed.combos });
+  const newZone = applied.state.zones.find((z) => z.name === "新片区");
+  const newKg = applied.state.schools.find((s) => s.name === "新幼儿园");
+  const newCombo = applied.state.combos.find((c) => c.name === "新片区组合");
+  check("8.5h 学校按 zoneName 自动绑定新片区", newZone && newKg && newKg.zoneId === newZone.id);
+  check("8.5i 组合按校名绑定三学段", newCombo && newCombo.kindergartenId === newKg.id && newCombo.primaryId === fixtureState.schools.find((s) => s.name === "梧桐里小学").id && newCombo.middleId === fixtureState.schools.find((s) => s.name === "梧桐里中学").id);
+  eq("8.5j 入库统计", applied.stats, { addedZones: 1, addedSchools: 2, addedCombos: 1 });
+  check("8.5k 合并后无孤立引用", applied.state.schools.every((s) => s.zoneId === null || applied.state.zones.some((z) => z.id === s.zoneId)));
+
+  const emptyLoad = S.createEmptyState();
+  const noCityPrompt = AI.buildGenerateCandidatesPrompt(emptyLoad, { scope: "all" });
+  check("8.6 空状态直接引导填城市", noCityPrompt.ok === false);
+
+  const main = readFileSync(join(REPO_DIR, "index.html"), "utf8");
+  check("8.7 主站卡片升级 ?v=3", /assets\/apps\/school\/index\.html\?v=3/.test(main));
 }
 
 function walk(dir) {

@@ -37,9 +37,11 @@ export function createEmptyState() {
     schemaVersion: SCHEMA_VERSION,
     isDemo: false,
     profile: {
-      childName: "宝宝",
+      childName: "冉冉",
       birthYm: "",
       city: "",
+      targetArea: "",
+      extraPrefs: "",
       dadWorkplace: "",
       momWorkplace: "",
       budget: { enabled: false, maxMonthlyTotal: null, maxRentMonthly: null, maxTuitionMonthly: null },
@@ -104,6 +106,7 @@ export function sanitizeZone(raw) {
     },
     poi: { lat: numOrNull(poi.lat), lng: numOrNull(poi.lng) },
     checklist: sanitizeChecklist(r.checklist, "zone"),
+    aiGenerated: boolOr(r.aiGenerated, false),
     updatedAt: numOrNull(r.updatedAt) ?? Date.now()
   };
 }
@@ -150,6 +153,7 @@ export function sanitizeSchool(raw) {
     stageMeta: meta,
     poi: { lat: numOrNull(poi.lat), lng: numOrNull(poi.lng) },
     checklist: sanitizeChecklist(r.checklist, stage),
+    aiGenerated: boolOr(r.aiGenerated, false),
     updatedAt: numOrNull(r.updatedAt) ?? Date.now()
   };
 }
@@ -199,9 +203,11 @@ function sanitizeProfile(raw) {
   const rl = isObj(r.redlines) ? r.redlines : {};
   const maxSingle = numOrNull(rl.maxSingleCommuteMin);
   return {
-    childName: str(r.childName, "宝宝").trim() || "宝宝",
+    childName: str(r.childName, "冉冉").trim() || "冉冉",
     birthYm: /^\d{4}-\d{2}$/.test(str(r.birthYm)) ? str(r.birthYm) : "",
     city: str(r.city).trim(),
+    targetArea: str(r.targetArea).trim(),
+    extraPrefs: str(r.extraPrefs).trim(),
     dadWorkplace: str(r.dadWorkplace).trim(),
     momWorkplace: str(r.momWorkplace).trim(),
     budget: {
@@ -229,6 +235,17 @@ function sanitizeTimeline(raw) {
     for (const k of Object.keys(r.customNotes)) notes[str(k)] = str(r.customNotes[k]);
   }
   return { completedIds: Array.from(new Set(ids)), customNotes: notes };
+}
+
+/* 旧版纯示例数据识别：isDemo 且所有 ID 均为 demo 前缀（或集合为空） */
+export function isPureLegacyDemoState(raw) {
+  if (!isObj(raw) || raw.isDemo !== true) return false;
+  const ids = [];
+  for (const key of ["zones", "schools", "combos"]) {
+    const arr = Array.isArray(raw[key]) ? raw[key] : [];
+    for (const it of arr) ids.push(str(isObj(it) ? it.id : ""));
+  }
+  return ids.every((id) => id === "" || /^(z|s|c)_demo_/.test(id));
 }
 
 /* 全量清洗 + 孤立引用修复 [S4] */

@@ -1,6 +1,6 @@
 /* 冉冉升学记 · 持久化：可注入 storageAdapter、JSON 导出、增量合并预览与执行（无 DOM 依赖） */
 
-import { SCHEMA_VERSION, sanitizeState, stripSecretsForExport, SchemaVersionError } from "./schema.js?v=2";
+import { SCHEMA_VERSION, sanitizeState, stripSecretsForExport, SchemaVersionError, createEmptyState, isPureLegacyDemoState } from "./schema.js?v=3";
 
 export const STORAGE_KEY = "school_compass_state_v1";
 
@@ -39,6 +39,9 @@ export function loadState(adapter) {
     const raw = a.getItem(STORAGE_KEY);
     if (!raw) return { ok: true, state: null, reason: "empty" };
     const parsed = JSON.parse(raw);
+    if (isPureLegacyDemoState(parsed)) {
+      return { ok: true, state: createEmptyState(), reason: "legacy-demo-cleared" };
+    }
     return { ok: true, state: sanitizeState(parsed), reason: "loaded" };
   } catch (e) {
     if (e instanceof SchemaVersionError) {
@@ -97,6 +100,8 @@ const PROFILE_LABELS = {
   childName: "宝宝昵称",
   birthYm: "出生年月",
   city: "城市",
+  targetArea: "目标区域/板块",
+  extraPrefs: "补充偏好",
   dadWorkplace: "爸爸上班地",
   momWorkplace: "妈妈上班地"
 };

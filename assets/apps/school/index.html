@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>冉冉升学记 · 幼小初全周期择校与租房决策台</title>
 <meta name="description" content="纯前端择校与安家决策台：片区 × 幼小初三学段双层模型，量化通勤、租房、生活与预算，附探校清单、地图深链接与可选 AI 顾问。数据仅存本机。">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
@@ -35,9 +35,10 @@
 <main id="main">
   <section class="profile-bar" id="profile-bar">
     <div class="pb-row">
-      <label class="pb-field"><span>宝宝昵称</span><input type="text" id="p-child" placeholder="宝宝" autocomplete="off"></label>
+      <label class="pb-field"><span>宝宝昵称</span><input type="text" id="p-child" placeholder="冉冉" autocomplete="off"></label>
       <label class="pb-field"><span>出生年月</span><input type="month" id="p-birth" min="1990-01" max="2100-12"></label>
       <label class="pb-field"><span>城市（用于百度地图）</span><input type="text" id="p-city" placeholder="如 北京" autocomplete="off"></label>
+      <label class="pb-field"><span>目标区域/板块（选填）</span><input type="text" id="p-area" placeholder="如 海淀 / 滨江" autocomplete="off"></label>
       <label class="pb-field"><span>爸爸上班地</span><input type="text" id="p-dad" placeholder="如 望京SOHO" autocomplete="off"></label>
       <label class="pb-field"><span>妈妈上班地</span><input type="text" id="p-mom" placeholder="如 国贸" autocomplete="off"></label>
     </div>
@@ -77,7 +78,8 @@
       <h2>🍼 幼儿园候选</h2>
       <div class="vh-actions">
         <span class="vh-count" id="count-kindergarten"></span>
-        <button type="button" class="btn primary" data-add="kindergarten">＋ 新增幼儿园</button>
+        <button type="button" class="btn primary" data-gen-scope="kindergarten">✨ 按条件生成候选</button>
+        <button type="button" class="btn" data-add="kindergarten">＋ 新增幼儿园</button>
       </div>
     </div>
     <div class="split">
@@ -91,7 +93,8 @@
       <h2>🎒 小学候选</h2>
       <div class="vh-actions">
         <span class="vh-count" id="count-primary"></span>
-        <button type="button" class="btn primary" data-add="primary">＋ 新增小学</button>
+        <button type="button" class="btn primary" data-gen-scope="primary">✨ 按条件生成候选</button>
+        <button type="button" class="btn" data-add="primary">＋ 新增小学</button>
       </div>
     </div>
     <div class="split">
@@ -105,7 +108,8 @@
       <h2>📐 初中候选</h2>
       <div class="vh-actions">
         <span class="vh-count" id="count-middle"></span>
-        <button type="button" class="btn primary" data-add="middle">＋ 新增初中</button>
+        <button type="button" class="btn primary" data-gen-scope="middle">✨ 按条件生成候选</button>
+        <button type="button" class="btn" data-add="middle">＋ 新增初中</button>
       </div>
     </div>
     <div class="split">
@@ -119,7 +123,8 @@
       <h2>🏘️ 片区安家</h2>
       <div class="vh-actions">
         <span class="vh-count" id="count-zones"></span>
-        <button type="button" class="btn primary" data-add="zone">＋ 新增片区</button>
+        <button type="button" class="btn primary" data-gen-scope="zones">✨ 按条件生成候选</button>
+        <button type="button" class="btn" data-add="zone">＋ 新增片区</button>
       </div>
     </div>
     <div class="zone-grid" id="list-zones"></div>
@@ -141,7 +146,7 @@
     <div class="more-grid">
       <button type="button" class="more-card" id="btn-timeline-2"><b>📅 升学时间线</b><span>按出生年月推算关键年份与 Checklist</span></button>
       <button type="button" class="more-card" id="btn-ai-2"><b>🤖 AI 助手</b><span>可选 BYOK：解析简章、横向对比、复制决策包</span></button>
-      <button type="button" class="more-card" id="btn-sync-2"><b>💾 备份同步</b><span>导出 JSON、增量合并、清空示例数据</span></button>
+      <button type="button" class="more-card" id="btn-sync-2"><b>💾 备份同步</b><span>导出 JSON、增量合并与清空本机数据</span></button>
     </div>
   </section>
 </main>
@@ -188,8 +193,17 @@
   </div>
 </div>
 
+<!-- 抽屉：条件生成候选 -->
+<div class="drawer" id="drawer-gen" hidden>
+  <div class="dr-mask" data-close="gen"></div>
+  <div class="dr-panel wide" role="dialog" aria-modal="true" aria-labelledby="dr-gen-title">
+    <div class="dr-head"><h3 id="dr-gen-title">✨ 按条件生成候选</h3><button type="button" class="dr-x" data-close="gen" aria-label="关闭">✕</button></div>
+    <div class="dr-body" id="gen-body"></div>
+  </div>
+</div>
+
 <div class="toast" id="toast" hidden></div>
 
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>
