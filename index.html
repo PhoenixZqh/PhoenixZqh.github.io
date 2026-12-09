@@ -8,8 +8,6 @@
 <meta name="theme-color" content="#fff6ec">
 <link rel="icon" type="image/png" href="assets/icon-32.png">
 <link rel="apple-touch-icon" href="assets/icon-192.png">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
 :root{
   --bg:#fffdf9; --card:#ffffff; --card2:rgba(255,244,232,.8);
@@ -114,7 +112,7 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
   transition:border-color .2s, box-shadow .2s, transform .2s}
 .card:hover{border-color:var(--line-hi);transform:translateY(-2px);
   box-shadow:0 12px 28px rgba(255,120,40,.16)}
-.home-grid{display:grid;gap:12px}
+.home-grid{display:grid;gap:12px;margin-top:26px}
 .mini{display:flex;gap:12px;align-items:flex-start}
 .mini-ico{font-size:1.2rem;flex:none;line-height:1.4}
 .mini-date{font-family:var(--mono);font-size:.7rem;color:var(--flame)}
@@ -123,7 +121,10 @@ h2.vt small{font-family:var(--mono);font-size:.68rem;color:var(--dim);font-weigh
 .more{font-family:var(--mono);font-size:.7rem;color:var(--flame);display:block;margin-top:8px}
 
 /* 标签云 */
-.cloud{display:flex;flex-wrap:wrap;gap:9px}
+.cloud{display:flex;flex-wrap:wrap;gap:9px;margin-top:24px}
+.visitor-map{margin-top:24px}
+.visitor-map-wrap{width:100%;max-width:680px;margin:10px auto 0;text-align:center;border-radius:14px;overflow:hidden;min-height:180px}
+.visitor-map-wrap img,.visitor-map-wrap iframe,.visitor-map-wrap canvas,.visitor-map-wrap svg{max-width:100%;height:auto}
 .cloud a,.cloud button{color:var(--muted);border:1px solid var(--line);background:rgba(255,255,255,.8);border-radius:999px;padding:4px 13px;cursor:pointer;font:inherit;font-size:.8rem;transition:all .2s}
 .cloud button:hover{color:var(--flame);border-color:var(--line-hi);transform:translateY(-1px)}
 .cloud a b,.cloud button b{color:#c2570f;font-family:var(--mono);font-size:.7rem;margin-left:4px}
@@ -437,19 +438,18 @@ footer{border-top:1px solid var(--line);margin-top:36px;padding:20px 18px 40px;p
         <ul class="chips" id="hero-stats"></ul>
       </div>
     </div>
-    <p class="seclabel">// 最新文章</p>
     <div class="home-grid" id="home-recent"></div>
-    <p class="seclabel">// 标签云集</p>
     <div class="cloud" id="home-cloud"></div>
-    <p class="seclabel">// 谁在浏览</p>
     <div class="card visitor-map">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px">
         <h3 style="margin:0;font-size:.95rem;color:var(--text)">🌍 实时访客地图</h3>
-        <span id="visitor-flag" style="font-size:1.1rem"></span>
+        <a href="https://mapmyvisitors.com/web/1c9zd" target="_blank" rel="noopener noreferrer" style="font-family:var(--mono);font-size:.74rem;color:var(--flame);text-decoration:none">查看全站访客统计 ↗</a>
       </div>
-      <div id="visitor-info" style="font-family:var(--mono);font-size:.76rem;color:var(--muted);margin-bottom:8px">正在定位访客...</div>
-      <div id="visit-stats" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"></div>
-      <div id="map" style="height:220px;width:100%;border-radius:14px;border:1px solid var(--line);background:var(--card2)"></div>
+      <div style="font-family:var(--mono);font-size:.74rem;color:var(--muted)">实时汇聚来自世界各地的所有访客足迹（全站统计）</div>
+      <div class="visitor-map-wrap" id="visitor-map-wrap">
+        <script type="text/javascript" id="mapmyvisitors" src="https://mapmyvisitors.com/map.js?d=kmCe0ozl6vbqwtfjpMBD3N8YDYCERmGm1g6TgxcGipU&cl=ffffff&w=a"></script>
+        <noscript><a href="https://mapmyvisitors.com/web/1c9zd" title="Visit tracker"><img src="https://mapmyvisitors.com/map.png?d=kmCe0ozl6vbqwtfjpMBD3N8YDYCERmGm1g6TgxcGipU&cl=ffffff" alt="全站访客地图"></a></noscript>
+      </div>
     </div>
   </section>
 
@@ -791,80 +791,6 @@ window.addEventListener("scroll", function () {
   $("bar").style.width = (h > 0 ? (scrollY / h) * 100 : 0) + "%";
 }, { passive: true });
 
-/* ---------- 本地访问统计（localStorage · 本机数据） ---------- */
-(function () {
-  var KEY = "phoenix_visits_v1";
-  var now = Date.now();
-  var arr = [];
-  try { arr = JSON.parse(localStorage.getItem(KEY) || "[]"); } catch (e) { arr = []; }
-  if (!Array.isArray(arr)) arr = [];
-  arr.push(now);
-  arr = arr.filter(function (t) { return now - t < 60 * 86400000; });
-  try { localStorage.setItem(KEY, JSON.stringify(arr)); } catch (e) {}
-  var d = new Date(); d.setHours(0, 0, 0, 0);
-  var todayStart = d.getTime();
-  var wd = d.getDay() === 0 ? 7 : d.getDay();
-  var weekStart = todayStart - (wd - 1) * 86400000;
-  var todayCount = arr.filter(function (t) { return t >= todayStart; }).length;
-  var weekCount = arr.filter(function (t) { return t >= weekStart; }).length;
-  var total = arr.length;
-  var el = $("visit-stats");
-  if (el) {
-    var chip = function (label, val, color) {
-      return '<span style="font-family:var(--mono);font-size:.68rem;color:' + color + ';border:1px solid rgba(212,175,85,.35);background:rgba(212,175,85,.1);padding:3px 10px;border-radius:999px">' + label + ' <b style="font-size:.82rem">' + val + '</b></span>';
-    };
-    el.innerHTML = chip("今日浏览", todayCount, "#d4af37") + chip("本周浏览", weekCount, "#4ade80") + chip("累计浏览", total, "#60a5fa") +
-      '<span style="font-family:var(--mono);font-size:.6rem;color:var(--dim);align-self:center">· 本机统计</span>';
-  }
-})();
-
-/* ---------- 访客地图（Leaflet + ipinfo.io，HTTPS可用；失败降级为纯文本） ---------- */
-(function () {
-  var mapDiv = $("map");
-  var infoDiv = $("visitor-info");
-  var flagDiv = $("visitor-flag");
-  if (!mapDiv) return;
-  // 若 Leaflet 未加载，直接显示文本占位，不留空白
-  if (typeof L === "undefined") {
-    infoDiv.textContent = "地图服务不可用，显示访客信息";
-    mapDiv.style.display = "none";
-    return;
-  }
-  try {
-    var map = L.map("map", { zoomControl: false, attributionControl: false }).setView([30, 110], 2);
-    L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
-      maxZoom: 5,
-      minZoom: 1
-    }).addTo(map);
-    var marker = L.marker([30, 110]).addTo(map);
-    var circle = L.circle([30, 110], { radius: 300000, color: "#d4af37", fillOpacity: .12 }).addTo(map);
-    function setLoc (lat, lon, info) {
-      map.setView([lat, lon], 4, { animate: true });
-      marker.setLatLng([lat, lon]);
-      circle.setLatLng([lat, lon]);
-      if (info) infoDiv.textContent = info;
-    }
-    fetch("https://ipinfo.io/json")
-      .then(function (r) { return r.json(); })
-      .then(function (d) {
-        if (d && d.loc) {
-          var parts = d.loc.split(","), lat = +parts[0], lon = +parts[1];
-          var flag = { "CN":"🇨🇳","US":"🇺🇸","JP":"🇯🇵","KR":"🇰🇷","SG":"🇸🇬","HK":"🇭🇰","TW":"🇹🇼","GB":"🇬🇧","DE":"🇩🇪","FR":"🇫🇷","CA":"🇨🇦","AU":"🇦🇺","IN":"🇮🇳","BR":"🇧🇷","RU":"🇷🇺" }[d.country] || "🌐";
-          flagDiv.textContent = flag;
-          infoDiv.textContent = (d.city || "") + ", " + (d.region || "") + " · " + d.country + " · " + (d.org || "") + " · " + d.ip;
-          setLoc(lat, lon, infoDiv.textContent);
-        } else {
-          infoDiv.textContent = "定位失败（API限制），显示默认位置";
-        }
-      })
-      .catch(function () {
-        infoDiv.textContent = "网络不可用，显示默认位置";
-      });
-  } catch (e) {
-    infoDiv.textContent = "地图初始化失败，请刷新重试";
-    mapDiv.style.display = "none";
-  }
-})();
 </script>
 </body>
 </html>
