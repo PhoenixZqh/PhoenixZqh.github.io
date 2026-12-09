@@ -1,12 +1,13 @@
 /* 冉冉升学记 · 主控：视图路由、表单抽屉、探校打勾、PK、AI 与导入导出（ESM，零依赖） */
 
-import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=3";
-import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=3";
-import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=3";
-import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=3";
-import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=3";
-import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT, buildGenerateCandidatesPrompt, parseCandidateBundle, applyCandidateBundle } from "./engine/aiAdvisor.js?v=3";
-import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=3";
+import { SCHEMA_VERSION, createEmptyState, sanitizeState, sanitizeZone, sanitizeSchool, sanitizeCombo, stripSecretsForExport, calcEnrollmentYears, uid } from "./engine/schema.js?v=4";
+import { getActiveWeights, scoreSchool, scoreZone, scoreCombo, calcMonthlyCost, calcComboMonthlyCost, evaluateRedlines, computeSensitivity } from "./engine/scoring.js?v=4";
+import { loadState, saveState, exportStateJson, buildExportFilename, previewMerge, applyMerge, createMemoryAdapter } from "./engine/storage.js?v=4";
+import { buildCommuteLinks, buildPoiSearchLinks, isAllowedMapUrl, MAP_MODES } from "./engine/mapLinks.js?v=4";
+import { renderRadarSvg, renderRadarLegend, renderCostBarSvg } from "./engine/radarSvg.js?v=4";
+import { AI_PROVIDERS, loadAiConfig, saveAiConfig, clearAiConfig, maskApiKey, buildCopyPrompt, buildDecisionContext, parseTextToDraft, streamAdvice, renderSafeMarkdown, wrapUntrusted, SYSTEM_PROMPT, EXTRACT_SCHEMA_PROMPT, buildGenerateCandidatesPrompt, parseCandidateBundle, applyCandidateBundle } from "./engine/aiAdvisor.js?v=4";
+import { hasLocalCatalog, getLocalCatalogMeta, generateLocalCandidates } from "./engine/localGenerator.js?v=4";
+import { STAGE_META, STAGES, CHECKLISTS, DIMENSIONS, PERSPECTIVES, TIMELINE_STEPS, VIEWS, AI_TOPICS } from "./data/templates.js?v=4";
 
 /* ---------- 工具 ---------- */
 const $ = (id) => document.getElementById(id);
@@ -161,7 +162,7 @@ function renderStage(stage) {
   if (!ranked.length) {
     $(`list-${stage}`).innerHTML = `<div class="empty-guide">
       <h3>还没有${esc(meta.label)}候选</h3>
-      <p>填好顶部城市与条件，一键生成真实候选片区与学校；也可以先手动新增。</p>
+      <p>内置浙江嘉兴真实片区与幼/小/初库，无需填 Key 即可按条件一键生成；也保留可选 AI Key 与手动新增。</p>
       <div class="eg-actions">
         <button type="button" class="btn primary" data-gen-scope="${esc(stage)}">✨ 按条件自动生成候选</button>
         <button type="button" class="btn" data-add="${esc(stage)}">＋ 手动新增</button>
@@ -935,46 +936,59 @@ function renderGen(scope) {
   if (scope) ui.genScope = scope;
   const cfg = loadAiConfig();
   const p = state.profile;
+  const meta = getLocalCatalogMeta();
+  const localOk = hasLocalCatalog(p.city);
   const scopeBtns = GEN_SCOPES.map(([id, label]) =>
     `<button type="button" class="gen-pill${ui.genScope === id ? " on" : ""}" data-gen-range="${id}">${esc(label)}</button>`
+  ).join("");
+  const curArea = (p.targetArea || "").trim();
+  const areaBtns = meta.quickAreas.map((a) =>
+    `<button type="button" class="gen-area${curArea === a.value ? " on" : ""}" data-gen-area="${esc(a.value)}">${esc(a.label)}</button>`
   ).join("");
   const rl = p.redlines;
   const rlCount = [rl.maxCommuteEnabled, rl.requireNursery2yo, rl.requireRentEligible, rl.requireOutdoorYard, rl.rejectNewRenovation].filter(Boolean).length;
   const cond = [
-    p.city ? `城市 ${p.city}` : "城市未填",
-    p.targetArea ? `区域 ${p.targetArea}` : "区域不限",
+    p.city ? `城市 ${p.city}` : `默认 ${meta.city}`,
+    curArea ? `区域 ${curArea}` : "区域不限",
     p.dadWorkplace ? `爸爸 ${p.dadWorkplace}` : "",
     p.momWorkplace ? `妈妈 ${p.momWorkplace}` : "",
     p.budget.enabled ? "预算已启用" : "预算不限",
     rlCount ? `${rlCount} 条红线` : "无红线"
   ].filter(Boolean).map((x) => `<span>${esc(x)}</span>`).join("");
+  const openAdv = !localOk || Boolean(cfg.apiKey);
 
   $("gen-body").innerHTML = `
-    <p class="fm-note">先生成候选，再逐条勾选写入本机。AI 推荐只作线索，请以官方简章与实地探校为准。</p>
+    <p class="fm-note">内置 <b>${esc(meta.city)}</b> 真实片区与幼/小/初库，<b>无需 API Key</b> 即可按条件秒出候选；也保留可选 AI Key 补充冷门新园或其他城市。</p>
     <div class="gen-sec"><h4>① 生成范围</h4><div class="gen-pills">${scopeBtns}</div></div>
-    <div class="gen-sec"><h4>② 补充偏好与数量</h4>
+    <div class="gen-sec"><h4>② 嘉兴目标板块与偏好</h4>
+      ${localOk ? `<div class="gen-area-pills">${areaBtns}</div>` : ""}
       <div class="fm-grid">
-        <label class="fm-field"><span>补充偏好</span><input id="gen-prefs" value="${esc(p.extraPrefs || "")}" placeholder="如 公办普惠优先、近地铁、三甲儿科、次新电梯两居好租"></label>
-        <label class="fm-field"><span>每类数量</span><select id="gen-count"><option value="3">3 个</option><option value="5" selected>5 个</option></select></label>
+        <label class="fm-field"><span>补充偏好</span><input id="gen-prefs" value="${esc(p.extraPrefs || "")}" placeholder="如 公办、省一级、托班、双语、次新电梯好租"></label>
+        <label class="fm-field"><span>每类数量</span><select id="gen-count"><option value="3">3 个</option><option value="5" selected>5 个</option><option value="8">8 个</option><option value="20">全部匹配</option></select></label>
       </div>
+      <div class="gen-cond" style="margin-top:8px">${cond}</div>
     </div>
-    <div class="gen-sec"><h4>③ 当前条件</h4><div class="gen-cond">${cond}</div>
-      ${p.city ? "" : `<p class="warn-line">还没有填城市。请先关闭抽屉，在顶部填写城市后再生成。</p><div class="sync-row"><button type="button" class="btn sm" data-gen-focus-city="1">去填城市</button></div>`}
-    </div>
-    <div class="gen-sec"><h4>④ 生成方式</h4>
+    <div class="gen-sec"><h4>③ 免 Key 直接生成（推荐）</h4>
       <div class="sync-row">
-        <button type="button" class="btn primary sm" id="gen-ai"${cfg.apiKey && p.city ? "" : " disabled"}>✨ 用本机 AI 一键生成</button>
-        <button type="button" class="btn sm ghost" id="gen-stop" hidden>停止</button>
-        <button type="button" class="btn sm" id="gen-copy"${p.city ? "" : " disabled"}>📋 复制条件提示词（去豆包/Kimi/DeepSeek 联网跑）</button>
+        <button type="button" class="btn primary sm" id="gen-local"${localOk ? "" : " disabled"}>✨ 免 Key 立即生成（嘉兴真实库）</button>
       </div>
-      <p class="fm-note">${cfg.apiKey ? `已检测到本机 AI Key（${cfg.inheritedFrom === "ziyunge" ? "复用紫云阁 " : ""}${esc(maskApiKey(cfg.apiKey))}），可直接生成。` : "本机未配置 Key：可复制提示词到任意联网 AI，再把返回的 JSON 粘回下方。"}</p>
+      <p class="fm-note">${localOk ? esc(meta.policyHint) : `当前城市「${esc(p.city)}」不在内置嘉兴库中，请使用下方可选 AI Key 或复制提示词生成。`}</p>
+      <p class="ai-status" id="gen-local-status"></p>
+    </div>
+    <div class="gen-sec"><h4>④ 候选审核与导入</h4><div id="gen-review"></div></div>
+    <details class="gen-adv"${openAdv ? " open" : ""}>
+      <summary>🤖 可选：使用 AI Key / 外部联网 AI 生成（补充新园或其他城市） ▾</summary>
+      <div class="sync-row">
+        <button type="button" class="btn sm${cfg.apiKey ? " primary" : ""}" id="gen-ai"${cfg.apiKey && (p.city || localOk) ? "" : " disabled"}>🤖 用本机 AI Key 生成</button>
+        <button type="button" class="btn sm ghost" id="gen-stop" hidden>停止</button>
+        <button type="button" class="btn sm ghost" id="gen-open-ai">⚙️ 配置 Key</button>
+        <button type="button" class="btn sm" id="gen-copy">📋 复制提示词（豆包/Kimi/DeepSeek）</button>
+      </div>
+      <p class="fm-note">${cfg.apiKey ? `已检测到本机 AI Key（${cfg.inheritedFrom === "ziyunge" ? "复用紫云阁 " : ""}${esc(maskApiKey(cfg.apiKey))}），可直接使用。` : "不填 Key 完全不影响上方免 Key 生成；若需联网 AI 查最新划片或非嘉兴城市，可点「配置 Key」或复制提示词后粘回下方。"}</p>
       <p class="ai-status" id="gen-status"></p>
-    </div>
-    <div class="gen-sec"><h4>⑤ 粘贴外部 AI 返回的 JSON</h4>
-      <label class="fm-field"><span>返回内容</span><textarea id="gen-paste" placeholder='支持 {"zones":[...],"schools":[...],"combos":[...]}，也支持带 JSON 围栏或纯数组'></textarea></label>
+      <label class="fm-field" style="margin-top:8px"><span>粘贴外部 AI 返回的 JSON</span><textarea id="gen-paste" placeholder='支持 {"zones":[...],"schools":[...],"combos":[...]}，也支持带 JSON 围栏或纯数组'></textarea></label>
       <div class="sync-row"><button type="button" class="btn sm" id="gen-parse">🔍 解析并勾选导入</button><button type="button" class="btn sm ghost" id="gen-clear">清空</button></div>
-    </div>
-    <div class="gen-sec"><h4>⑥ 候选审核</h4><div id="gen-review"></div></div>`;
+    </details>`;
 
   renderGenReview();
 }
@@ -1001,7 +1015,13 @@ function renderGenReview() {
   const box = $("gen-review");
   if (!box) return;
   const b = ui.genBundle;
-  if (!b) { box.innerHTML = `<p class="empty">还没有候选。用上方任一种方式生成或粘贴后再来勾选。</p>`; return; }
+  if (!b) { box.innerHTML = `<p class="empty">点上方「✨ 免 Key 立即生成」即可直接出嘉兴候选；也可用下方可选 AI 通道。</p>`; return; }
+  if (b.strictEmpty) {
+    const why = (b.filterReasons || []).length ? b.filterReasons.join("；") : "当前红线或区域筛选较严格";
+    box.innerHTML = `<p class="warn-line">当前条件下暂无完全匹配项（${esc(why)}）。</p>
+      <div class="sync-row"><button type="button" class="btn primary sm" id="gen-local-relax">放宽红线查看最接近候选</button></div>`;
+    return;
+  }
 
   const groups = genTypeGroups();
   const html = groups.map((g) => {
@@ -1012,11 +1032,12 @@ function renderGenReview() {
         : g.type === "school"
           ? `${it.zoneName || "未绑定片区"} · 学费 ${it.fees.tuitionMonthly ?? "待核实"} · 星级 ${it.scores.overallScore ?? "?"}`
           : `${it.zoneName || "未绑定片区"} · 幼 ${it.kindergartenName || "—"} / 小 ${it.primaryName || "—"} / 初 ${it.middleName || "—"}`;
+      const srcTag = it.sourceTag === "jiaxing" ? `<span class="tag local">嘉兴库</span>` : `<span class="tag ai">AI</span>`;
       return `<label class="gen-item${sel ? " on" : ""}">
         <input type="checkbox" data-gen-pick="${g.type}:${esc(it.id)}"${sel ? " checked" : ""}>
         <span class="gi-main"><b>${esc(it.name)}</b><small>${esc(meta)}</small></span>
         ${it.isDuplicate ? `<span class="tag gray">重复</span>` : ""}
-        <span class="tag ai">AI</span>
+        ${srcTag}
       </label>`;
     }).join("");
     return `<div class="gen-group"><div class="gg-head"><h5>${g.title}（${g.items.length}）</h5>
@@ -1024,17 +1045,48 @@ function renderGenReview() {
   }).join("");
 
   const count = genSelectedSet("zone").size + genSelectedSet("school").size + genSelectedSet("combo").size;
-  box.innerHTML = `${html}
-    <p class="fm-note">重复项默认不勾选；勾选任意项后即可写入，写入后仍可编辑或删除。</p>
+  const note = b.filterReasons && b.filterReasons.length ? `<p class="fm-note">筛选说明：${esc(b.filterReasons.join("；"))}。</p>` : "";
+  box.innerHTML = `${note}${html}
+    <p class="fm-note">重复项默认不勾选；勾选后点确认即可入库，之后可随时编辑、查高德通勤或探校打勾。</p>
     <div class="sync-row"><button type="button" class="btn primary" id="gen-import"${count ? "" : " disabled"}>确认导入选中项（${count} 条）</button></div>`;
 }
 
 function genAfterParse(res) {
   if (!res.ok) { toast(res.error); return; }
-  ui.genBundle = { zones: res.zones, schools: res.schools, combos: res.combos };
-  ui.genSel = { zone: new Set(res.zones.filter((z) => !z.isDuplicate).map((z) => z.id)), school: new Set(res.schools.filter((s) => !s.isDuplicate).map((s) => s.id)), combo: new Set(res.combos.map((c) => c.id)) };
+  ui.genBundle = { source: res.source || "ai", city: res.city || "", strictEmpty: Boolean(res.strictEmpty), filterReasons: res.filterReasons || [], zones: res.zones, schools: res.schools, combos: res.combos };
+  ui.genSel = {
+    zone: new Set(res.zones.filter((z) => !z.isDuplicate).map((z) => z.id)),
+    school: new Set(res.schools.filter((s) => !s.isDuplicate).map((s) => s.id)),
+    combo: new Set(res.combos.filter((c) => !c.isDuplicate).map((c) => c.id))
+  };
   renderGenReview();
-  toast(`解析到 ${res.stats.zoneCount} 个片区、${res.stats.kCount + res.stats.pCount + res.stats.mCount} 所学校`);
+  if (!res.strictEmpty) {
+    toast(`已生成 ${res.stats.zoneCount} 个片区、${res.stats.kCount + res.stats.pCount + res.stats.mCount} 所学校`);
+  }
+}
+
+function genLocal(relaxFilters = false) {
+  state.profile.extraPrefs = String($("gen-prefs")?.value || "").trim();
+  persist();
+  const res = generateLocalCandidates(state, {
+    scope: ui.genScope,
+    count: Number($("gen-count")?.value || 5),
+    extraPrefs: state.profile.extraPrefs,
+    relaxFilters
+  });
+  const stEl = $("gen-local-status");
+  if (!res.ok) {
+    if (stEl) stEl.textContent = res.error;
+    toast(res.error);
+    return;
+  }
+  if (stEl) {
+    const s = res.stats;
+    stEl.textContent = res.strictEmpty
+      ? "当前红线筛掉了全部匹配项，可点下方放宽查看最接近候选。"
+      : `已从嘉兴真实库匹配：片区 ${s.zoneCount} · 幼 ${s.kCount} · 小 ${s.pCount} · 初 ${s.mCount}${s.comboCount ? ` · 组合 ${s.comboCount}` : ""}${res.relaxed ? "（已放宽红线）" : ""}`;
+  }
+  genAfterParse(res);
 }
 
 function genParse() {
@@ -1045,14 +1097,15 @@ function genParse() {
 
 let genAbort = null;
 async function genAi() {
-  const built = buildGenerateCandidatesPrompt(state, {
+  const effectiveState = state.profile.city ? state : { ...state, profile: { ...state.profile, city: getLocalCatalogMeta().city } };
+  const built = buildGenerateCandidatesPrompt(effectiveState, {
     scope: ui.genScope,
     count: Number($("gen-count")?.value || 5),
     extraPrefs: $("gen-prefs")?.value || ""
   });
   if (!built.ok) { toast(built.error); return; }
   const cfg = loadAiConfig();
-  if (!cfg.apiKey) { toast("本机未配置 Key，请使用复制提示词通道"); return; }
+  if (!cfg.apiKey) { toast("本机未配置 Key，可用上方免 Key 生成或先配置 Key"); return; }
   state.profile.extraPrefs = String($("gen-prefs")?.value || "").trim();
   persist();
 
@@ -1107,6 +1160,7 @@ function genImport() {
   const r = applyCandidateBundle(state, selected);
   if (!r.ok) { toast("导入失败"); return; }
   state = r.state;
+  if (!state.profile.city && ui.genBundle.city) state.profile.city = ui.genBundle.city;
   state.isDemo = false;
   persist();
   const st = selected.schools.map((s) => s.stage);
@@ -1215,6 +1269,16 @@ function bind() {
     const genRange = t.closest("[data-gen-range]");
     if (genRange) { ui.genBundle = null; ui.genSel = null; renderGen(genRange.getAttribute("data-gen-range")); return; }
 
+    const genArea = t.closest("[data-gen-area]");
+    if (genArea) {
+      state.profile.targetArea = genArea.getAttribute("data-gen-area") || "";
+      persist();
+      renderProfileBar();
+      ui.genBundle = null; ui.genSel = null;
+      renderGen();
+      return;
+    }
+
     const genAll = t.closest("[data-gen-all]");
     if (genAll) {
       const key = genAll.getAttribute("data-gen-all");
@@ -1228,10 +1292,14 @@ function bind() {
       return;
     }
 
+    if (t.id === "gen-local") { genLocal(false); return; }
+    if (t.id === "gen-local-relax") { genLocal(true); return; }
+    if (t.id === "gen-open-ai") { closeDrawer("gen"); renderAi(); openDrawer("ai"); return; }
     if (t.id === "gen-ai") { genAi(); return; }
     if (t.id === "gen-stop") { if (genAbort) genAbort.abort(); return; }
     if (t.id === "gen-copy") {
-      const built = buildGenerateCandidatesPrompt(state, {
+      const effectiveState = state.profile.city ? state : { ...state, profile: { ...state.profile, city: getLocalCatalogMeta().city } };
+      const built = buildGenerateCandidatesPrompt(effectiveState, {
         scope: ui.genScope,
         count: Number($("gen-count")?.value || 5),
         extraPrefs: $("gen-prefs")?.value || ""

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>冉冉升学记 · 幼小初全周期择校与租房决策台</title>
 <meta name="description" content="纯前端择校与安家决策台：片区 × 幼小初三学段双层模型，量化通勤、租房、生活与预算，附探校清单、地图深链接与可选 AI 顾问。数据仅存本机。">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <a class="skip" href="#main">跳到主内容</a>
@@ -37,10 +37,10 @@
     <div class="pb-row">
       <label class="pb-field"><span>宝宝昵称</span><input type="text" id="p-child" placeholder="冉冉" autocomplete="off"></label>
       <label class="pb-field"><span>出生年月</span><input type="month" id="p-birth" min="1990-01" max="2100-12"></label>
-      <label class="pb-field"><span>城市（用于百度地图）</span><input type="text" id="p-city" placeholder="如 北京" autocomplete="off"></label>
-      <label class="pb-field"><span>目标区域/板块（选填）</span><input type="text" id="p-area" placeholder="如 海淀 / 滨江" autocomplete="off"></label>
-      <label class="pb-field"><span>爸爸上班地</span><input type="text" id="p-dad" placeholder="如 望京SOHO" autocomplete="off"></label>
-      <label class="pb-field"><span>妈妈上班地</span><input type="text" id="p-mom" placeholder="如 国贸" autocomplete="off"></label>
+      <label class="pb-field"><span>城市（默认 浙江嘉兴）</span><input type="text" id="p-city" placeholder="浙江嘉兴（可改他城）" autocomplete="off"></label>
+      <label class="pb-field"><span>目标区域/板块（选填）</span><input type="text" id="p-area" placeholder="如 南湖新区 / 秀洲 / 经开" autocomplete="off"></label>
+      <label class="pb-field"><span>爸爸上班地</span><input type="text" id="p-dad" placeholder="如 科技城 / 南湖新区" autocomplete="off"></label>
+      <label class="pb-field"><span>妈妈上班地</span><input type="text" id="p-mom" placeholder="如 秀洲新区 / 月河" autocomplete="off"></label>
     </div>
     <div class="pb-toggle-row">
       <button type="button" class="pill-btn" id="toggle-filters" aria-expanded="false">筛选与预算 ▾</button>
@@ -204,6 +204,6 @@
 
 <div class="toast" id="toast" hidden></div>
 
-<script type="module" src="app.js?v=3"></script>
+<script type="module" src="app.js?v=4"></script>
 </body>
 </html>

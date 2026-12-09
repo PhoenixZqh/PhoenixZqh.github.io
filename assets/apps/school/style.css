@@ -257,6 +257,14 @@ main{max-width:1280px;margin:0 auto;padding:14px 16px 40px}
 
 /* 条件生成候选 */
 .tag.ai{background:#fff6e5;color:var(--gold)}
+.tag.local{background:var(--jade-l);color:var(--jade-d)}
+.gen-adv{border:1px solid var(--line-2);border-radius:12px;padding:9px 12px;margin-bottom:12px;background:#fbfdfc}
+.gen-adv>summary{cursor:pointer;font-size:.82rem;font-weight:600;color:var(--ink-2);list-style:none}
+.gen-adv>summary::-webkit-details-marker{display:none}
+.gen-adv[open]>summary{margin-bottom:8px;color:var(--jade-d)}
+.gen-area-pills{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.gen-area{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 9px;font-size:.73rem;color:var(--ink-2)}
+.gen-area.on{background:var(--jade-l);border-color:var(--jade);color:var(--jade-d);font-weight:600}
 .dr-panel.wide{width:min(680px,100%)}
 .gen-sec{border:1px solid var(--line-2);border-radius:12px;padding:11px 12px;margin-bottom:12px}
 .gen-sec>h4{font-size:.84rem;color:var(--jade-d);margin-bottom:8px}
