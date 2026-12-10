@@ -1,27 +1,28 @@
-import { SOLAR_TERM_DATA } from "./data/solarTerms.js?v=4";
-import { HERBS } from "./data/materiaMedica.js?v=4";
-import { ACUPOINTS } from "./data/acupoints.js?v=4";
-import { FORMULAS } from "./data/formulas.js?v=4";
-import { SYNDROME_DATA } from "./data/syndromes.js?v=4";
-import { CONSTITUTION_DATA } from "./data/constitutionData.js?v=4";
-import { CURRICULUM } from "./data/curriculum.js?v=4";
-import { CLINIC_CASES } from "./data/clinicCases.js?v=4";
-import { CLASSIC_BOOKS, getClassicChapter } from "./data/classics.js?v=4";
+import { SOLAR_TERM_DATA } from "./data/solarTerms.js?v=5";
+import { HERBS } from "./data/materiaMedica.js?v=5";
+import { ACUPOINTS } from "./data/acupoints.js?v=5";
+import { FORMULAS } from "./data/formulas.js?v=5";
+import { SYNDROME_DATA } from "./data/syndromes.js?v=5";
+import { CONSTITUTION_DATA } from "./data/constitutionData.js?v=5";
+import { CURRICULUM } from "./data/curriculum.js?v=5";
+import { CLINIC_CASES } from "./data/clinicCases.js?v=5";
+import { CLASSIC_BOOKS, getClassicChapter } from "./data/classics.js?v=5";
 
-import { getDailyGuidance, getSolarTerm } from "./engine/solarEngine.js?v=4";
-import { scoreConstitution, generateRadarSvg, getQuestions, constitutionName } from "./engine/constitutionEngine.js?v=4";
-import { checkRedFlags } from "./engine/triageGuard.js?v=4";
-import { evaluateConsultation } from "./engine/diagnosisEngine.js?v=4";
-import { search, getHerb, getAcupoint, getFormula, getSyndrome, getConstitution } from "./engine/knowledgeSearch.js?v=4";
-import { loadState, saveState, exportStateJson, importStateJson } from "./engine/storage.js?v=4";
-import { loadAiConfig, saveAiConfig, streamDiagnosis, buildPromptForCopy, sanitizeMarkdown, detectPrescriptionWarning, AI_CFG_KEY, AI_FALLBACK_KEY } from "./engine/aiDoctor.js?v=4";
-import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "./ui/shichenClockSvg.js?v=4";
-import { BODY_PARTS, bodyMapSvg, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "./ui/bodyMapSvg.js?v=4";
-import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, tongueWallHtml } from "./ui/tongueCardsSvg.js?v=4";
-import { HERB_CATEGORY_META, herbPhotoHtml, herbCardVisual, herbChipHtml, natureBarSvg, flavorTags, formulaHierarchySvg } from "./ui/herbVisuals.js?v=4";
-import { WUXING, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, yinyangSvg, yinyangBars } from "./ui/wuxingLab.js?v=4";
-import { CLINIC_RANKS, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, rankForXp } from "./ui/clinicGame.js?v=4";
-import { healthSixLabHtml, classicsShelfHtml, classicReaderHtml } from "./ui/classicsView.js?v=4";
+import { getDailyGuidance, getSolarTerm } from "./engine/solarEngine.js?v=5";
+import { scoreConstitution, generateRadarSvg, getQuestions, constitutionName } from "./engine/constitutionEngine.js?v=5";
+import { checkRedFlags } from "./engine/triageGuard.js?v=5";
+import { evaluateConsultation } from "./engine/diagnosisEngine.js?v=5";
+import { search, getHerb, getAcupoint, getFormula, getSyndrome, getConstitution } from "./engine/knowledgeSearch.js?v=5";
+import { loadState, saveState, exportStateJson, importStateJson } from "./engine/storage.js?v=5";
+import { loadAiConfig, saveAiConfig, streamDiagnosis, buildPromptForCopy, sanitizeMarkdown, detectPrescriptionWarning, AI_CFG_KEY, AI_FALLBACK_KEY } from "./engine/aiDoctor.js?v=5";
+import { SHICHEN, shichenIndexForHour, shichenClockSvg, seasonPatternSvg, termProgressArcSvg } from "./ui/shichenClockSvg.js?v=5";
+import { BODY_PARTS, bodyMapSvg, acupointBodySvg, acupointZoneFor, eightPrinciplesBarsHtml } from "./ui/bodyMapSvg.js?v=5";
+import { TONGUE_COLORS, TONGUE_SHAPES, TONGUE_COATS, tongueCardSvg, composeTongueSvg, tongueMnemonic, tongueWallHtml } from "./ui/tongueCardsSvg.js?v=5";
+import { HERB_CATEGORY_META, herbPhotoHtml, herbCardVisual, herbChipHtml, natureBarSvg, flavorTags, formulaHierarchySvg } from "./ui/herbVisuals.js?v=5";
+import { WUXING, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, yinyangSvg, yinyangBars } from "./ui/wuxingLab.js?v=5";
+import { CLINIC_RANKS, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, rankForXp } from "./ui/clinicGame.js?v=5";
+import { healthSixLabHtml, classicsShelfHtml, classicReaderHtml } from "./ui/classicsView.js?v=5";
+import { sizhenLabHtml } from "./ui/sizhenLab.js?v=5";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
@@ -603,8 +604,9 @@ function findSymLabel(key) {
 }
 $$("[data-close]").forEach((b) => b.addEventListener("click", () => closeDrawer(b.dataset.close)));
 
-/* ---------- academy (v4 5 interactive labs + classics library + 5-stage 20-lesson deep flashcards) ---------- */
-let activeLabTab = "healthsix";
+/* ---------- academy (v5 6 interactive labs incl. 望闻问切 + 5-book classics library + 5-stage 21-lesson deep flashcards) ---------- */
+let activeLabTab = "sizhen";
+const sizhenState = { pillar: "wang", faceId: "normal", askIdx: 0, pulseId: "ping", pressure: "mid" };
 let activeWuxing = "wood";
 const yinyangValues = { late: 2, cold: 1, anxiety: 2, exercise: 2 };
 const healthSixPicks = {};
@@ -640,6 +642,7 @@ function renderAcademyLab() {
   const box = $("#academy-lab");
   if (!box) return;
   const tabs = [
+    ["sizhen", "🔍 望闻问切实训"],
     ["healthsix", "🩺 健康六大标准"],
     ["wuxing", "☯ 五行生克罗盘"],
     ["yinyang", "⚖ 阴阳消长天平"],
@@ -647,7 +650,9 @@ function renderAcademyLab() {
     ["clinic", "🏥 坐堂小郎中闯关"],
   ];
   let bodyHtml = "";
-  if (activeLabTab === "healthsix") {
+  if (activeLabTab === "sizhen") {
+    bodyHtml = sizhenLabHtml(sizhenState);
+  } else if (activeLabTab === "healthsix") {
     bodyHtml = healthSixLabHtml(healthSixPicks);
   } else if (activeLabTab === "wuxing") {
     bodyHtml = `
@@ -686,7 +691,17 @@ function renderAcademyLab() {
     renderAcademyLab();
   }));
 
-  if (activeLabTab === "healthsix") {
+  if (activeLabTab === "sizhen") {
+    $$("[data-sz-pillar]", box).forEach((b) => b.addEventListener("click", () => { sizhenState.pillar = b.dataset.szPillar; renderAcademyLab(); }));
+    $$("[data-sz-face]", box).forEach((b) => b.addEventListener("click", () => { sizhenState.faceId = b.dataset.szFace; renderAcademyLab(); }));
+    $$("[data-sz-ask]", box).forEach((b) => b.addEventListener("click", () => { sizhenState.askIdx = Number(b.dataset.szAsk); renderAcademyLab(); }));
+    $$("[data-sz-pulse]", box).forEach((b) => b.addEventListener("click", () => { sizhenState.pulseId = b.dataset.szPulse; renderAcademyLab(); }));
+    $$("[data-sz-depth]", box).forEach((b) => b.addEventListener("click", () => { sizhenState.pressure = b.dataset.szDepth; renderAcademyLab(); }));
+    $$("[data-sz-jump-lab]", box).forEach((b) => b.addEventListener("click", () => { activeLabTab = b.dataset.szJumpLab; renderAcademyLab(); }));
+    $$("[data-open-classic]", box).forEach((b) => b.addEventListener("click", () => openClassicChapter(b.dataset.openClassic)));
+    $$("[data-jump-lesson]", box).forEach((b) => b.addEventListener("click", () => openLesson(b.dataset.jumpLesson)));
+    $$("[data-jump-view]", box).forEach((b) => b.addEventListener("click", () => switchView(b.dataset.jumpView)));
+  } else if (activeLabTab === "healthsix") {
     $$(".h6-opt", box).forEach((b) => b.addEventListener("click", () => {
       healthSixPicks[b.dataset.h6] = Number(b.dataset.idx);
       renderAcademyLab();

@@ -1,4 +1,4 @@
-import { CLASSIC_BOOKS, HEALTH_SIX_STANDARDS, evaluateHealthSix } from "../data/classics.js?v=4";
+import { CLASSIC_BOOKS, HEALTH_SIX_STANDARDS, evaluateHealthSix } from "../data/classics.js?v=5";
 
 const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 

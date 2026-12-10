@@ -31,6 +31,7 @@ import { HERB_CATEGORY_META, herbPhotoUrl, herbPhotoHtml, herbChipHtml, natureLe
 import { WUXING, SHENG, KE, wuxingSvg, wuxingDetailHtml, YINYANG_SLIDERS, calcYinYang, yinyangSvg, yinyangBars } from "../ui/wuxingLab.js";
 import { CLINIC_RANKS, rankForXp, clinicHeaderHtml, clinicCaseCardHtml, clinicStepHtml, gradeClinicCase, flashcardHtml, normalizeFlashcards } from "../ui/clinicGame.js";
 import { healthSixLabHtml, classicsShelfHtml, classicReaderHtml } from "../ui/classicsView.js";
+import { SIZHEN_PILLARS, WANG_FACES, WEN_ITEMS, TEN_QUESTIONS, PULSE_TYPES, sizhenLabHtml } from "../ui/sizhenLab.js";
 
 let pass = 0;
 function ok(name, fn) {
@@ -57,9 +58,10 @@ ok("60 味本草", () => assert.equal(HERBS.length, 60));
 ok("36 穴位", () => assert.equal(ACUPOINTS.length, 36));
 ok("24 名方", () => assert.equal(FORMULAS.length, 24));
 ok("18 证候", () => assert.equal(SYNDROME_DATA.syndromes.length, 18));
-ok("5 阶 20 课", () => {
+ok("5 阶 21 课（含望闻问切完整诊法）", () => {
   assert.equal(CURRICULUM.stages.length, 5);
-  assert.equal(CURRICULUM.lessons.length, 20);
+  assert.equal(CURRICULUM.lessons.length, 21);
+  assert.ok(CURRICULUM.lessons.some((l) => l.id === "zhen5" && l.title.includes("闻诊")));
 });
 ok("标准题库 36", () => assert.equal(CONSTITUTION_DATA.standard.length, 36));
 ok("快速题库 18", () => assert.equal(CONSTITUTION_DATA.quick.length, 18));
@@ -519,8 +521,8 @@ ok("20 课深度讲义完整且关联本草/穴位/名方零断链", () => {
     for (const id of l.formulas || []) assert.ok(formIds.has(id), `${l.id} 断链名方 ${id}`);
   }
 });
-ok("典籍书院 4 书 20 讲完整、零断链、无克数处方且视图可渲染", () => {
-  assert.equal(CLASSIC_BOOKS.length, 4);
+ok("典籍书院 5 书 24 讲完整、零断链、无克数处方且视图可渲染", () => {
+  assert.equal(CLASSIC_BOOKS.length, 5);
   const herbIds = new Set(HERBS.map((h) => h.id));
   const acuIds = new Set(ACUPOINTS.map((a) => a.id));
   const formIds = new Set(FORMULAS.map((f) => f.id));
@@ -540,7 +542,19 @@ ok("典籍书院 4 书 20 讲完整、零断链、无克数处方且视图可渲
       assert.ok(rhtml.includes(ch.title) && rhtml.includes(ch.quote.text));
     }
   }
-  assert.equal(total, 20);
+  assert.equal(total, 24);
+});
+ok("望闻问切·四诊实训台 4 柱、五色、听声嗅气、十问歌与 7 脉波形渲染正常", () => {
+  assert.equal(SIZHEN_PILLARS.length, 4);
+  assert.equal(WANG_FACES.length, 5);
+  assert.equal(WEN_ITEMS.length, 2);
+  assert.equal(TEN_QUESTIONS.length, 10);
+  assert.equal(PULSE_TYPES.length, 7);
+  assert.ok(sizhenLabHtml({ pillar: "wang", faceId: "red_cheek" }).includes("两颧潮红"));
+  assert.ok(sizhenLabHtml({ pillar: "wen" }).includes("烂苹果") && sizhenLabHtml({ pillar: "wen" }).includes("太息"));
+  assert.ok(sizhenLabHtml({ pillar: "ask", askIdx: 7 }).includes("口渴"));
+  const qieHtml = sizhenLabHtml({ pillar: "qie", pulseId: "xian", pressure: "mid" });
+  assert.ok(qieHtml.includes("<svg") && qieHtml.includes("弦脉") && qieHtml.includes("不替代"));
 });
 ok("倪师健康六大标准自查仪评分与分级准确", () => {
   assert.equal(HEALTH_SIX_STANDARDS.length, 6);
@@ -596,19 +610,19 @@ ok("无跨应用 import", () => {
     assert.ok(!/apps\/(fortune|school)/.test(t), `${f} 存在跨应用引用`);
   }
 });
-ok("入口与主站统一 ?v=4", () => {
+ok("入口与主站统一 ?v=5", () => {
   const html = readFileSync(join(appRoot, "index.html"), "utf8");
-  assert.ok(html.includes("app.js?v=4"));
-  assert.ok(html.includes("style.css?v=4"));
+  assert.ok(html.includes("app.js?v=5"));
+  assert.ok(html.includes("style.css?v=5"));
   const home = readFileSync(join(appRoot, "../../../index.html"), "utf8");
-  assert.ok(home.includes("assets/apps/tcm/index.html?v=4"));
+  assert.ok(home.includes("assets/apps/tcm/index.html?v=5"));
 });
-ok("ES module import 全部带 ?v=4", () => {
+ok("ES module import 全部带 ?v=5", () => {
   for (const f of walk(appRoot)) {
     if (!f.endsWith(".js") || f.endsWith("verify.mjs")) continue;
     const t = readFileSync(f, "utf8");
     const specs = [...t.matchAll(/from\s+"(\.[^"]+\.js)(\?[^"]*)?"/g)];
-    for (const m of specs) assert.equal(m[2], "?v=4", `${f} 的 import 缺少 ?v=4：${m[1]}`);
+    for (const m of specs) assert.equal(m[2], "?v=5", `${f} 的 import 缺少 ?v=5：${m[1]}`);
   }
 });
 

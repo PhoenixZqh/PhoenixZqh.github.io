@@ -311,6 +311,54 @@ main{max-width:1400px;margin:0 auto;padding:18px;display:block}
 .fc-tip{font-size:11.8px;line-height:1.4;background:rgba(255,255,255,.1);border-radius:7px;padding:5px 8px;color:#f5ead2}
 .fc-classic{font-size:11px;color:#dfc18d;line-height:1.35}
 
+/* Sizhen (望闻问切) Interactive Lab (v5) */
+.sz-pillar-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+.sz-pillar{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 10px;cursor:pointer;font:inherit;text-align:left;display:flex;flex-direction:column;gap:2px;transition:all .14s}
+.sz-pillar:hover{border-color:var(--gold);background:#fbf5e6}
+.sz-pillar.active{border-color:var(--jade);background:var(--jade);color:#fdf9ef}
+.sz-pillar b{font-size:14px}
+.sz-pillar small{font-size:11.5px;opacity:.82}
+.sz-wang-grid{display:grid;grid-template-columns:250px 1fr;gap:12px;align-items:start}
+.sz-face-picks{display:flex;flex-direction:column;gap:6px}
+.sz-pill{display:flex;align-items:center;gap:9px;border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font:inherit;text-align:left;transition:all .14s}
+.sz-pill:hover{border-color:var(--gold)}
+.sz-pill.active{border-color:var(--jade);background:#edf5ef}
+.sz-pill b{display:block;font-size:13.2px;color:var(--jade)}
+.sz-pill small{font-size:11.5px;color:var(--ink-soft)}
+.sz-swatch{width:24px;height:24px;border-radius:50%;border:2px solid #c9a78d;flex-shrink:0}
+.sz-detail-card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:13px 15px}
+.sz-detail-card h4{margin:4px 0 6px;color:var(--jade);font-size:15.5px}
+.sz-detail-card p{margin:4px 0 8px;font-size:13.5px;line-height:1.58;color:var(--ink)}
+.sz-face-top{display:flex;gap:14px;align-items:center;margin-bottom:8px}
+.face-svg{flex-shrink:0}
+.sz-tip{background:#fbf6ea;border-left:3px solid var(--gold);border-radius:8px;padding:8px 11px;font-size:13px;line-height:1.5;margin:8px 0 10px}
+.sz-wen-cols{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.sz-wen-col h4{margin:0 0 8px;color:var(--jade);font-size:14px}
+.sz-wen-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.sz-wen-card.danger{border-color:var(--danger);background:var(--danger-bg)}
+.sz-wen-head{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px}
+.sz-wen-head b{font-size:13.5px;color:var(--jade)}
+.sz-wen-card.danger .sz-wen-head b{color:var(--danger)}
+.sz-wen-card p{margin:0 0 4px;font-size:13px;line-height:1.5;color:var(--ink)}
+.sz-wen-card small{font-size:12px;color:var(--ink-soft);line-height:1.45;display:block}
+.sz-ask-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:8px 0 12px}
+.sz-ask-btn{border:1px solid var(--line);background:#fff;border-radius:9px;padding:8px 6px;cursor:pointer;font:inherit;display:flex;flex-direction:column;align-items:center;gap:2px;transition:all .14s}
+.sz-ask-btn:hover{border-color:var(--gold);background:#fbf5e6}
+.sz-ask-btn.active{border-color:var(--jade);background:var(--jade);color:#fdf9ef}
+.sz-ask-btn small{font-size:10.5px;opacity:.78}
+.sz-ask-btn b{font-size:13.5px}
+.sz-compare{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:6px}
+.sz-cmp{border-radius:9px;padding:9px 11px;font-size:13px}
+.sz-cmp p{margin:4px 0 0;line-height:1.5}
+.sz-cmp.hot{background:#fdf1ec;border:1px solid #ecc6b8;color:#7a2e1d}
+.sz-cmp.cold{background:#edf4f9;border:1px solid #c2d7e8;color:#1f4868}
+.sz-pulse-picks{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px}
+.sz-pulse-stage{display:grid;grid-template-columns:1.05fr 1fr;gap:12px;align-items:start}
+.sz-pulse-wave{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px}
+.pulse-svg{width:100%;height:auto;display:block}
+.sz-depth-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:9px;font-size:12.5px;color:var(--ink-soft)}
+.sz-depth-row .pill-btn.active{background:var(--jade);color:#fff;border-color:var(--jade)}
+
 /* Health Six Standards Lab (v4) */
 .h6-banner{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:8px 0 14px}
 .h6-score{min-width:84px;height:84px;border-radius:50%;border:4px solid var(--h6-c,var(--jade));display:flex;flex-direction:column;align-items:center;justify-content:center;background:#fcf9f1;flex-shrink:0}
@@ -428,6 +476,8 @@ main{max-width:1400px;margin:0 auto;padding:18px;display:block}
 .disclaimer{font-size:12px;color:var(--ink-soft);border-top:1px dashed var(--line);margin-top:12px;padding-top:8px}
 
 @media (max-width:860px){
+  .sz-wang-grid,.sz-wen-cols,.sz-pulse-stage{grid-template-columns:1fr}
+  .sz-pillar-bar{grid-template-columns:repeat(2,1fr)}
   .grid-2,.today-grid,.consult-body-layout,.lab-split{grid-template-columns:1fr}
   .guide-pills{grid-template-columns:1fr}
   .clinic-opts{grid-template-columns:1fr}
@@ -439,6 +489,9 @@ main{max-width:1400px;margin:0 auto;padding:18px;display:block}
   .heatmap{max-width:100%}
 }
 @media (max-width:520px){
+  .sz-ask-grid{grid-template-columns:repeat(2,1fr)}
+  .sz-compare{grid-template-columns:1fr}
+  .sz-face-top{flex-direction:column;align-items:flex-start}
   .h6-banner{flex-direction:column;align-items:flex-start}
   .flashcard-grid{grid-template-columns:1fr}
   .flashcard{min-height:244px}
