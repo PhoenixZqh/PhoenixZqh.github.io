@@ -45,7 +45,7 @@ export function classicsShelfHtml(activeBookId, readSet = new Set()) {
       <h3>📜 典籍书院 · 《黄帝内经》× 倪海厦《人纪》导读</h3>
       <span class="badge">已精读 ${readCount} / ${totalChapters} 讲 · 每讲 +10 XP</span>
     </div>
-    <p class="vh-hint">精选 4 大必读经典专题（共 ${totalChapters} 篇白话精读）：原文摘录 + 倪师/经典白话拆解 + 常见避坑 + 一键直跳本草实拍图与穴位定位图。</p>
+    <p class="vh-hint">精选 ${CLASSIC_BOOKS.length} 大必读经典专题（共 ${totalChapters} 篇白话精读）：原文摘录 + 倪师/经典白话拆解 + 常见避坑 + 一键直跳本草实拍图与穴位定位图。</p>
     <div class="book-shelf">
       ${CLASSIC_BOOKS.map((b) => {
         const done = b.chapters.filter((c) => readSet.has(c.id)).length;

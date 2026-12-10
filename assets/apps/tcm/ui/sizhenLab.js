@@ -188,17 +188,17 @@ function pulseWaveSvg(pulse, pressure) {
   const depthLabel = { light: "轻取（浮）", mid: "中取（中）", deep: "重按（沉）" };
   const match = pulse.depth === pressure;
   const ampScale = match ? 1 : (pulse.depth === "light" && pressure === "deep") || (pulse.depth === "deep" && pressure === "light") ? 0.35 : 0.72;
-  const yShift = 48 * (1 - ampScale);
-  return `<svg class="pulse-svg" viewBox="0 0 320 96" role="img" aria-label="${esc(pulse.name)}波形图">
-    <rect x="1" y="1" width="318" height="94" rx="10" fill="#fbf9f3" stroke="#e2d7c2"/>
-    <line x1="12" y1="48" x2="308" y2="48" stroke="#e8decb" stroke-dasharray="4 4"/>
+  const yShift = 18 + 48 * (1 - ampScale);
+  return `<svg class="pulse-svg" viewBox="0 0 320 114" role="img" aria-label="${esc(pulse.name)}波形图">
+    <rect x="1" y="1" width="318" height="112" rx="10" fill="#fbf9f3" stroke="#e2d7c2"/>
+    <text x="14" y="18" font-size="11" fill="#7a5a26">当前指力：${depthLabel[pressure]} · ${match ? "指下最清晰" : "脉感偏弱，试试调指力"}</text>
+    <line x1="12" y1="66" x2="308" y2="66" stroke="#e8decb" stroke-dasharray="4 4"/>
     <g transform="translate(10,${yShift.toFixed(1)}) scale(1,${ampScale})">
       <path d="${pulse.path}" fill="none" stroke="${pulse.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="${pulse.path}" transform="translate(100,0)" fill="none" stroke="${pulse.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
       <path d="${pulse.path}" transform="translate(200,0)" fill="none" stroke="${pulse.color}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
     </g>
-    <text x="14" y="18" font-size="11" fill="#7a5a26">当前指力：${depthLabel[pressure]} · ${match ? "指下最清晰" : "脉感偏弱，试试调指力"}</text>
-    <text x="306" y="86" text-anchor="end" font-size="10.5" fill="#6b7771">示意波形 · 仅供科普理解</text>
+    <text x="306" y="104" text-anchor="end" font-size="10.5" fill="#6b7771">示意波形 · 仅供科普理解</text>
   </svg>`;
 }
 
